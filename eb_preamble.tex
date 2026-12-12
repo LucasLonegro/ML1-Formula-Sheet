@@ -4,13 +4,13 @@
 \usepackage[utf8]{inputenc}
 \usepackage{mathpazo}\usepackage[scaled=0.92]{helvet}
 \usepackage{amsmath,amssymb,mathtools,bm}
-\usepackage[a4paper,margin=1.5cm,top=1.7cm,bottom=1.7cm]{geometry}
+\usepackage[a4paper,margin=0.4cm,top=1.2cm,bottom=1.2cm]{geometry}
 \usepackage{needspace}\usepackage[table]{xcolor}\usepackage{microtype,enumitem,booktabs,array,titlesec,fancyhdr,multicol,ltablex}
 \usepackage[most]{tcolorbox}
 \usepackage{multirow}\usepackage{graphicx}\graphicspath{{fig/}}
 \usepackage[hidelinks]{hyperref}
 \keepXColumns
-\setlength{\parindent}{0pt}\setlength{\parskip}{0.45em}\raggedbottom\linespread{1.1}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}\raggedbottom\linespread{1.05}
 \setlist{itemsep=0.1em,topsep=0.2em,leftmargin=1.2em}
 % greyscale: printed black and white
 \definecolor{ink}{gray}{0}\definecolor{accent}{gray}{0}\definecolor{src}{gray}{0.35}
@@ -39,7 +39,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcolumntype{W}{>{\raggedright\arraybackslash\hsize=0.9\hsize}X}
 \newcolumntype{V}{>{\raggedright\arraybackslash\hsize=1.1\hsize}X}
-\newcommand{\ctstart}{\small\renewcommand{\arraystretch}{1.45}}
+\newcommand{\ctstart}{\small\renewcommand{\arraystretch}{1.30}}
 \newcommand{\cthead}{\toprule\rowcolor{hd}\sffamily\bfseries concept & \sffamily\bfseries definition / formula & \sffamily\bfseries properties\\\midrule\endfirsthead\endhead}
 \newenvironment{ctab}{}{}
 % numbered derivation step, one per line
@@ -77,4 +77,4 @@
 \newcommand{\exhead}[2]{\par\smallskip\needspace{4\baselineskip}\phantomsection\label{ex:#1}{\sffamily\bfseries\small #2}\par\nopagebreak}
 \newenvironment{tight}{\par\linespread{1.0}\selectfont\setlength{\parskip}{0.15em}\footnotesize}{\par}
 % lecture chapters continue on the same page (less empty space)
-\newcommand{\lecture}[1]{\par\needspace{18\baselineskip}\bigskip{\let\clearpage\relax\chapter{#1}}}
+\newcommand{\lecture}[1]{\par\needspace{6\baselineskip}\bigskip{\let\clearpage\relax\chapter{#1}}}
