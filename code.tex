@@ -1,0 +1,544 @@
+%=====================================================================
+\chapter{Code review (Part II)}\label{ch:code}
+\newtcolorbox{refcode}[1]{enhanced,breakable,colback=set,colframe=src!50,boxrule=0.5pt,arc=1.5pt,left=4pt,right=4pt,top=2pt,bottom=2pt,fontupper=\footnotesize,title={\sffamily\bfseries\small Correct reference: #1},coltitle=black,colbacktitle=hd,before skip=0.4em,after skip=0.6em}
+\newcommand{\bugstart}[2]{\par\needspace{7\baselineskip}\noindent{\sffamily\bfseries\small #1}\ifx&#2&\else\ {\sffamily\footnotesize\color{src}[#2]}\fi\par\nopagebreak\noindent\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}\scriptsize}
+\newcommand{\bugmid}{\end{minipage}\hfill\begin{minipage}[t]{0.41\linewidth}\vspace{0pt}\small}
+\newcommand{\bugend}{\end{minipage}\par\vspace{0.25em}{\color{src!50}\hrule}\vspace{0.35em}}
+\newcommand{\why}{\textbf{Why:} }
+\newcommand{\fix}{\par\textbf{Fix:} }
+
+Each snippet in the exam has one error. Answer in three short parts: \textbf{the line} $\to$ \textbf{why it is a problem} $\to$ \textbf{the fix in words} (no code needed). Snippets are grouped by what the code is doing. Each group starts with the correct version from the labs, then the classic ways to get it wrong; the marked line \texttt{\# <-- bug} is where the error sits. Tags give the mock question or lab the pattern comes from.
+
+%---------------------------------------------------------------------
+\section{W0 Array operations (numpy, no ML)}
+\textbf{Broadcasting rule.} Align shapes from the \emph{right}; each pair of dimensions must be equal or one of them 1; a missing dimension counts as 1; the result takes the max in each position. \src{L2 s67}
+
+{\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lll}
+\toprule\rowcolor{hd}\sffamily\bfseries shapes & \sffamily\bfseries result & \sffamily\bfseries why\\\midrule
+$(3,2)$ and $(2,2)$ & error & last dims $2=2$ ok, then $3$ vs $2$: neither is 1\\
+$(3,1,2)$ and $(1,2,2)$ & $(3,2,2)$ & $2=2$; $1\to2$; $3$ vs $1\to3$\\
+$(n,1,d)$ and $(1,m,d)$ & $(n,m,d)$ & all pairwise differences; \texttt{.sum(-1)} $\to(n,m)$\\
+$(n,d)$ and $(d,)$ & $(n,d)$ & $(d,)$ read as $(1,d)$: subtract a mean row (centering)\\
+$(n,d)$ and $(n,)$ & error (if $n\ne d$) & $(n,)$ read as $(1,n)$; use \texttt{v[:,None]} $\to(n,1)$\\
+$(n,)$ and $(n,1)$ & $(n,n)$, no error & silent bug: every pair instead of elementwise\\
+\bottomrule
+\end{tabular}}
+
+\begin{refcode}{pairwise distances and $k$-NN vote (Lab 2)}
+\begin{verbatim}
+def pairwise_distances(X1, X2):           # X1 (n,d), X2 (m,d)
+    diff = X1[:, None, :] - X2[None, :, :]   # (n,m,d)
+    return np.linalg.norm(diff, axis=2)      # (n,m)
+
+def nearest_neighbors(X1, X2, k):
+    D = pairwise_distances(X1, X2)           # row i = test point i
+    return np.argpartition(D, k, axis=1)[:, :k]   # (n,k) indices into X2
+
+labels = y_train[nearest_neighbors(X_test, X_train, k)]          # (n,k)
+uniq = np.unique(labels)
+counts = (labels[:, :, None] == uniq[None, None, :]).sum(axis=1)  # (n,C)
+y_pred = uniq[np.argmax(counts, axis=1)]                          # (n,)
+\end{verbatim}
+\end{refcode}
+
+\bugstart{W0.1 Incompatible shapes}{mock Q13}
+\begin{verbatim}
+X = np.array([[1,2],[3,4],[5,6]])  # (3,2)
+Y = np.array([[1,0],[0,1]])        # (2,2)
+distances = (X - Y) ** 2           # <-- bug
+\end{verbatim}
+\bugmid\why last axes match (2, 2), but 3 vs 2 and neither is 1: \texttt{ValueError}.\fix add axes, \texttt{X[:,None,:] - Y[None,:,:]} gives $(3,2,2)$, then sum the squares over the last axis.
+\bugend
+
+\bugstart{W0.2 Differences, not distances}{Lab 2}
+\begin{verbatim}
+diff = X1[:, None, :] - X2[None, :, :]
+D = diff ** 2                      # <-- bug
+nn = np.argmin(D, axis=1)
+\end{verbatim}
+\bugmid\why \texttt{D} is still $(n,m,d)$: one number per coordinate, not one distance per pair.\fix sum over the feature axis, \texttt{(diff**2).sum(axis=-1)} (or \texttt{norm(diff, axis=2)}), giving $(n,m)$.
+\bugend
+
+\bugstart{W0.3 Norm over the wrong axis}{Lab 2}
+\begin{verbatim}
+diff = X1[:, None, :] - X2[None, :, :]
+D = np.linalg.norm(diff)           # <-- bug
+\end{verbatim}
+\bugmid\why without \texttt{axis} the norm is taken over the whole array: one scalar.\fix \texttt{np.linalg.norm(diff, axis=2)}.
+\bugend
+
+\bugstart{W0.4 Wrong axis for the neighbours}{Lab 2}
+\begin{verbatim}
+D = pairwise_distances(X_test, X_train)  # (n_test, n_train)
+nn = np.argsort(D, axis=0)[:k]           # <-- bug
+\end{verbatim}
+\bugmid\why \texttt{axis=0} sorts over test points: for each training point, its closest test points.\fix sort along \texttt{axis=1} and keep the first $k$ columns, \texttt{[:, :k]}.
+\bugend
+
+\bugstart{W0.5 Silent $(n,)$ vs $(n,1)$}{}
+\begin{verbatim}
+y = np.array([...])                # (n,)
+y_pred = X @ w                     # X (n,d), w (d,1): (n,1)
+mse = np.mean((y - y_pred) ** 2)   # <-- bug
+\end{verbatim}
+\bugmid\why $(n,)-(n,1)$ broadcasts to $(n,n)$ with no error: the MSE averages every pair $y_i-\hat y_j$.\fix make the shapes equal, e.g.\ \texttt{y\_pred.ravel()} or \texttt{y[:, None]}.
+\bugend
+
+\bugstart{W0.6 Matrix product vs elementwise}{Lab 1}
+\begin{verbatim}
+XtX = X.T * X                      # <-- bug
+theta = np.linalg.inv(XtX) @ X.T @ y
+\end{verbatim}
+\bugmid\why \texttt{*} is elementwise (and $(d,n)$ with $(n,d)$ does not even broadcast); $X\T X$ is a matrix product.\fix use \texttt{X.T @ X}, a $(d,d)$ matrix.
+\bugend
+
+\bugstart{W0.7 Gram matrix the wrong way round}{Lab 1}
+\begin{verbatim}
+XtX = X @ X.T                      # <-- bug
+theta = np.linalg.inv(XtX + lam*np.eye(X.shape[1])) @ X.T @ y
+\end{verbatim}
+\bugmid\why \texttt{X @ X.T} is $(n,n)$, not $(d,d)$; the identity is $(d,d)$ and the formula needs $X\T X$.\fix \texttt{X.T @ X}.
+\bugend
+
+\bugstart{W0.8 Centering along the wrong axis}{}
+\begin{verbatim}
+X_c = X - X.mean(axis=1)           # <-- bug
+\end{verbatim}
+\bugmid\why \texttt{axis=1} averages each row (example) across features; centering needs each feature's mean over examples (and $(n,)$ against $(n,d)$ fails unless $n=d$).\fix \texttt{X.mean(axis=0)}, shape $(d,)$, broadcasts over rows.
+\bugend
+
+%---------------------------------------------------------------------
+\section{W1 Split and preprocessing}
+\begin{refcode}{train / validation / test split, then scale (Lab 5)}
+\begin{verbatim}
+X_trval, X_test, y_trval, y_test = train_test_split(
+    X, y, test_size=0.33, random_state=42, stratify=y)   # stratify: classification
+X_train, X_val, y_train, y_val = train_test_split(
+    X_trval, y_trval, test_size=0.25, random_state=42, stratify=y_trval)
+
+scaler = StandardScaler().fit(X_train)       # statistics from train ONLY
+X_train_s = scaler.transform(X_train)
+X_val_s   = scaler.transform(X_val)          # same scaler, transform only
+X_test_s  = scaler.transform(X_test)
+\end{verbatim}
+\end{refcode}
+
+\bugstart{W1.1 Scaler refitted on the test set}{mock Q14}
+\begin{verbatim}
+scaler = StandardScaler()
+X_train_s = scaler.fit_transform(X_train)
+X_test_s = scaler.fit_transform(X_test)   # <-- bug
+\end{verbatim}
+\bugmid\why the test set is scaled with its own mean and std: it uses test information and puts train and test on different scales, so the model sees shifted inputs.\fix \texttt{scaler.transform(X\_test)} with the scaler fitted on train.
+\bugend
+
+\bugstart{W1.2 Scaling before the split}{L6 s51}
+\begin{verbatim}
+X_s = StandardScaler().fit_transform(X)   # <-- bug
+X_train, X_test, y_train, y_test = \
+    train_test_split(X_s, y)
+\end{verbatim}
+\bugmid\why the mean and std include the test points: leakage, the test error is optimistic. Same for feature selection, PCA, imputation.\fix split first, fit the preprocessing on \texttt{X\_train} only.
+\bugend
+
+\bugstart{W1.3 No shuffle on sorted data}{mock Q17}
+\begin{verbatim}
+X = np.array([[1],[2],[3],[4],[5],[6]])
+y = np.array([0,0,0,0,1,1])
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.3, shuffle=False)   # <-- bug
+model = LogisticRegression().fit(X_tr, y_tr)
+\end{verbatim}
+\bugmid\why the data are sorted by label, so train holds only class 0 and test only class 1: logistic regression cannot be fitted on one class, and the test set does not look like the training set.\fix shuffle (default) and stratify by \texttt{y}.
+\bugend
+
+\bugstart{W1.4 Rare class, no stratification}{Lab 7}
+\begin{verbatim}
+# 5% positives
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.3)               # <-- bug
+\end{verbatim}
+\bugmid\why with few positives a random split can leave almost none in one part: unstable metrics (precision, recall can be undefined).\fix \texttt{stratify=y}, so both parts keep the 5\%.
+\bugend
+
+\bugstart{W1.5 Features not transformed at prediction}{}
+\begin{verbatim}
+scaler = StandardScaler().fit(X_train)
+model.fit(scaler.transform(X_train), y_train)
+y_pred = model.predict(X_test)          # <-- bug
+\end{verbatim}
+\bugmid\why the model was trained on standardised features but is given raw ones.\fix \texttt{model.predict(scaler.transform(X\_test))}, or put both in a \texttt{Pipeline}.
+\bugend
+
+%---------------------------------------------------------------------
+\section{W2 Training a model by hand (closed form, gradient descent)}
+\begin{refcode}{closed form, OLS and ridge (Lab 1)}
+\begin{verbatim}
+X_design = np.hstack([np.ones((n, 1)), X])          # intercept column, (n, d+1)
+theta = np.linalg.inv(X_design.T @ X_design) @ X_design.T @ y           # OLS
+theta_r = np.linalg.inv(X_design.T @ X_design + lam * np.eye(d+1)) @ X_design.T @ y
+\end{verbatim}
+\end{refcode}
+\begin{refcode}{logistic regression by gradient descent (Lab 4)}
+\begin{verbatim}
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def loss(theta, X, y):                       # mean NLL, y in {0,1}
+    h = np.clip(sigmoid(X @ theta), 1e-15, 1 - 1e-15)
+    return -np.mean(y * np.log(h) + (1 - y) * np.log(1 - h))
+
+def gradient(theta, X, y):
+    return X.T @ (sigmoid(X @ theta) - y) / y.size   # X^T(sigma - y)/n
+
+def gd(theta0, eta, T, X, y):
+    theta = theta0.copy()
+    for t in range(T):
+        theta = theta - eta * gradient(theta, X, y)  # minus: descent
+    return theta
+# ridge: add lam*theta to the gradient.  lasso: after the step,
+# theta = np.sign(theta) * np.maximum(np.abs(theta) - eta*lam, 0)
+\end{verbatim}
+\end{refcode}
+
+\bugstart{W2.1 Gradient ascent}{L4}
+\begin{verbatim}
+theta = theta + eta * gradient(theta, X, y)  # <-- bug
+\end{verbatim}
+\bugmid\why moving along $+\nabla$ increases the loss.\fix subtract: \texttt{theta - eta * gradient}.
+\bugend
+
+\bugstart{W2.2 Sign flipped inside the gradient}{L4 s85}
+\begin{verbatim}
+def gradient(theta, X, y):
+    return X.T @ (y - sigmoid(X @ theta)) / y.size  # <-- bug
+\end{verbatim}
+\bugmid\why the gradient of the NLL is $X\T(\sigma(X\theta)-y)$; with $y-\sigma$ the descent step climbs the loss.\fix use $\sigma(X\theta)-y$ (prediction minus truth).
+\bugend
+
+\bugstart{W2.3 Wrong sigmoid}{L4}
+\begin{verbatim}
+def sigmoid(z):
+    return 1 / (1 + np.exp(z))           # <-- bug
+\end{verbatim}
+\bugmid\why this is $\sigma(-z)=1-\sigma(z)$: probabilities of the wrong class, the model learns $-\theta$.\fix \texttt{np.exp(-z)}.
+\bugend
+
+\bugstart{W2.4 Log of 0}{Lab 4}
+\begin{verbatim}
+h = sigmoid(X @ theta)
+return -np.mean(y*np.log(h) + (1-y)*np.log(1-h))  # <-- bug
+\end{verbatim}
+\bugmid\why when $h$ rounds to exactly 0 or 1, $\log 0=-\infty$ and the loss is \texttt{nan}/\texttt{inf}.\fix clip $h$ to $[\epsilon,1-\epsilon]$ before the log.
+\bugend
+
+\bugstart{W2.5 Learning rate too large}{Lab 4, ex.\ I.12}
+\begin{verbatim}
+theta = gd(theta0, eta=10.0, T=1000,
+           X=X_raw, y=y)    # <-- bug, loss explodes
+\end{verbatim}
+\bugmid\why GD diverges when $\eta$ exceeds about $2/L$; unscaled features make $L$ large.\fix smaller $\eta$ (about $1/L$) and standardise the features.
+\bugend
+
+\bugstart{W2.6 Normal equations with $d>n$}{Lab 1}
+\begin{verbatim}
+# X has n=100 rows, d=1500 columns
+theta = np.linalg.inv(X.T @ X) @ X.T @ y  # <-- bug
+\end{verbatim}
+\bugmid\why $\operatorname{rank}(X\T X)\le n<d$: singular, the inverse does not exist (or is numerically garbage, huge condition number).\fix add a ridge term, \texttt{X.T@X + lam*np.eye(d)}, $\lambda>0$.
+\bugend
+
+\bugstart{W2.7 Ridge term without the identity}{Lab 1}
+\begin{verbatim}
+theta = np.linalg.inv(X.T @ X + lam) @ X.T @ y  # <-- bug
+\end{verbatim}
+\bugmid\why \texttt{+ lam} adds $\lambda$ to \emph{every entry}, not to the diagonal: this is not $X\T X+\lambda I$ and need not be invertible.\fix \texttt{+ lam * np.eye(X.shape[1])}.
+\bugend
+
+\bugstart{W2.8 Missing intercept column}{Lab 1}
+\begin{verbatim}
+# true model y = 4 + 3x + noise
+# X has no column of ones
+theta = np.linalg.inv(X.T @ X) @ X.T @ y  # <-- bug
+\end{verbatim}
+\bugmid\why the line is forced through the origin, so it cannot fit the offset 4.\fix stack a column of ones: \texttt{np.hstack([np.ones((n,1)), X])}.
+\bugend
+
+\bugstart{W2.9 Ridge gradient missing its term}{L5 s96}
+\begin{verbatim}
+# model is ridge
+grad = X.T @ (X @ w - y) / n             # <-- bug
+w = w - eta * grad
+\end{verbatim}
+\bugmid\why the penalty $\frac\lambda2\|w\|^2$ contributes $\lambda w$; without it this is plain least squares.\fix \texttt{grad = X.T@(X@w - y)/n + lam*w}.
+\bugend
+
+\bugstart{W2.10 Soft-thresholding written wrong}{L5 s100}
+\begin{verbatim}
+w = w - eta * grad
+w = np.maximum(w - eta*lam, 0)           # <-- bug
+\end{verbatim}
+\bugmid\why this kills every negative coefficient and does not shrink them towards 0.\fix \texttt{np.sign(w) * np.maximum(np.abs(w) - eta*lam, 0)}.
+\bugend
+
+\bugstart{W2.11 Probabilities used as labels}{L4}
+\begin{verbatim}
+y_pred = sigmoid(X_test @ theta)
+acc = np.mean(y_pred == y_test)          # <-- bug
+\end{verbatim}
+\bugmid\why $\sigma$ gives probabilities in $(0,1)$, never exactly 0 or 1: accuracy $\approx0$.\fix threshold first, \texttt{(y\_pred >= 0.5).astype(int)}.
+\bugend
+
+%---------------------------------------------------------------------
+\section{W3 Library models (scikit-learn): kNN, trees, linear, logistic}
+\begin{refcode}{fit, predict, score (Labs 3, 4, 5)}
+\begin{verbatim}
+clf = DecisionTreeClassifier(max_depth=3).fit(X_train, y_train)
+clf.predict(X_test)                # labels
+clf.score(X_test, y_test)          # classifier: accuracy, higher = better
+reg = Ridge(alpha=1.0).fit(X_train_s, y_train)
+reg.score(X_test_s, y_test)        # regressor: R^2, higher = better
+logit = LogisticRegression(C=1/lam, max_iter=1000)   # C = 1/lambda; C=np.inf: no penalty
+logit.predict_proba(X_test)[:, 1]  # P(y=1|x), column 1
+\end{verbatim}
+\end{refcode}
+
+\bugstart{W3.1 Regression model for classes}{L4, Lab 6}
+\begin{verbatim}
+# y in {0,1}
+model = LinearRegression().fit(X_train, y_train)  # <-- bug
+y_pred = model.predict(X_test) > 0.5
+\end{verbatim}
+\bugmid\why outputs are not probabilities (can leave $[0,1]$), and the squared loss punishes points that are correct but far from the boundary.\fix use \texttt{LogisticRegression} (or a classifier).
+\bugend
+
+\bugstart{W3.2 \texttt{C} read as $\lambda$}{Lab 5}
+\begin{verbatim}
+for lam in [0.01, 0.1, 1, 10]:
+    m = LogisticRegression(penalty='l1',
+          solver='saga', C=lam)            # <-- bug
+\end{verbatim}
+\bugmid\why \texttt{C} is the \emph{inverse} strength, $C=1/\lambda$: the loop regularizes less as \texttt{lam} grows, the opposite of what is meant.\fix \texttt{C=1/lam}.
+\bugend
+
+\bugstart{W3.3 Default logistic is not plain MLE}{Lab 4}
+\begin{verbatim}
+clf = LogisticRegression()               # <-- bug
+clf.fit(X, y)    # compared with our GD on the NLL
+\end{verbatim}
+\bugmid\why the default has an $L_2$ penalty with $C=1$ (and an intercept), so its optimum differs from the unpenalized NLL.\fix \texttt{C=np.inf} (no penalty), \texttt{fit\_intercept=False} if $X$ has no intercept in the hand-made model.
+\bugend
+
+\bugstart{W3.4 $k$-NN on unscaled features}{L2}
+\begin{verbatim}
+# income in euros, age in years
+knn = KNeighborsClassifier(5).fit(X_train, y_train)  # <-- bug
+\end{verbatim}
+\bugmid\why distances are dominated by the large-unit feature, so age is ignored.\fix standardise (train statistics) in a \texttt{Pipeline} before kNN. Same for ridge, lasso, GD.
+\bugend
+
+\bugstart{W3.5 Training error of $1$-NN or a full tree}{L2, Lab 3}
+\begin{verbatim}
+y_hat = knn_classify(X_train, X_train, y_train, k=1)
+print("error:", np.mean(y_hat != y_train))  # <-- bug
+\end{verbatim}
+\bugmid\why every point is its own nearest neighbour (a full-depth tree likewise memorises): training error 0 says nothing.\fix evaluate on held-out data.
+\bugend
+
+\bugstart{W3.6 Score read as an error}{Lab 3}
+\begin{verbatim}
+tree = DecisionTreeRegressor(max_depth=d).fit(X_tr, y_tr)
+err = tree.score(X_te, y_te)  # <-- bug
+# then keep the depth with the lowest err
+\end{verbatim}
+\bugmid\why \texttt{.score} is $R^2$ (regression) or accuracy (classification): higher is better, so picking the smallest picks the worst model.\fix maximise the score, or compute an error such as \texttt{mean\_squared\_error}.
+\bugend
+
+\bugstart{W3.7 Lasso / ridge on unscaled features}{L5 s64}
+\begin{verbatim}
+# features in different units
+Lasso(alpha=0.1).fit(X_train, y_train)   # <-- bug
+\end{verbatim}
+\bugmid\why the penalty treats all coefficients equally, but a large-unit feature needs only a small coefficient, so it is penalized less: selection depends on units.\fix standardise first (fitted on train).
+\bugend
+
+%---------------------------------------------------------------------
+\section{W4 Tuning and validation}
+\begin{refcode}{grid search with a pipeline (Lab 1) and a hand-made $K$-fold (Lab 6)}
+\begin{verbatim}
+pipe = Pipeline([("scaler", StandardScaler()), ("ridge", Ridge())])
+grid = GridSearchCV(pipe, {"ridge__alpha": np.logspace(-2, 3, 20)},
+                    scoring="neg_mean_squared_error", cv=5)
+grid.fit(X_train, y_train)              # CV on the TRAINING set only
+print("CV MSE:", -grid.best_score_)     # sign flipped back
+best = grid.best_estimator_             # refitted on all of X_train
+print("test MSE:", mean_squared_error(y_test, best.predict(X_test)))  # once
+
+def cross_val(X, y, model, K, metric):
+    idx = np.random.default_rng(42).permutation(len(X))   # shuffle
+    folds = np.array_split(idx, K)
+    scores = []
+    for k in range(K):
+        te = folds[k]; tr = np.concatenate([f for i, f in enumerate(folds) if i != k])
+        m = clone(model).fit(X[tr], y[tr])
+        scores.append(metric(y[te], m.predict(X[te])))
+    return np.mean(scores)
+\end{verbatim}
+\end{refcode}
+
+\bugstart{W4.1 Hyperparameter chosen on the test set}{mock Q16}
+\begin{verbatim}
+for model in [Ridge(alpha=a) for a in [0,.1,.5,1]]:
+    model.fit(X_train, y_train)
+    mse = mean_squared_error(y_test, model.predict(X_test))
+    if mse < best_mse:                   # <-- bug
+        best_model, best_mse = model, mse
+print("Test error of the best model:", best_mse)
+\end{verbatim}
+\bugmid\why the test set is used to choose, then the same score is reported: optimistically biased (it was picked for being low on that sample).\fix choose $\alpha$ on a validation set or by CV on the training set; evaluate the chosen model once on test. (Also: $\alpha=0$ is OLS.)
+\bugend
+
+\bugstart{W4.2 Preprocessing outside the CV loop}{mock Q18}
+\begin{verbatim}
+X_s = StandardScaler().fit_transform(X_train)  # <-- bug
+scores = cross_val_score(LinearRegression(),
+                         X_s, y_train, cv=3)
+print("Average CV error:", np.mean(scores))
+\end{verbatim}
+\bugmid\why the scaler saw the validation folds: each fold's score is optimistic (leakage). Second issue: the scores are $R^2$, not errors.\fix \texttt{Pipeline(scaler, model)} passed to \texttt{cross\_val\_score}, so the scaler is refitted inside each fold.
+\bugend
+
+\bugstart{W4.3 CV on the whole dataset, then test}{L6}
+\begin{verbatim}
+grid.fit(X, y)                            # <-- bug
+print(grid.score(X_test, y_test))
+\end{verbatim}
+\bugmid\why \texttt{X} includes the test points, which then served for fitting and selection: the test score is no longer independent.\fix run the search on \texttt{X\_train} only.
+\bugend
+
+\bugstart{W4.4 Negative score not flipped}{Lab 1}
+\begin{verbatim}
+grid = GridSearchCV(pipe, grid_params,
+        scoring="neg_mean_squared_error", cv=5)
+grid.fit(X_train, y_train)
+print("CV MSE:", grid.best_score_)       # <-- bug
+\end{verbatim}
+\bugmid\why scikit-learn maximises scores, so the MSE is stored as $-$MSE: the printed value is negative.\fix report \texttt{-grid.best\_score\_}.
+\bugend
+
+\bugstart{W4.5 Folds without shuffling on sorted data}{L6 s44}
+\begin{verbatim}
+# rows sorted by y
+cv = KFold(n_splits=5)                   # <-- bug
+cross_val_score(model, X, y, cv=cv)
+\end{verbatim}
+\bugmid\why each fold covers one range of $y$: the model is validated on values it never saw, folds are not representative.\fix \texttt{KFold(5, shuffle=True)} (classification: \texttt{StratifiedKFold}).
+\bugend
+
+\bugstart{W4.6 Leave-one-out written as one fold}{L6 s56}
+\begin{verbatim}
+loo = cross_val(X, y, model, K=1, metric=mse)   # <-- bug
+\end{verbatim}
+\bugmid\why LOOCV is $K=N$ folds of one point each; $K=1$ leaves no training data (the slide's ``$K=1$'' is a typo).\fix \texttt{K=len(X)}.
+\bugend
+
+\bugstart{W4.7 Linear grid for $\lambda$, including 0}{L5 s77}
+\begin{verbatim}
+alphas = [0, 1, 2, 3, 4, 5]              # <-- bug
+\end{verbatim}
+\bugmid\why $\lambda$ acts on a multiplicative scale (0.01 vs 0.1 matters as much as 10 vs 100), and $0$ is unregularized OLS (singular if $d\ge n$).\fix log grid, \texttt{np.logspace(-3, 3, 20)}, all $>0$.
+\bugend
+
+\bugstart{W4.8 Best CV score reported as the final error}{L6 s54}
+\begin{verbatim}
+grid.fit(X_train, y_train)
+print("Expected error on new data:",
+      -grid.best_score_)                 # <-- bug
+\end{verbatim}
+\bugmid\why the best of many CV scores was selected for being low: optimistic.\fix report the error of \texttt{best\_estimator\_} on the untouched test set.
+\bugend
+
+\bugstart{W4.9 Early stopping on the test set}{L5 s102}
+\begin{verbatim}
+for t in range(T):
+    w = w - eta * grad(w)
+    if mse(y_test, X_test @ w) > best:   # <-- bug
+        break
+\end{verbatim}
+\bugmid\why the number of iterations is a hyperparameter chosen on test: optimistic report.\fix monitor a validation set; keep the best parameters.
+\bugend
+
+%---------------------------------------------------------------------
+\section{W5 Evaluation and metrics}
+\begin{refcode}{evaluate a classifier once on test (Labs 6, 7)}
+\begin{verbatim}
+y_pred = best.predict(X_test)                       # labels
+scores = best.predict_proba(X_test)[:, 1]           # P(y=1|x) for curves
+cm = confusion_matrix(y_test, y_pred, labels=[0, 1])  # rows true, cols predicted
+tn, fp, fn, tp = cm.ravel()                         # order: TN, FP, FN, TP
+precision_score(y_test, y_pred)      # TP/(TP+FP)
+recall_score(y_test, y_pred)         # TP/(TP+FN)
+f1_score(y_test, y_pred); balanced_accuracy_score(y_test, y_pred)
+fpr, tpr, thr = roc_curve(y_test, scores); auc(fpr, tpr)
+prec, rec, thr = precision_recall_curve(y_test, scores)
+\end{verbatim}
+\end{refcode}
+
+\bugstart{W5.1 Training error reported as test error}{mock Q15}
+\begin{verbatim}
+model = LinearRegression().fit(X_train, y_train)
+y_pred = model.predict(X_train)          # <-- bug
+print("Test error:", mean_squared_error(y_train, y_pred))
+\end{verbatim}
+\bugmid\why the model was fitted on these points, so the error underestimates the error on new data.\fix predict \texttt{X\_test} and compare with \texttt{y\_test}.
+\bugend
+
+\bugstart{W5.2 Accuracy on imbalanced data}{Lab 7, ex.\ I.11}
+\begin{verbatim}
+# 1% fraud
+acc = accuracy_score(y_test, y_pred)  # <-- bug
+print("accuracy:", acc)               # 0.99
+\end{verbatim}
+\bugmid\why ``never fraud'' already scores 0.99: accuracy weights classes by size and hides that no fraud is caught.\fix report precision, recall, F1, balanced accuracy, PR curve.
+\bugend
+
+\bugstart{W5.3 ROC from hard labels}{L7 s42}
+\begin{verbatim}
+fpr, tpr, _ = roc_curve(y_test,
+                 model.predict(X_test))  # <-- bug
+\end{verbatim}
+\bugmid\why labels give one threshold only: the ``curve'' is a single point joined to the corners, AUC is wrong.\fix pass scores, \texttt{predict\_proba(X\_test)[:, 1]}.
+\bugend
+
+\bugstart{W5.4 Wrong probability column}{}
+\begin{verbatim}
+p = model.predict_proba(X_test)[:, 0]    # <-- bug
+y_hat = (p >= 0.5).astype(int)
+\end{verbatim}
+\bugmid\why column 0 is $P(y=0\mid x)$: predictions are flipped.\fix column 1 for the positive class.
+\bugend
+
+\bugstart{W5.5 Precision with the recall denominator}{L7 s21}
+\begin{verbatim}
+precision = tp / (tp + fn)               # <-- bug
+\end{verbatim}
+\bugmid\why $tp+fn$ is the number of true positives in the data: that is recall.\fix divide by the predicted positives, $tp+fp$.
+\bugend
+
+\bugstart{W5.6 Confusion-matrix entries misread}{Lab 6}
+\begin{verbatim}
+cm = confusion_matrix(y_test, y_pred)
+tp, fp, fn, tn = cm.ravel()              # <-- bug
+\end{verbatim}
+\bugmid\why with labels $0,1$ the order is $TN, FP, FN, TP$ (row true 0 first): every metric built from these is wrong.\fix \texttt{tn, fp, fn, tp = cm.ravel()}.
+\bugend
+
+\bugstart{W5.7 Threshold tuned on the test set}{L7 s38}
+\begin{verbatim}
+best_t = max(thresholds,
+   key=lambda t: f1_score(y_test, p_test >= t))  # <-- bug
+print("F1:", f1_score(y_test, p_test >= best_t))
+\end{verbatim}
+\bugmid\why the threshold is a hyperparameter: choosing it on test makes the reported F1 optimistic.\fix choose $t$ on validation data (or CV), report on test once.
+\bugend

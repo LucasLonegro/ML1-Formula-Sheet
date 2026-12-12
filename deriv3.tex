@@ -1,0 +1,152 @@
+\dgroup{L6 Generalization}
+
+\begin{deriv}{d:hoeff}{Generalization bound for one fixed $f$: Chernoff + Hoeffding, then solve for $\epsilon$}
+\begin{setting}
+$S_i=\ell(f(X_i),Y_i)\in[0,1]$ i.i.d., $\hat R_n(f)=\frac1n\sum_iS_i$, $R(f)=\E S_i$. Chernoff $P(Z\ge a)\le e^{-ta}\E e^{tZ}$; Hoeffding's lemma $\E e^{t(X-\E X)}\le e^{t^2/8}$ for $X\in[0,1]$. \src{PC6.1 Q1--4; L6 s73--76}
+\end{setting}
+\begin{result}
+$\E\hat R_n(f)=R(f)$; \ $P(|R(f)-\hat R_n(f)|\ge\epsilon)\le2e^{-2n\epsilon^2}$; \ setting $2e^{-2n\epsilon^2}=\delta$: $\epsilon_{n,\delta}=\sqrt{\frac1{2n}\ln\frac2\delta}$.
+\end{result}
+\st1 Linearity: $\E\hat R_n=\frac1n\sum_i\E S_i=R(f)$.
+\st2 $Z=\sum_i(S_i-\E S_i)$; $\{\hat R_n-R\ge\epsilon\}=\{Z\ge n\epsilon\}$; Chernoff: $\le e^{-tn\epsilon}\E e^{tZ}$.
+\st3 Independence: $\E e^{tZ}=\prod_i\E e^{t(S_i-\E S_i)}\le e^{nt^2/8}$ (Hoeffding's lemma).
+\st4 Exponent $\phi(t)=-tn\epsilon+\frac{nt^2}8$; $\phi'(t)=0\Rightarrow t=4\epsilon$; $\phi(4\epsilon)=-2n\epsilon^2$.
+\st5 Same for $R-\hat R_n\ge\epsilon$; union of the two events: factor 2.
+\st6 $2e^{-2n\epsilon^2}=\delta\iff-2n\epsilon^2=\ln\frac\delta2\iff\epsilon=\sqrt{\frac{\ln(2/\delta)}{2n}}$.
+\end{deriv}
+
+\begin{deriv}{d:union}{Uniform bound over a finite class; ERM is within $2\epsilon$ of the best; numerical application}
+\begin{setting}
+$\mathcal F=\{f_1,\dots,f_m\}$, $\hat f_n=\arg\min_{\mathcal F}\hat R_n$. Grid $10\times10$, $f_{a,b,c}=\ind\{ax_1+bx_2\ge c\}$, $(a,b)\in\{-1,0,1\}^2\setminus\{(0,0)\}$, $c\in\{-5,\dots,5\}$, $n=50$, $\delta=0.05$. \src{PC6.1 Q5--6; L6 s76--80}
+\end{setting}
+\begin{result}
+W.p.\ $\ge1-\delta$: $|R(f)-\hat R_n(f)|\le\epsilon_{n,\delta/m}=\sqrt{\frac1{2n}\ln\frac{2m}\delta}$ for all $f\in\mathcal F$, and $R(\hat f_n)\le\min_{f\in\mathcal F}R(f)+2\epsilon_{n,\delta/m}$.\\
+$m_0=8\cdot11=88$ (57 distinct): $\epsilon=\sqrt{\frac1{100}\ln3520}\approx0.286$, gap $\le0.57$ (loose at $n=50$).
+\end{result}
+\st1 Apply \D{d:hoeff} to each $f$ with $\delta/m$: $P(|R(f)-\hat R_n(f)|\ge\epsilon_{n,\delta/m})\le\delta/m$.
+\st2 Union bound: $P(\exists f:\dots)\le\sum_fP(\dots)\le m\cdot\frac\delta m=\delta$.
+\st3 On the good event, for any $f$: $R(\hat f_n)\le\hat R_n(\hat f_n)+\epsilon\le\hat R_n(f)+\epsilon\le R(f)+2\epsilon$ (bound, ERM, bound).
+\st4 Take the min over $f$. Slides' form: $|R_{\text{train}}-R_{\text{test}}|\le\sqrt{\frac1{2N}\log\frac{2M}\delta}$.
+\end{deriv}
+
+\begin{deriv}{d:vc}{Shattering: VC of thresholds, intervals, lines; growth function, Sauer, VC bound}
+\begin{setting}
+$\Pi_{\mathcal F}(n)=\max_{|S|=n}|\{(f(x))_{x\in S}:f\in\mathcal F\}|\le2^n$. \src{L6 s82--97; PC6.2}
+\end{setting}
+\begin{result}
+Thresholds $\ind\{x>a\}$: VC 1, $\Pi(n)=n+1$. Intervals: VC 2. Half-planes in $\R^2$: VC 3.\\
+$n\le d_{VC}\Rightarrow\Pi(n)=2^n$; Sauer: $\Pi(n)\le\sum_{i=0}^{d_{VC}}\binom ni\le\big(\frac{en}{d_{VC}}\big)^{d_{VC}}$.\\
+With $P(\sup_f|R-\hat R_n|>\epsilon)\le8\Pi(2n)e^{-n\epsilon^2/32}$: w.p.\ $\ge1-\delta$, $|R(f)-\hat R_n(f)|\le\sqrt{\frac{32}n\big(d_{VC}\ln\frac{2en}{d_{VC}}+\ln\frac8\delta\big)}=O\Big(\sqrt{\frac{d_{VC}\log n}n}\Big)$.
+\end{result}
+\st1 To show VC $\ge m$: exhibit one set of $m$ points and all $2^m$ labelings. To show VC $<m+1$: show no set of $m+1$ points is shattered.
+\st2 Thresholds: one point gets 0 or 1; for $x_1<x_2$, $(1,0)$ impossible ($x_2$ right of $x_1$).
+\st3 Intervals: 2 points all 4 labelings; $x_1<x_2<x_3$: $(1,0,1)$ needs a hole.
+\st4 Lines: 3 non-collinear points, all 8 labelings; 4 points: in convex position, label the diagonals alike (XOR) impossible; one inside the triangle of the others: label it 0, others 1, impossible.
+\st5 $n\le d_{VC}$: some set of size $n$ is shattered (subset of a shattered set), so $\Pi(n)=2^n$.
+\st6 Sauer to $(en/d)^d$: $\big(\frac dn\big)^d\sum_{i\le d}\binom ni\le\sum_i\binom ni\big(\frac dn\big)^i=\big(1+\frac dn\big)^n\le e^d$.
+\st7 Plug $\Pi(2n)\le(2en/d)^d$, set RHS $=\delta$, solve: $\frac{n\epsilon^2}{32}=d\ln\frac{2en}d+\ln\frac8\delta$.
+\end{deriv}
+
+\begin{deriv}{d:cvmean}{CV for the mean: expected train, test and $K$-fold CV MSE}
+\begin{setting}
+$y_i=\mu+\varepsilon_i$, i.i.d., $\Var\varepsilon_i=\sigma^2$, $\hat\mu=\bar y$; $K$ folds of size $m=n/K$. \src{PC6.3}
+\end{setting}
+\begin{result}
+$\E[\mathrm{MSE}_{\text{train}}]=\sigma^2\frac{n-1}n<\E[\mathrm{MSE}_{\text{test}}]=\sigma^2(1+\frac1n)<\E[\mathrm{MSE}_{CV}]=\sigma^2(1+\frac1{n-m})$.
+\end{result}
+\st1 $y_i-\hat\mu=\varepsilon_i-\bar\varepsilon$; $\sum_i(\varepsilon_i-\bar\varepsilon)^2=\sum_i\varepsilon_i^2-n\bar\varepsilon^2$; $\E\bar\varepsilon^2=\frac{\sigma^2}n$: $\E[\mathrm{MSE}_{\text{train}}]=\frac1n(n\sigma^2-\sigma^2)$.
+\st2 New $y'=\mu+\varepsilon'$ independent: $\E(\varepsilon'-\bar\varepsilon)^2=\sigma^2+\frac{\sigma^2}n$.
+\st3 Fold $k$: $\hat\mu_{-k}$ uses $n-m$ points independent of $y_i$, $i\in F_k$: $\E(y_i-\hat\mu_{-k})^2=\sigma^2+\frac{\sigma^2}{n-m}$.
+\st4 $n-m<n$: CV is slightly pessimistic (trained on fewer points); training error optimistic.
+\end{deriv}
+
+\begin{deriv}{d:loocv}{LOOCV for least squares without refitting}
+\begin{setting}
+$H=X(X\T X)^{-1}X\T$, $\hat y=Hy$, $\hat y_{-i}$ = prediction at $x_i$ from OLS without point $i$. Sherman--Morrison: $(A+uv\T)^{-1}=A^{-1}-\frac{A^{-1}uv\T A^{-1}}{1+v\T A^{-1}u}$. \src{PC6 bonus; L6 s47}
+\end{setting}
+\begin{result}
+$\hat y_{-i}=\hat y_i-\frac{H_{ii}}{1-H_{ii}}(y_i-\hat y_i)$, \quad $y_i-\hat y_{-i}=\frac{y_i-\hat y_i}{1-H_{ii}}$, \quad $\hat R_{LOO}=\frac1n\sum_i\Big(\frac{y_i-\hat y_i}{1-H_{ii}}\Big)^2$.
+\end{result}
+\st1 $X_{-i}\T X_{-i}=X\T X-x_ix_i\T$; Sherman--Morrison gives $\hat\beta_{-i}=\hat\beta-\frac{(X\T X)^{-1}x_i(y_i-\hat y_i)}{1-H_{ii}}$, with $H_{ii}=x_i\T(X\T X)^{-1}x_i$.
+\st2 Multiply by $x_i\T$: the formula for $\hat y_{-i}$; subtract from $y_i$: $(y_i-\hat y_i)(1+\frac{H_{ii}}{1-H_{ii}})=\frac{y_i-\hat y_i}{1-H_{ii}}$.
+\st3 One fit gives all $\hat y_i,H_{ii}$: no $n$ refits. High leverage ($H_{ii}$ near 1) inflates the residual (0.5 with $H_{ii}=0.75$ gives 2).
+\end{deriv}
+
+\begin{deriv}{d:boot}{Fraction of out-of-bag points in a bootstrap sample}
+\begin{setting}
+Draw $N$ indices uniformly with replacement from $N$ points. \src{L6 bootstrap}
+\end{setting}
+\begin{result}
+$P(\text{point }j\text{ never drawn})=(1-\frac1N)^N\to e^{-1}\approx0.368$: about 36.8\% OOB, 63.2\% distinct in-bag.
+\end{result}
+\st1 One draw misses $j$ with probability $1-\frac1N$; draws independent: power $N$.
+\st2 $\ln(1-\frac1N)^N=N\ln(1-\frac1N)\approx N(-\frac1N)=-1$.
+\end{deriv}
+
+\dgroup{L7 Metrics and fairness}
+
+\begin{deriv}{d:ind}{Metrics with indicators; accuracy after oversampling; balanced accuracy; $F_1$ in counts}
+\begin{setting}
+$y_i,\hat y_i\in\{0,1\}$; each positive duplicated $k$ times. \src{PC7.1; L7 s48--51} \own
+\end{setting}
+\begin{result}
+$TP=\sum_i\ind\{y_i=1\}\ind\{\hat y_i=1\}$, $TN=\sum_i\ind\{y_i=0\}\ind\{\hat y_i=0\}$, $N_+=\sum_i\ind\{y_i=1\}$, $N_-=\sum_i\ind\{y_i=0\}$.\\
+$\text{Acc}=\frac{TP+TN}{N_++N_-}$; \ $\text{Acc}_k=\frac{kTP+TN}{kN_++N_-}$; \ $k^*N_+=N_-\Rightarrow\text{Acc}_{k^*}=\frac12(TPR+TNR)$. \ $F_1=\frac{2TP}{2TP+FP+FN}$.
+\end{result}
+\st1 $\ind\{\hat y_i=y_i\}=\ind\{y_i=1\}\ind\{\hat y_i=1\}+\ind\{y_i=0\}\ind\{\hat y_i=0\}$: sum gives $TP+TN$.
+\st2 Duplication: each positive counts $k$ times in numerator ($TP\to kTP$) and denominator ($N_+\to kN_+$). $k\to\infty$: $\text{Acc}_k\to TPR$; imbalanced data: $k$ moves the weight towards the minority class.
+\st3 $TPR=\frac{kTP}{kN_+}=\frac{TP}{N_+}$: unchanged (same for TNR with negatives).
+\st4 $k^*N_+=N_-$: $\text{Acc}_{k^*}=\frac{k^*TP+TN}{2N_-}=\frac12\big(\frac{TP}{N_+}+\frac{TN}{N_-}\big)$. ``Balanced'': accuracy on a dataset where both classes have equal size.
+\st5 $F_1$: $P=\frac{TP}{TP+FP}$, $R=\frac{TP}{TP+FN}$; $\frac2{F_1}=\frac1P+\frac1R=\frac{2TP+FP+FN}{TP}$.
+\end{deriv}
+
+\begin{deriv}{d:bmse}{Balanced MSE for regression: weights, resampling, replication}
+\begin{setting}
+Bins $B_1,\dots,B_K$, $N_k>0$ points in $B_k$, $k(i)$ = bin of $y_i$; $\mathrm{MSE}_k=\frac1{N_k}\sum_i\ind\{y_i\in B_k\}(y_i-\hat y_i)^2$, $\mathrm{BMSE}=\frac1K\sum_k\mathrm{MSE}_k$. \src{exam 2025-26 III.2} \own
+\end{setting}
+\begin{result}
+$\mathrm{MSE}=\sum_k\frac{N_k}N\mathrm{MSE}_k$; \quad $\mathrm{BMSE}=\sum_iw_i(y_i-\hat y_i)^2$ with $w_i=\frac1{K\,N_{k(i)}}$.\\
+Smallest $w_i$: most populated bins; largest: rarest bins. Replication: copy each point of bin $k$ $\frac{c}{N_k}$ times, $c$ a common multiple of the $N_k$; plain MSE on the copies $=$ BMSE.
+\end{result}
+\st1 Split $\sum_i$ by bins: $\frac1N\sum_k\sum_{i\in B_k}(y_i-\hat y_i)^2=\frac1N\sum_kN_k\mathrm{MSE}_k$.
+\st2 $\frac1K\sum_k\frac1{N_k}\sum_{i\in B_k}(\cdot)^2=\sum_i\frac1{KN_{k(i)}}(y_i-\hat y_i)^2$; check $\sum_iw_i=\sum_k\frac{N_k}{KN_k}=1$.
+\st3 Resampling: each bin gets total weight $\frac1K$ as if every bin had been resampled to the same size $N/K$: rare targets count as much as frequent ones.
+\st4 Replication: bin $k$ then has $c$ points, all bins equal: MSE on the copies $=\frac1{Kc}\sum_k\frac c{N_k}\sum_{i\in B_k}(\cdot)^2=$ BMSE. (Exact with integers; the weights are rational.)
+\st5 Same idea as balanced accuracy (\D{d:ind}).
+\end{deriv}
+
+\begin{deriv}{d:brier}{Brier score decomposition: calibration error + uncertainty}
+\begin{setting}
+$Y\in\{0,1\}$, $p(X)$ prediction, $\eta(X)=\E[Y\mid X]$, $BS=\E[(p(X)-Y)^2]$. \src{PC7.2; L7 s53--59} \own
+\end{setting}
+\begin{result}
+$BS=\E[(p(X)-\eta(X))^2]+\E[\eta(X)(1-\eta(X))]\ge\E[\eta(1-\eta)]$, equality iff $p(X)=\eta(X)$ a.s.\ (perfect probabilities). First term: distance of predicted from true probabilities (calibration error, reducible); second: randomness of $Y$ given $X$ (irreducible).
+\end{result}
+\st1 $p-Y=(p-\eta)+(\eta-Y)$; expand.
+\st2 Cross term: $\E[(p-\eta)(\eta-Y)\mid X]=(p-\eta)(\eta-\E[Y\mid X])=0$; tower.
+\st3 $\E[(\eta-Y)^2\mid X]=\Var(Y\mid X)=\eta(1-\eta)$ (Bernoulli).
+\end{deriv}
+
+\begin{deriv}{d:auc}{ROC parametrization; $AUC=P(S_1>S_0)$; invariance; equalized odds from ROC}
+\begin{setting}
+Score $S$, $\hat Y=\ind\{S\ge t\}$, $F_y(s)=P(S\le s\mid Y=y)$ continuous; $AUC=\E[TPR(S_0)]$. \src{PC7.3; L7 s42} \own
+\end{setting}
+\begin{result}
+$ROC(t)=(FPR(t),TPR(t))=(1-F_0(t),1-F_1(t))$; $AUC=P(S_1>S_0)$, $S_1\sim S\mid Y=1$, $S_0\sim S\mid Y=0$ independent; $g$ strictly increasing leaves AUC unchanged. Equalized odds: group thresholds $t_a,t_b$ with $TPR_a(t_a)=TPR_b(t_b)$ and $FPR_a(t_a)=FPR_b(t_b)$: an intersection point of the two groups' ROC curves.
+\end{result}
+\st1 $TPR(t)=P(S\ge t\mid Y=1)=1-F_1(t)$ (no atoms); $FPR(t)=P(S\ge t\mid Y=0)=1-F_0(t)$.
+\st2 $TPR(S_0)=P(S_1\ge S_0\mid S_0)$; take $\E$ over $S_0$: $P(S_1\ge S_0)=P(S_1>S_0)$ (ties have probability 0).
+\st3 $g(S_1)>g(S_0)\iff S_1>S_0$: same probability. AUC depends only on the ranking.
+\end{deriv}
+
+\begin{deriv}{d:fair}{Equalized odds and predictive parity are incompatible when base rates differ}
+\begin{setting}
+Groups $A\in\{0,1\}$, $p_a=P(Y=1\mid A=a)$, $p_0\ne p_1$; equalized odds $TPR_0=TPR_1=T$, $FPR_0=FPR_1=F$. \src{PC7.4; L7 s99--104} \own
+\end{setting}
+\begin{result}
+$PPV_a=\frac{T\,p_a}{T\,p_a+F\,(1-p_a)}$; \ $PPV_0=PPV_1\iff T\,F\,(p_0-p_1)=0\iff T=0$ or $F=0$.
+\end{result}
+\st1 Bayes within group $a$: $P(Y=1\mid\hat Y=1,A=a)=\frac{P(\hat Y=1\mid Y=1,a)p_a}{P(\hat Y=1\mid a)}$, denominator $Tp_a+F(1-p_a)$.
+\st2 Cross-multiply $PPV_0=PPV_1$: $Tp_0(Tp_1+F(1-p_1))=Tp_1(Tp_0+F(1-p_0))$.
+\st3 $T^2p_0p_1$ cancels: $TF[p_0(1-p_1)-p_1(1-p_0)]=TF(p_0-p_1)=0$.
+\end{deriv}

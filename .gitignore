@@ -1,0 +1,44 @@
+# ---- LaTeX build artifacts ----
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.brf
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.lol
+*.idx
+*.ilg
+*.ind
+*.nav
+*.snm
+*.vrb
+*.xdv
+*.dvi
+*.ps
+*.pdfsync
+*.upa
+*.upb
+
+# ---- Compiled output ----
+# The book is rebuilt from source; don't track the generated PDF.
+main.pdf
+eb_preamble.pdf
+
+# ---- Editor / OS noise ----
+.DS_Store
+Thumbs.db
+*~
+\#*\#
+.\#*
+.vscode/
+.idea/
+*.swp
+*.swo

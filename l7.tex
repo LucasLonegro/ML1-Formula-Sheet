@@ -1,0 +1,144 @@
+%=====================================================================
+\lecture{L7 Metrics and fairness}
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Loss vs metric, accuracy and the confusion matrix}
+\story{The loss is what the optimiser minimises, so it must be smooth; the metric is what we care about and report. Accuracy, the obvious metric, mixes the two kinds of mistakes into one number and is useless when one class is rare. So we count mistakes separately in the confusion matrix and build rates from it, each answering a different question.}
+Loss vs metric &
+Loss: what the optimiser minimises (needs gradients). Metric: what you care about and report. &
+\bul 0-1 loss and MAE: gradient 0 a.e.\ or jumps, so train on smooth surrogates (logistic, hinge, MSE).
+\bul Choose hyperparameters / threshold by CV on the metric itself. \src{s8--13}
+\\
+Accuracy paradox
+\dl{\ex{I}{.11}} &
+$\text{Acc}=\frac{TP+TN}{N}$. 1\% fraud: ``never fraud'' has 99\% accuracy, catches nothing. &
+\bul The rare class's errors barely move accuracy, because accuracy weights classes by their size. Use precision, recall, F1 (exam I.11). \src{s18}
+\\
+\multicolumn{3}{@{\hskip\tabcolsep}p{\dimexpr\linewidth-2\tabcolsep\relax}@{\hskip\tabcolsep}}{%
+\centering\renewcommand{\arraystretch}{1.3}%
+\begin{tabular}{ll|cc|l}
+\multicolumn{2}{c}{}&\multicolumn{2}{c}{\textbf{predicted}}&\\
+&&$\hat y=1$&$\hat y=0$&\\\cline{2-4}
+\multirow{2}{*}{\textbf{true}}&$y=1$&$TP$&$FN$ (type II)&$N_+=TP+FN$\\
+&$y=0$&$FP$ (type I)&$TN$&$N_-=FP+TN$\\\cline{2-4}
+\multicolumn{2}{c}{}&$TP+FP$&$FN+TN$&$N=N_++N_-$
+\end{tabular}\par\smallskip
+{\small scikit-learn \texttt{confusion\_matrix}: rows = true, columns = predicted, but in label order $0,1$, so $TN$ sits top left.}}\\\midrule
+Confusion matrix
+\dl{\D{d:ind}\lk\pc{7.1}} &
+$TP=\sum_i\ind\{y_i=1\}\ind\{\hat y_i=1\}$, $TN=\sum_i\ind\{y_i=0\}\ind\{\hat y_i=0\}$, $FP$, $FN$ likewise. &
+\bul $K$ classes: $K\times K$ matrix, metrics one-vs-all. \src{s19--27, 29}
+\\
+Accuracy
+\dl{\D{d:ind}} &
+$\text{Acc}=\frac{TP+TN}{TP+TN+FP+FN}=\frac{TP+TN}N$; error rate $=1-\text{Acc}$. &
+\bul Share of correct predictions; weights each class by its size, hence the paradox above.
+\\
+Precision (PPV)
+\dl{\ex{I}{.9}} &
+$\text{precision}=\frac{TP}{TP+FP}$ (denominator: predicted positives). &
+\bul Of the alarms we raised, how many were real?
+\bul Raising the threshold usually raises precision: fewer, surer alarms.
+\bul 10 predicted positive, 7 correct: 0.7 (exam I.9).
+\\
+Recall (TPR, sensitivity) &
+$\text{recall}=TPR=\frac{TP}{TP+FN}=\frac{TP}{N_+}$ (denominator: true positives). &
+\bul Of the real cases, how many did we catch?
+\bul Lowering the threshold raises recall; flagging everyone gives recall 1 (and poor precision).
+\\
+FPR &
+$FPR=\frac{FP}{FP+TN}=\frac{FP}{N_-}$. &
+\bul Of the negatives, how many did we wrongly flag? x-axis of the ROC curve.
+\\
+TNR (specificity) &
+$TNR=\frac{TN}{TN+FP}=1-FPR$. &
+\bul Of the negatives, how many did we leave alone? Used in balanced accuracy.
+\\
+NPV &
+$NPV=\frac{TN}{TN+FN}$ (denominator: predicted negatives). &
+\bul Of the ``all clear'' answers, how many were right? Used in sufficiency (fairness). \src{s21--27, 34}
+\\
+$F_1$
+\dl{\D{d:ind}} &
+$F_1=2\frac{PR}{P+R}=\frac{2TP}{2TP+FP+FN}$ (harmonic mean). &
+\bul Harmonic mean is dragged down by the smaller of the two: P 0.5, R 0.6: 0.54; P 1.0, R 0.1: 0.18 (same arithmetic mean 0.55).
+\bul Ignores TN. \src{s28}
+\bul High only when both precision and recall are high, so it suits rare positives where TN carry no information.
+\\
+\grp{Thresholds and curves}
+\story{A classifier like logistic regression outputs a score; a label only appears after choosing a threshold, and every rate above depends on it. Curves summarise all thresholds at once: ROC (TPR vs FPR) and PR (precision vs recall). On imbalanced data the ROC can look excellent while most alarms are false, because FPR divides by the huge number of negatives.}
+\figrow{0.7\linewidth}{rocpr}{left, ROC: the diagonal is a random scorer (AUC 0.5), the top-left corner a perfect one, and a real model lies in between. Right, PR: precision falls as recall rises; the dashed line is the baseline, the share of positives.}
+Threshold, TPR@FPR &
+$\hat y=\ind\{f(x)\ge t\}$; every metric is for one $t$. TPR@FPR: fix tolerable FPR (e.g.\ 1\%), report TPR. &
+\bul $t\uparrow$: fewer alarms, precision $\uparrow$, recall $\downarrow$.
+\bul $t\to+\infty$: $(0,0)$; $t\to-\infty$: $(1,1)$. \src{s31--41}
+\\
+ROC, AUC
+\dl{\D{d:auc}\lk\pc{7.3}} &
+ROC: $(FPR(t),TPR(t))=(1-F_0(t),1-F_1(t))$; $AUC=\int_0^1TPR\,d(FPR)=P(S_1>S_0)$. &
+\bul AUC = probability a random positive scores above a random negative: random 0.5, perfect 1.
+\bul Changing the threshold moves along one curve; a better model is a curve closer to the top-left corner.
+\bul Threshold-free; depends only on the ranking, so invariant to increasing transforms.
+\bul Can flatter on imbalanced data: 100 frauds caught + 900 false alarms among $10^6$: $FPR\approx0.0009$, precision 0.10. \src{s42--44}
+\\
+PR curve &
+Precision vs recall as $t$ varies. Baseline precision = share of positives. &
+\bul Preferred on imbalanced data: precision divides by the alarms raised, so it shows the false alarms FPR hides. \src{s45--46}
+\\
+\grp{Imbalance and calibration}
+\story{Two fixes for imbalance turn out to be the same thing: copying minority points $k$ times, and giving them weight $k$ in the loss. With the right $k$, plain accuracy becomes balanced accuracy. Separately, probabilities should mean what they say (calibration), which accuracy cannot check; the Brier score measures it.}
+Imbalanced data, balanced accuracy
+\dl{\D{d:ind}\lk\pc{7.1}} &
+Oversample minority / weight it in ERM $\frac1n\sum_iw_i\ell(y_i,f(x_i))$; $\text{BA}=\frac12(TPR+TNR)$. &
+\bul Weight $k$ = copy $k$ times; $k=N_-/N_+$: accuracy becomes BA.
+\bul TPR, TNR unchanged by duplication (both numerator and denominator scale).
+\bul Slide 50 ``Acc = TNR + TPR'' is a slip: $\text{Acc}=\frac{N_-}NTNR+\frac{N_+}NTPR$. \src{s48--51}
+\\
+Balanced MSE (regression)
+\dl{\D{d:bmse}\lk\ex{III.2}{}} &
+Bins $B_k$: $\mathrm{BMSE}=\frac1K\sum_k\mathrm{MSE}_k=\sum_i\frac{(y_i-\hat y_i)^2}{KN_{k(i)}}$. &
+\bul Same idea as BA for regression: rare target ranges count as much as frequent ones (exam III.2).
+\\
+Calibration &
+Calibrated: among cases with predicted $p$, a share $p$ is positive. Reliability diagram: bin predictions, plot mean predicted ($x$) vs observed share ($y$). &
+\bul Accuracy only sees which side of 0.5 a probability falls on.
+\bul Below the diagonal: overconfident.
+\bul Fix on a validation set: Platt scaling, isotonic regression, temperature scaling.
+\bul Regression: 95\% intervals contain about 95\% of values. \src{s53--59, 77--78}
+\\
+Brier score
+\dl{\D{d:brier}\lk\pc{7.2}} &
+$BS=\frac1N\sum_i(p_i-y_i)^2$; $BS=\E[(p(X)-\eta(X))^2]+\E[\eta(X)(1-\eta(X))]$. &
+\bul Calibration error (reducible) + inherent uncertainty (irreducible); $BS\ge\E[\eta(1-\eta)]$, equality iff $p=\eta$.
+\bul Always 0.5 on balanced data: 0.25; $p=0.99$, $y=0$: 0.98.
+\bul By the decomposition, predicting the true $\eta(x)$ gives the lowest expected score, so the Brier score rewards honest probabilities, which accuracy cannot.
+\\
+\grp{Regression metrics}
+\story{Each regression metric answers a different question: typical error in units of $y$ (MAE), the same with large errors weighted more (RMSE), error in percent (MAPE), or improvement over predicting the mean ($R^2$).}
+Regression metrics &
+MAE $\frac1n\sum|y_i-\hat y_i|$; RMSE $\sqrt{\frac1n\sum(y_i-\hat y_i)^2}$; MAPE $\frac{100}n\sum|\frac{y_i-\hat y_i}{y_i}|$; $R^2=1-\frac{SSE}{SST}$; adj.\ $R^2=1-(1-R^2)\frac{n-1}{n-p-1}$. &
+\bul MAE: robust, units of $y$. RMSE $\ge$ MAE, big gap = outliers (squares inflate them).
+\bul MAPE explodes for $y_i\approx0$.
+\bul $R^2$: 0 = no better than $\bar y$; never falls when adding predictors; can be $<0$ on test data. \src{s61--69}
+\\
+Residual plots &
+Residuals vs fitted values. &
+\bul Random cloud around 0: good. Funnel: heteroscedasticity. Curve: missed pattern (underfit). \src{s72--75}
+\\
+\grp{Fairness}
+\story{A model can be accurate overall and still treat groups differently. Build one confusion matrix per group and compare a rate: which rate you equalise is the definition of fairness you choose. When the groups' base rates differ, the main definitions cannot all hold at once.}
+Fairness setting &
+$Y$ true outcome, $\hat Y$ decision, $S$ sensitive attribute; one confusion matrix per group. &
+\bul Dropping $S$ does not ensure fairness: other features act as proxies. \src{s87--89}
+\\
+Fairness criteria &
+Demographic parity: $P(\hat Y=1\mid S)$ equal. Equality of opportunity: $TPR$ equal. Equalized odds: $TPR$ and $FPR$ equal. Predictive parity: precision equal. &
+\bul Interview example: $a$: 20 pass, 24 invited, TP 16, FP 8; $b$: 60, 52, 48, 4. TPR 80\% both, FPR 10\% both: equalized odds holds; invite rates 24\% vs 52\%, precision 67\% vs 92\%: parity fails. \src{s90--98, 104}
+\bul Demographic parity ignores $Y$: when base rates differ it forces inviting unqualified candidates or rejecting qualified ones.
+\\
+Three families
+\dl{\D{d:fair}\lk\pc{7.4}} &
+Independence $\hat Y\perp S$; separation $\hat Y\perp S\mid Y$ (TPR, FPR); sufficiency $Y\perp S\mid\hat Y$ (PPV, NPV). &
+\bul Base rates differ: equalized odds and predictive parity incompatible unless $TPR=0$ or $FPR=0$ (Bayes: PPV depends on the base rate).
+\bul Equalized odds via group ROC curves: group thresholds at a common $(FPR,TPR)$ (curve intersection). \src{s99--100}
+\\
+\bottomrule\end{tabularx}}

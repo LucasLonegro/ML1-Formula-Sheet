@@ -1,0 +1,116 @@
+\section{Mock exam 2025-26 \own}
+\exhead{I}{Part I General Questions on Machine Learning (10 points)}
+\begin{pcq}
+For each question: choose the option which best answers the question (there is only one per question); justify your choice in one line. Answers given without justifications will not be taken into account.\par
+\textbf{I.1 Empirical risk minimization (5 points).} Let $D=\{(x_i,y_i)\}_{i=1}^n$ be a dataset with $n$ examples, where $x_i\in\mathcal X$ and $y_i\in\mathcal Y$. Let $\mathcal F$ be a class of functions $f_\theta:\mathcal X\to\mathcal Y$, parameterized by $\theta\in\R^d$. Let $\ell:\mathcal Y\times\mathcal Y\to\R_+$ be a loss function. We consider the $L_1$-regularized empirical risk minimization problem $\hat f=\arg\min_{f_\theta\in\mathcal F}\{\hat R_n(f)+\lambda\|\theta\|_1\}$ where $\hat R_n(f_\theta)=\frac1n\sum_i\ell(f_\theta(x_i),y_i)$ and $\lambda>0$.
+\par 1.\ What is the model $f_\theta(x)$ in linear regression? a) $x+\theta$ \ b) $x^T\theta$ \ c) $\theta$ \ d) $y\theta$
+\par 2.\ What is the loss function $\ell$ used in the LASSO? a) $(y-y')^2$ \ b) $|y-y'|$ \ c) $-y\log y'-(1-y)\log(1-y')$ \ d) $(y)^2+(y')^2$
+\par 3.\ When is the risk of overfitting the most important? a) $n$ very large and $d$ very large \ b) $n$ very small and $d$ very small \ c) $n$ very large and $d$ very small \ d) $n$ very small and $d$ very large
+\par 4.\ What is the role of the parameter $\lambda$? a) It controls the learning rate of the model. b) It determines the size of the training set. c) It penalizes large coefficients. d) It selects the best features automatically.
+\par 5.\ What happens when we increase $\lambda$? a) Some coefficients shrink to zero. b) Learned coefficients go to infinity. c) It becomes impossible to learn. d) It ignores some data records.
+\par 6.\ How to choose $\lambda$ in practice? a) Choose $\lambda$ which minimizes $\hat R_n(f_\theta)$. b) Set $\lambda=0.1$. c) Choose $\lambda$ which minimizes validation error. d) Choose $\lambda$ which minimizes test error.\par
+\textbf{I.2 Classification (5 points).} Let $D=\{(x_i,y_i)\}_{i=1}^n$ be a binary classification dataset with $x_i\in\R^d$ and labels $y_i\in\{0,1\}$. We consider linear predictors, and map them to $[0,1]$ by computing $g(\theta\T x)$ for a function $g$. Let $\ell:\{0,1\}\times[0,1]\to\R_+$ be a loss function. The ERM problem is $\hat f=\arg\min_\theta\frac1n\sum_i\ell(y_i,g(\theta\T x_i))$.
+\par 7.\ Which function is used to map real-valued outputs to probabilities in binary logistic regression? a) ReLU $\max(0,t)$ \ b) Sigmoid $\frac1{1+e^{-t}}$ \ c) Identity $t$ \ d) Logarithm $\log(t)$
+\par 8.\ What is the typical loss function used in logistic regression? a) Squared error $(y-y')^2$ \ b) Absolute error $|y-y'|$ \ c) Cross-entropy $-y\log y'-(1-y)\log(1-y')$ \ d) Hinge loss $\max(0,1-yy')$
+\par 9.\ A classifier predicts 10 positive labels, 7 are correct and 3 are wrong. What is its precision? a) 0.3 \ b) 0.5 \ c) 0.7 \ d) 1.0
+\par 10.\ Which scenario increases the risk of misclassification? a) Classes are well separated. b) Classes have overlapping features. c) Very large training set. d) Linear decision boundary fits perfectly.
+\par 11.\ Which metric would you use to evaluate a classifier with imbalanced classes? a) Accuracy. b) Precision, recall, or F1-score. c) Training loss. d) Mean squared error.
+\par 12.\ What happens if the features are not scaled in logistic regression? a) The model training may converge slower. b) The model cannot learn at all. c) The loss function changes. d) The probabilities are invalid.
+\end{pcq}
+\q{1.} b: linear class. \q{2.} a: the lasso keeps the squared loss, adds $\lambda\|\theta\|_1$. \q{3.} d: few data, many parameters. \q{4.} c: $\lambda$ weights the penalty on large coefficients (selection is a consequence of $L_1$, not the role of $\lambda$). \q{5.} a: $L_1$ sets coefficients exactly to 0. \q{6.} c: training risk gives $\lambda=0$, test is for reporting. \q{7.} b: maps $\R\to(0,1)$. \q{8.} c: NLL of Bernoulli. \q{9.} c: $7/10$. \q{10.} b: overlap = Bayes error $>0$. \q{11.} b: accuracy paradox. \q{12.} a: bad conditioning slows GD; model still valid.
+
+\exhead{II}{Part II Is this code correct? (5 points)}
+\begin{pcq}
+Some errors have slipped into the following codes. For each code snippet: identify the error (there is one error per question) and explain why this is a problem; explain how you would fix it (do not give the code but explain what you would change).\par
+\textbf{13.}
+\begin{verbatim}
+X = np.array([[1, 2], [3, 4], [5, 6]])   # shape (3, 2)
+Y = np.array([[1, 0], [0, 1]])           # shape (2, 2)
+distances = (X - Y) ** 2
+\end{verbatim}
+\textbf{14.}
+\begin{verbatim}
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.fit_transform(X_test)
+model = LinearRegression()
+model.fit(X_train_scaled, y_train)
+y_pred = model.predict(X_test_scaled)
+print("Test error is: ", mean_squared_error(y_test, y_pred))
+\end{verbatim}
+\textbf{15.}
+\begin{verbatim}
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3)
+model = LinearRegression()
+model.fit(X_train, y_train)
+y_pred = model.predict(X_train)
+print("Test error is: ", mean_squared_error(y_train, y_pred))
+\end{verbatim}
+\textbf{16.}
+\begin{verbatim}
+models = [Ridge(alpha=alpha) for alpha in [0, 0.1, 0.5, 1.0]]
+best_model, best_mse = None, np.inf
+for model in models:
+    model.fit(X_train, y_train)
+    y_pred_test = model.predict(X_test)
+    if mean_squared_error(y_test, y_pred_test) < best_mse:
+        best_model = model
+        best_mse = mean_squared_error(y_test, y_pred_test)
+print("Test error of the best model is: ", best_mse)
+\end{verbatim}
+\textbf{17.}
+\begin{verbatim}
+X, y = np.array([[1],[2],[3],[4],[5],[6]]), np.array([0,0,0,0,1,1])
+X_train, X_test, y_train, y_test = \
+    train_test_split(X, y, test_size=0.3, shuffle=False)
+model = LogisticRegression().fit(X_train, y_train)
+y_pred = model.predict(X_test)
+print("Test accuracy is: ", accuracy_score(y_test, y_pred))
+\end{verbatim}
+\textbf{18.}
+\begin{verbatim}
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3)
+X_scaled = StandardScaler().fit_transform(X_train)
+model = LinearRegression()
+scores = cross_val_score(model, X_scaled, y_train, cv=3)
+print("Average CV error is: ", np.mean(scores))
+\end{verbatim}
+\end{pcq}
+\q{13.} $(3,2)-(2,2)$: broadcasting error (3 vs 2). Fix: \texttt{X[:,None,:]-Y[None,:,:]} $\to(3,2,2)$, then sum over the last axis. \q{14.} Line 11 refits the scaler on the test set: leakage and inconsistent scaling. Fix: \texttt{transform} with the train-fitted scaler. \q{15.} Predicts on and scores the training set as ``test error'': optimistic. Fix: predict \texttt{X\_test}, compare with \texttt{y\_test}. \q{16.} $\alpha$ selected on the test set and that score reported: optimistic. Fix: choose on validation / CV, test once. \q{17.} \texttt{shuffle=False} on sorted labels: train has only class 0. Fix: shuffle (stratify). \q{18.} Scaler fitted on all of \texttt{X\_train} before CV: validation folds leak. Fix: Pipeline(scaler, model) inside \texttt{cross\_val\_score} (also: scores are $R^2$, not an error). $\to$ p.\pageref{ch:code}
+
+\exhead{III.1}{III.1 Linear Regression with L2 Regularization (5 points)}
+\begin{pcq}
+Consider a dataset with $n$ observations and $d$ features, represented by the design matrix $X\in\R^{n\times d}$ and target vector $y\in\R^n$. We aim to learn a linear regression model predicting $\hat y=X\beta$, where $\beta\in\R^d$. Define the mean squared error (MSE) loss: $L(\beta)=\frac12\|y-X\beta\|_2^2$.
+\par 1.\ Compute the gradient $\nabla_\beta L(\beta)$ explicitly.
+\par 2.\ Assuming $X\T X$ is invertible, give the expression of the minimizer $\hat\beta$ of $L$.
+\par We now consider the regularized loss $L_\lambda(\beta)=\frac12\|y-X\beta\|_2^2+\frac\lambda2\|\beta\|_2^2$, $\lambda>0$.
+\par 3.\ Compute the gradient $\nabla_\beta L_\lambda(\beta)$ explicitly.
+\par 4.\ Explain why $(X\T X+\lambda I)$ is always invertible, even if $X\T X$ is not invertible.
+\par 5.\ Give the expression of the minimizer $\hat\beta_\lambda$ of $L_\lambda$.
+\par 6.\ Assume $X\T X=\mathrm{diag}(\nu_1,\dots,\nu_d)$ with $\nu_1,\dots,\nu_d>0$. Give the expressions of $\hat\beta_\lambda$ with $\hat\beta$. What is the influence of $\lambda$ on the learned coefficients in this case?
+\end{pcq}
+\q{1.} $-X\T(y-X\beta)$. \q{2.} $(X\T X)^{-1}X\T y$. \q{3.} $-X\T(y-X\beta)+\lambda\beta$. \q{4.} $v\T(X\T X+\lambda I)v=\|Xv\|^2+\lambda\|v\|^2\ge\lambda\|v\|^2>0$ for $v\ne0$: PD. \q{5.} $(X\T X+\lambda I)^{-1}X\T y$. \q{6.} $\hat\beta_{\lambda,j}=\frac{\nu_j}{\nu_j+\lambda}\hat\beta_j$: shrunk towards 0, more for larger $\lambda$ and smaller $\nu_j$, never exactly 0. $\to$\D{d:grad}, \D{d:inv}, \D{d:ridge}
+
+\exhead{III.2}{III.2 Balanced accuracy\dots for regression (5 points)}
+\begin{pcq}
+Consider a regression problem with dataset $D=\{(x_i,y_i)\}_{i=1}^N$, where $x_i\in\mathcal X$, and $y_i\in\R$ are the true target values. Consider a model predicting $\hat y_i\in\R$. We divide the range of $y$ into $K$ bins $B_1,\dots,B_K$, with $N_k>0$ points in bin $B_k$. We denote by $\mathrm{MSE}=\frac1N\sum_i(y_i-\hat y_i)^2$ and $\mathrm{MSE}_k=\frac1{N_k}\sum_i\ind\{y_i\in B_k\}(y_i-\hat y_i)^2$ the mean squared error, respectively on the full dataset and restricted to bin $B_k$.
+\par 1.\ Express the MSE in terms of the $\mathrm{MSE}_k$ and the number of points per bin $N_k$.
+\par Define the balanced MSE as the average over bins: $\mathrm{BMSE}=\frac1K\sum_k\mathrm{MSE}_k$.
+\par 2.\ Show how the balanced MSE can be written as a weighted MSE over all points, and determine the weights $w_i$ as functions of the $N_k$: $\mathrm{BMSE}=\sum_iw_i(y_i-\hat y_i)^2$.
+\par 3.\ Explain why the weights $w_i$ can be interpreted as an implicit resampling strategy.
+\par 4.\ Which bins correspond to the smallest $w_i$? To the largest $w_i$?
+\par 5.\ Is it possible to obtain the same result by replicating some of the elements of the dataset?
+\end{pcq}
+\q{1.} $\sum_k\frac{N_k}N\mathrm{MSE}_k$. \q{2.} $w_i=\frac1{KN_{k(i)}}$. \q{3.} Every bin gets total weight $\frac1K$, as if resampled to equal size. \q{4.} Smallest: most populated bins; largest: rarest. \q{5.} Yes: replicate each point of bin $k$ $c/N_k$ times ($c$ a common multiple of the $N_k$). $\to$\D{d:bmse}
+
+\exhead{III.3}{III.3 Bayes Optimal Predictor in Regression and Classification (5 points)}
+\begin{pcq}
+Let $(X,Y)$ be a random vector with joint distribution $P_{X,Y}$, where $X\in\mathcal X\subseteq\R^d$ represents the features and $Y\in\mathcal Y\subseteq\R$. Consider predicting $Y$ from $X$ using a function $f(X)$. We define the MSE loss: $L(f)=\E[(Y-f(X))^2]$.
+\par 1.\ Explain why the Tower property $\E[Y]=\E[\E[Y\mid X]]$ holds.
+\par 2.\ Let $x\in\mathcal X$. We show that the best prediction for this point is $f^*(x)=\E[Y\mid X=x]$. a.\ Rewrite the squared term by adding and subtracting $f^*(x)$ and expand it. b.\ Use linearity of conditional expectation to simplify the expression that you obtained. c.\ Show that $f^*(x)=\E[Y\mid X=x]$ minimizes $\E[(Y-f(x))^2\mid X=x]$.
+\par 3.\ Using the Tower property, show that the function $f^*(X)=\E[Y\mid X]$ minimizes the overall expected squared loss $L(f)$.
+\par 4.\ Now suppose $Y$ takes values in a finite set of classes $\mathcal C=\{1,2,\dots,K\}$ and we use the loss $L_{\text{classif}}(f)=P(f(X)\ne Y)$. a.\ Write the loss as an expectation of an indicator function. b.\ For a fixed $X=x$, which prediction $f(x)$ minimizes the conditional expected loss? c.\ Express the Bayes classifier in terms of the conditional probabilities $P(Y=c\mid X=x)$.
+\end{pcq}
+\q{1.} Product + sum rule. \q{2.} Add/subtract $f^*(x)$; cross term 0; extra term $(f^*(x)-f(x))^2\ge0$. \q{3.} Pointwise inequality, then $\E$ over $X$. \q{4.} $\E[\ind\{f(X)\ne Y\}]$; $1-P(Y=f(x)\mid X=x)$ minimised by $\arg\max_cP(Y=c\mid X=x)$. $\to$\D{d:tower}, \D{d:regfn}, \D{d:bayescl}
+\end{tight}

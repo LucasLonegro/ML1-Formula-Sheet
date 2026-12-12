@@ -1,0 +1,81 @@
+%=====================================================================
+\lecture{L2 Nearest neighbours}
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Parametric or not}
+\story{Linear regression summarises the data in a fixed number of parameters and then forgets the data. Non-parametric methods do the opposite: they keep the data and predict directly from it, so the model gets richer as $n$ grows. The density-estimation warm-up shows the first ``smoothing knob'', which is the same bias-variance trade-off as $k$ in $k$-NN.}
+Parametric vs non-parametric &
+Parametric: fixed number of parameters (linear, polynomial). Non-parametric: keeps the data, complexity grows with $n$ (kNN, KDE). &
+\bul Polynomial of degree 20: parametric (21 parameters).
+\bul kNN and KDE: non-parametric (one ``bump'' per observation). \src{s8, 11}
+\\
+Kernel density estimate &
+$\hat p_h(x)=\frac1{nh}\sum_iK\big(\frac{x-x_i}h\big)$, $K\ge0$, $\int K=1$, symmetric. kNN density: $\hat p_k(x)=\frac{k}{nV_k(x)}$. &
+\bul Bandwidth $h$: small $h$ gives a spiky estimate that follows each point (variance), large $h$ smooths away real structure (bias). \src{s11}
+\\
+\grp{$k$-NN prediction}
+\story{$k$-NN assumes that points that are close in feature space have similar labels. To predict at $x$, it finds the $k$ closest training points and averages their labels (regression) or lets them vote (classification). There is no training at all; all the work happens at prediction time, and the only choices are $k$ and the distance.}
+$k$-NN regression
+\dl{\pc{2.5}} &
+$N_k(x)$ = indices of the $k$ closest training points: $\hat y(x)=\frac1k\sum_{i\in N_k(x)}y_i$. Weighted: $\sum w(x_i,x)y_i/\sum w(x_i,x)$. &
+\bul No training: stores the data (``lazy'').
+\bul A linear smoother: $\hat f(x_0)=\sum_iw_iY_i$ with $w_i=\frac1k\ind\{i\in N_k(x_0)\}$, weights depending on the inputs only.
+\bul $k=n$: predicts $\bar y$ everywhere.
+\\
+$k$-NN classification &
+Majority vote among $N_k(x)$; labels $\pm1$: $\hat y=2\,\ind\{\sum_{i\in N_k}y_i\ge0\}-1$. &
+\bul $k=1$: zero training error because each point is its own nearest neighbour; that is memorisation and says nothing.
+\bul $k=n$: predicts the majority class everywhere.
+\bul Odd $k$ avoids ties in binary problems.
+\\
+\grp{Bias, variance, optimality}
+\story{Averaging more neighbours cancels more noise (lower variance) but reaches further from $x$, to points whose true value differs (higher bias). The MSE splits exactly into these two parts, and the best achievable classifier, the Bayes classifier, gives the floor no method can beat.}
+$k$ as complexity knob
+\dl{\D{d:knnbv}\lk\pc{2.5}} &
+Given the inputs: variance $\frac{\sigma^2}k$, bias $f(x_0)-\frac1k\sum_{i\in N_k(x_0)}f(x_i)$. &
+\bul Small $k$: low bias, high variance (overfit).
+\bul Large $k$: high bias, low variance (underfit).
+\bul Why: averaging $k$ noisy labels divides the noise variance by $k$, but the $k$-th neighbour sits further from $x_0$, where $f$ takes different values.
+\bul Complexity runs backwards: small $k$ is the flexible model, so the validation curve against $k$ is a mirrored U.
+\bul Choose $k$ by validation / CV, never on training error (always picks $k=1$).
+\\
+Bias-variance of an estimator
+\dl{\D{d:bv}\lk\pc{2.4}} &
+$\mathrm{MSE}(\hat\mu)=\E[(\hat\mu-\mu)^2]=(\E\hat\mu-\mu)^2+\Var(\hat\mu)$. &
+\bul Shrunk mean $c\bar Z$, $0<c<1$: bias $(c-1)\mu$, variance $c^2\sigma^2/n$: a biased estimator can have lower MSE (same idea as ridge).
+\\
+Bayes classifier, 0-1 risk
+\dl{\D{d:bayescl}\lk\ex{III.3}{ Q4}} &
+$R(f)=P(f(X)\ne Y)$, $\eta(x)=P(Y=1\mid X=x)$; $f^*(x)=2\,\ind\{\eta(x)\ge\frac12\}-1$ (most probable class). &
+\bul Lowest possible risk; can be $>0$ because labels can be random given $x$: error $\min(\eta,1-\eta)$ at $x$.
+\bul Overlapping classes raise this floor (exam I.10). \src{s46--48}
+\\
+Consistency (Stone) &
+Fixed $k$: not consistent. $k_n\to\infty$ and $k_n/n\to0$: risk $\to$ Bayes risk for every distribution. &
+\bul $k_n/n\to0$: neighbourhood shrinks, so bias $\to0$.
+\bul $k_n\to\infty$: more labels averaged, so variance $\to0$. \src{s52--55}
+\\
+\grp{Distances and computation}
+\story{$k$-NN is only as good as its notion of ``close''. Any distance must satisfy four axioms; norms give distances, and in $\R^d$ all the usual norms are equivalent. In practice the features must be on the same scale, and the distance matrix is computed with broadcasting.}
+Distance, norms
+\dl{\D{d:norms}\lk\pc{2.1}\lk\pc{2.2}\lk\pc{2.3}} &
+$d\ge0$; $d(x,y)=0\iff x=y$; $d(x,y)=d(y,x)$; $d(x,z)\le d(x,y)+d(y,z)$. Norm $N$ gives $d_N(x,y)=N(x-y)$. &
+\bul $L_p$: $d_p=(\sum_i|x_i-y_i|^p)^{1/p}$; $L_\infty=\max_i|x_i-y_i|$.
+\bul $\|x\|_\infty\le\|x\|_2\le\|x\|_1\le\sqrt d\|x\|_2\le d\|x\|_\infty$: all equivalent in $\R^d$.
+\bul On $C([0,1])$, $\sup$ and $\int|\cdot|$ are not equivalent ($x^n$).
+\bul Cosine ``distance'' fails the triangle inequality. \src{s74, 81}
+\\
+Feature scaling &
+Standardise each feature with training-set mean and std. &
+\bul Distances are dominated by large-scale features, so unscaled kNN effectively ignores the others.
+\bul Fit the scaler on the training data only (leakage otherwise).
+\\
+Broadcasting
+\dl{\ex{II}{.13}\lk p.\pageref{ch:code}} &
+Shapes aligned from the right; each pair of dims equal or one is 1. \texttt{X[:,None,:]-Y[None,:,:]}: $(n,1,d)$ and $(1,m,d)\to(n,m,d)$. &
+\bul $(3,2)$ minus $(2,2)$: error (3 vs 2).
+\bul A size-1 axis is created with \texttt{None} (or \texttt{reshape}); that is the axis that stretches.
+\bul Silent bug: $(n,)$ minus $(n,1)$ gives $(n,n)$ with no error.
+\bul Squared distances: \texttt{((X[:,None,:]-Y[None,:,:])**2)} \texttt{.sum(axis=-1)} $\to(n,m)$.
+\bul Memory $O(nmd)$; query cost $O(knd)$ per point (slides). \src{s67}
+\\
+\bottomrule\end{tabularx}}

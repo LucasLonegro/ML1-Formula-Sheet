@@ -1,0 +1,96 @@
+%=====================================================================
+\chapter{Notation and formulas}
+{\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.2cm}X}
+\toprule\rowcolor{hd}\sffamily\bfseries same object & \sffamily\bfseries where\\\midrule
+$w$ \;=\; $\theta$ \;=\; $\beta$ (parameters) & $w$: slides, PC1, PC2; $\theta$: PC4, exam Part I; $\beta$: PC5, exam Part III\\
+$n$ \;=\; $N$ (sample size); $d$ \;=\; $p$ (features) & $N$: L6, L7, PC7; $p$: PC1.4, PC4, PC5\\
+$R_{\text{train}}$ \;=\; $\hat R_n$ \;=\; $E_\ell$; \ $R_{\text{test}}$ \;=\; $R$ & L6 slides vs PC6 vs L1\\
+$\hat w^{\text{ridge}}$ \;=\; $\hat\beta_\lambda$ \;=\; $\hat\beta_{\text{ridge}}$ & L5 vs exam III.1 vs PC5\\
+eigenvalues $\mu_j$ \;=\; $d_j$ \;=\; $\nu_j$ \;=\; $\lambda_j$ & L5 vs PC5.1 vs exam III.1 vs PC5.4 (careful: $\lambda_j$ is not the penalty $\lambda$)\\
+$\eta(x)=P(Y=1\mid X=x)$; $f^*$ Bayes / regression function & L2, L3, PC7\\
+$\sigma(z)=\frac1{1+e^{-z}}$ & L4, PC4\\
+$S$ sensitive attribute (L7) \;=\; $A$ (PC7); $S$ also a score in PC7.3 & L7, PC7\\
+$\ind_A$, $\ind\{\cdot\}$ indicator & everywhere\\
+\bottomrule
+\end{tabularx}}
+
+\section{Formulas on one page}
+{\small\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm}X}
+\toprule
+OLS & $\nabla=X\T(Xw-y)$; \ $\hat w=(X\T X)^{-1}X\T y$; \ $\Var\hat w=\sigma^2(X\T X)^{-1}$; \ $H=X(X\T X)^{-1}X\T$\\
+Ridge & $\nabla=X\T(Xw-y)+\lambda w$; \ $(X\T X+\lambda I)^{-1}X\T y$; diag: $\frac{\nu_j}{\nu_j+\lambda}\hat\beta_j$; df $\sum\frac{d_j}{d_j+\lambda}$\\
+Lasso & $S_\lambda(u)=\sign(u)\max(|u|-\lambda,0)$; $X=I$, slides' scaling: threshold $\lambda/2$\\
+$k$-NN & $\hat y=\frac1k\sum_{N_k(x)}y_i$; bias $f(x_0)-\frac1k\sum f(x_i)$; var $\frac{\sigma^2}k$\\
+Bias-variance & $\E(Y-\hat f)^2=\sigma^2+\text{bias}^2+\Var$; \ $\Var Y=\E\Var(Y\mid X)+\Var\E[Y\mid X]$\\
+Best predictors & $\E[Y\mid X=x]$ (squared); $\arg\max_cP(Y=c\mid X=x)$ (0-1)\\
+Trees & Gini $1-\sum p_k^2$; entropy $-\sum p_k\log_2p_k$; gain $C(S)-\sum\frac{n_c}{n_S}C(S_c)$; $\Delta I=\frac{n_Ln_R}{n_S^2}(\bar y_L-\bar y_R)^2$\\
+Logistic & $p=\sigma(w\T x)$; odds $e^{w\T x}$; NLL $-\sum[y\log\sigma+(1-y)\log(1-\sigma)]$; $\nabla=X\T(\sigma-y)$; $H=X\T DX$\\
+Bounds & $2e^{-2\epsilon^2N}$; \ $\sqrt{\frac1{2N}\log\frac{2M}\delta}$; \ $\Pi(n)\le(en/d)^d$; \ $R(\hat f)\le\min R+2\epsilon$\\
+CV & LOOCV $\frac1n\sum(\frac{y_i-\hat y_i}{1-H_{ii}})^2$; OOB $(1-\frac1N)^N\to e^{-1}$\\
+Classification metrics & $P=\frac{TP}{TP+FP}$, $R=\frac{TP}{TP+FN}$, $FPR=\frac{FP}{FP+TN}$, $TNR=1-FPR$, $NPV=\frac{TN}{TN+FN}$, $F_1=\frac{2TP}{2TP+FP+FN}$, BA $=\frac{TPR+TNR}2$\\
+Probabilities & $BS=\E(p-\eta)^2+\E\eta(1-\eta)$; $AUC=P(S_1>S_0)$\\
+Regression metrics & MAE, RMSE, MAPE $\frac{100}n\sum|\frac{y-\hat y}{y}|$, $R^2=1-\frac{SSE}{SST}$\\
+Fairness & DP: $P(\hat Y=1\mid S)$; EO: TPR; EOdds: TPR, FPR; PP: PPV; $PPV=\frac{Tp}{Tp+F(1-p)}$\\
+\bottomrule
+\end{tabularx}}
+
+%=====================================================================
+\chapter{Phrasing index}
+Exam wording $\to$ where to copy from.
+{\small\renewcommand{\arraystretch}{1.15}
+\begin{multicols}{2}\raggedcolumns
+\begin{description}[leftmargin=0pt,itemsep=0.1em,font=\normalfont]
+\item ``Compute the gradient of $\frac12\|y-X\beta\|^2$'' \pgref{d:grad}
+\item ``Write the loss with sums / partial derivative w.r.t.\ $w_j$'' \pgref{d:grad}
+\item ``Assuming $X\T X$ invertible, give the minimizer'' \pgref{d:ols}
+\item ``Show $\hat w$ is always well defined'' \pgref{d:ols}
+\item ``Injective iff $X\T X$ invertible'' \pgref{d:ols}
+\item ``What does $wx$ represent'' / projection \pgref{d:proj}
+\item ``Show OLS is unbiased / minimum variance'' \pgref{d:gm}
+\item ``Decompose the MSE of an estimator'' \pgref{d:bv}
+\item ``Bias and variance of $k$-NN at $x_0$'' \pgref{d:knnbv}
+\item ``Show $L_1$ / $L_\infty$ are distances; equivalent'' \pgref{d:norms}
+\item ``Derive Bayes' theorem / posterior / odds'' \pgref{d:bayes}
+\item ``Explain why the tower property holds'' \pgref{d:tower}
+\item ``Show $\E[Xg(Y)]=\E[\E[X\mid Y]g(Y)]$'' \pgref{d:tower}
+\item ``Law of total variance'' \pgref{d:totvar}
+\item ``$\E[(Z-c)^2]$, best constant'' \pgref{d:bestc}
+\item ``Add and subtract $f^*(x)$ and expand'' \pgref{d:regfn}
+\item ``Show $\E[Y\mid X]$ minimizes the expected squared loss'' \pgref{d:regfn}
+\item ``Write the loss as an expectation of an indicator'' \pgref{d:bayescl}
+\item ``Bayes classifier in terms of $P(Y=c\mid X=x)$'' \pgref{d:bayescl}
+\item ``Decompose $\E[(Y-\hat f_D(x))^2\mid X=x]$'' \pgref{d:bvn}
+\item ``What does a leaf predict'' \pgref{d:leaf}
+\item ``Compute Gini / entropy / gain of the split'' \pgref{d:gain}
+\item ``VC dimension of trees / depth and bias-variance'' \pgref{d:treevc}
+\item ``Show $p=\sigma(w\T x)$ / odds ratio $e^{w_j}$'' \pgref{d:sigmoid}
+\item ``Write the likelihood; show NLL is the logistic loss'' \pgref{d:loglik}
+\item ``Gradient / Hessian of the logistic loss; convex; unique'' \pgref{d:loghess}
+\item ``Why no closed-form solution'' \pgref{d:loghess}
+\item ``Decision boundary for threshold $\tau$'' \pgref{d:boundary}
+\item ``Explain why $X\T X+\lambda I$ is always invertible'' \pgref{d:inv}
+\item ``Minimizer of the regularized loss / diagonal case / influence of $\lambda$'' \pgref{d:ridge}
+\item ``Subdifferential of $|\cdot|$ / soft-thresholding / sparsity'' \pgref{d:soft}
+\item ``Penalized and constrained formulations are equivalent'' \pgref{d:pencon}
+\item ``Effective degrees of freedom'' \pgref{d:df}
+\item ``Using Chernoff / Hoeffding, show $P(\dots)\le2e^{-2n\epsilon^2}$'' \pgref{d:hoeff}
+\item ``Find $\epsilon$ such that $P(\dots)\le\delta$'' \pgref{d:hoeff}
+\item ``Union bound / uniform bound / ERM close to the best'' \pgref{d:union}
+\item ``Compute $m=|\mathcal F|$ and the bound'' \pgref{d:union}
+\item ``Show the class shatters / VC dimension of \dots'' \pgref{d:vc}
+\item ``Growth function / Sauer / VC bound'' \pgref{d:vc}
+\item ``Expected train / test / CV error of the mean'' \pgref{d:cvmean}
+\item ``LOOCV without retraining'' \pgref{d:loocv}
+\item ``Probability a point is not in the bootstrap sample'' \pgref{d:boot}
+\item ``Express TP, TN, $N_+$ with indicators / accuracy'' \pgref{d:ind}
+\item ``Duplicate positives $k$ times / balanced accuracy'' \pgref{d:ind}
+\item ``$F_1$ in terms of TP, FP, FN'' \pgref{d:ind}
+\item ``Express MSE with $\mathrm{MSE}_k$ / weights $w_i$ / replicate'' \pgref{d:bmse}
+\item ``Decompose the Brier score / calibration'' \pgref{d:brier}
+\item ``ROC parametrization / AUC $=P(S_1>S_0)$ / invariance'' \pgref{d:auc}
+\item ``Equalized odds and predictive parity incompatible'' \pgref{d:fair}
+\item Code: leakage, test selection, shapes \unskip\nobreak\hfill p.\pageref{ch:code}
+\end{description}
+\end{multicols}}

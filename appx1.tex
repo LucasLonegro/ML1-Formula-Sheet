@@ -1,0 +1,158 @@
+%=====================================================================
+\chapter{PC and mock exam: questions and solutions}
+Statements as in the PC sheets; solutions condensed from the official corrections (PC7 and the mock have none: answers marked \own). Full working: the D-number.
+\begin{tight}
+\section{PC1 Linear Regression}
+\pchead{1.1}{(1D Linear Regression is a Projection)}
+\begin{pcq}
+We consider the data points $(x_i,y_i)\in\{(1,2),(2,3),(3,5),(4,4),(5,6)\}$, and the linear model $y=wx$ for some $w\in\R$.
+\par 1.\ To do on paper! Draw the points on a 2D grid.
+\par 2.\ Define the vectors $x=(x_1,\dots,x_5)$ and $y=(y_1,\dots,y_5)$. Compute $w=\frac{\langle x,y\rangle}{\langle x,x\rangle}=\frac{\sum_ix_iy_i}{\sum_ix_i^2}$, and trace the line of equation $y=xw$ on the grid. What can you say about this line?
+\par 3.\ What does the vector $wx$ represent?
+\par 4.\ Highlight the squared error on the grid.
+\end{pcq}
+\q{2.} $\sum x_iy_i=69$, $\sum x_i^2=55$, $w=69/55\approx1.25$; the least-squares line through the origin. \q{3.} $wx\approx(1.25,2.51,3.76,5.02,6.27)$: projection of $y$ on span$\{x\}$, the fitted values (solution of $\min_w\|xw-y\|$). \q{4.} Errors $y_i-wx_i$ drawn parallel to the $y$-axis, not perpendicular to the line. $\to$\D{d:proj}
+
+\pchead{1.2}{(Gradient of Quadratic Error)}
+\begin{pcq}
+Consider a linear model with parameters $w\in\R^p$ and a dataset $\{(x_i,y_i)\}_{i=1}^n$ with $x_i\in\R^p$ and $y\in\R$. The matrix $X\in\R^{n\times p}$ where $i$-th line $X_{i,:}$ is $x_i$ is called the design matrix. Similarly, we define $y\in\R^n$ whose $i$-th coordinate is $y_i$. The quadratic loss is $L(w)=\frac12\|Xw-y\|^2$, where the norm here is the $L_2$-norm.
+\par 1.\ Write the loss explicitly using sums.
+\par 2.\ Compute the partial derivative of $L(w)$ with respect to each component $w_j$, for $j=1,\dots,d$.
+\par 3.\ Rewrite the gradient $\nabla_wL(w)$ in matrix notation.
+\end{pcq}
+\q{1.} $L(w)=\frac12\sum_{i=1}^n\big(\sum_{j}X_{ij}w_j-y_i\big)^2$. \q{2.} $r_i(w)=\sum_kX_{ik}w_k-y_i$, $\frac{\partial r_i}{\partial w_j}=X_{ij}$, $\frac{\partial L}{\partial w_j}=\sum_i(Xw-y)_iX_{ij}$. \q{3.} $\nabla L=\sum_iX_i\T(X_iw-y_i)=X\T(Xw-y)$. $\to$\D{d:grad}
+
+\pchead{1.3}{(Solution of Linear Regression)}
+\begin{pcq}
+Consider some data $\{(y_i,x_i)\}_{i=1}^n$ such that $y_i\in\R$ and $x_i=(x_i^{(1)},\dots,x_i^{(d)})\in\R^d$. We consider linear regression models for these and consider the error function $E(w)=\frac12\sum_{i=1}^n(f_w(x_i)-y_i)^2=\|Xw-y\|^2/2$, since $f_w(x_i)=x_i^Tw$, where $y=(y_1,\dots,y_n)^T$, $w=(w_1,\dots,w_d)^T$, $X=(x_1,\dots,x_n)^T\in\R^{n\times d}$, and the least squares estimator as follows: $\hat w\in\arg\min E(w)$.
+\par 1.\ Show that the estimator $\hat w$ is always well defined for all $\{(y_i,x_i)\}_{i=1}^n$.
+\par 2.\ Show that if $d\le n$, then $w\mapsto Xw$ is injective if and only if $X^TX$ is invertible.
+\par 3.\ We now suppose that $d\le n$. Show that if $w\mapsto Xw$ is injective then the estimator of least squares is unique and given for all $\{(y_i,x_i)\}_{i=1}^n$ by $\hat w=(X^TX)^{-1}X^Ty$.
+\end{pcq}
+\q{1.} $\min_w\|Xw-y\|=\min_{z\in\mathrm{Span}(X_{:,1},\dots)}\|z-y\|$: projection on a convex set with the Euclidean norm, well defined. \q{2.} ($\Rightarrow$) $w^TX^TXw=\|Xw\|^2=0\Rightarrow w=0$: positive definite, invertible. ($\Leftarrow$) $Xw=0\Rightarrow X^TXw=0\Rightarrow w=0$. $d\le n$ needed, otherwise both false. \q{3.} $\nabla E=X^T(Xw-y)=0$: normal equations $X^TX\hat w=X^Ty$, unique solution $(X^TX)^{-1}X^Ty$. $\to$\D{d:ols}
+
+\pchead{1.4}{(Gauss-Markov Theorem, Ex 3.3 in ESL)}
+\begin{pcq}
+Let $y\in\R^n$ be modeled as $y=Xw+\varepsilon$, where $X\in\R^{n\times p}$ has full column rank $p$, $w\in\R^p$ is unknown, and $\varepsilon$ satisfies $\E[\varepsilon]=0$ and $\Var(\varepsilon)=\sigma^2I_n$. The ordinary least squares (OLS) estimator is $\hat w=(X\T X)^{-1}X\T y$.
+\par 1.\ Show that $\hat w$ is an unbiased estimator of $w$.
+\par 2.\ Let $\tilde w$ be any linear unbiased estimator of $w$, i.e., $\tilde w=Cy$ for some $C\in\R^{p\times n}$ such that $\E[\tilde w]=w$. Express the constraint on $C$ imposed by unbiasedness.
+\par 3.\ Compute the covariance matrix of $\tilde w$ in terms of $C$.
+\par 4.\ Define $D=C-(X\T X)^{-1}X\T$. Express $\Var(\tilde w)$ in terms of $D$ and $\Var(\hat w)$.
+\par 5.\ Show that $\Var(\tilde w)-\Var(\hat w)$ is positive semi-definite.
+\par 6.\ Conclude that among all linear unbiased estimators, $\hat w$ has minimum variance.
+\end{pcq}
+\q{1.} $\E\hat w=(X\T X)^{-1}X\T Xw=w$. \q{2.} $CXw=w$ for all $w$: $CX=I_p$. \q{3.} $\Var(Cy)=\Var(C\varepsilon)=\sigma^2CC\T$. \q{4.} $CX=I+DX\Rightarrow DX=0$; $\Var\tilde w=\sigma^2((X\T X)^{-1}+DD\T)$, cross terms vanish. \q{5.} $\sigma^2DD\T\succeq0$. \q{6.} $\Var\tilde w\succeq\Var\hat w$: Gauss--Markov. $\to$\D{d:gm}
+
+\pchead{1.5}{(Bonus: Heteroscedastic Noise)}
+\begin{pcq}
+Let $y\in\R^n$ be modeled as $y=Xw+\varepsilon$, where $X\in\R^{n\times p}$ has full column rank $p$, $w\in\R^p$ is unknown, and $\E[\varepsilon]=0$, $\Var(\varepsilon)=\Sigma$ with $\Sigma\succ0$.
+\par 1.\ Show that the OLS estimator $\hat w=(X\T X)^{-1}X\T y$ is still unbiased.
+\par 2.\ Compute the covariance matrix of $\hat w$ in terms of $\Sigma$.
+\par 3.\ Show that among all linear unbiased estimators, the estimator $\hat w_{GLS}=(X\T\Sigma^{-1}X)^{-1}X\T\Sigma^{-1}y$ has minimum variance. (Hint: define $C$ as before and use $D=C-(X\T\Sigma^{-1}X)^{-1}X\T\Sigma^{-1}$.)
+\par 4.\ Express $\Var(\hat w_{GLS})$ in matrix form.
+\end{pcq}
+\q{1.} $\E\hat w=w$ (only $\E\varepsilon=0$ used). \q{2.} $(X\T X)^{-1}X\T\Sigma X(X\T X)^{-1}$. \q{3.} $DX=0$, $\Var\tilde w=C\Sigma C\T=(X\T\Sigma^{-1}X)^{-1}+D\Sigma D\T\succeq\Var\hat w_{GLS}$. \q{4.} $(X\T\Sigma^{-1}X)^{-1}$.
+
+\section{PC2 k-Nearest-Neighbors}
+\pchead{2.1}{}
+\begin{pcq}
+Recall that a function $d:\R^d\to\R$ is a distance function if it satisfies: non-negativity: $d(x,y)\ge0$; symmetry: $d(x,y)=d(y,x)$; definiteness: $x=y$ if and only if $d(x,y)=0$; triangle inequality: $d(x,z)\le d(x,y)+d(y,z)$, for all $x,y,z\in\R^d$.
+\par 1.\ Explain why this is a reasonable definition for a distance.
+\par 2.\ Show that the $L_1$ and $L_\infty$ distances defined for any $x,y\in\R^d$ by $d_1(x,y)=\|x-y\|_1=\sum_{i=1}^d|x_i-y_i|$, $d_\infty(x,y)=\|x-y\|_\infty=\max_i|x_i-y_i|$, are distance functions.
+\par 3.\ We say that two distances $d_1,d_2$ are equivalent if there exist constants $c,C>0$ such that $cd_1(x,y)\le d_2(x,y)\le Cd_1(x,y)$, for all $x,y\in\R^d$. Show that $L_1$, $L_2$ and $L_\infty$ distances are pairwise equivalent.
+\end{pcq}
+\q{1.} Positive; same in both directions; nonzero for different points; the direct path is the shortest. \q{2.} Sums / maxima of absolute values: positive, symmetric, definite; triangle from $|x_i-z_i|\le|x_i-y_i|+|y_i-z_i|$. \q{3.} $\|x\|_\infty\le\|x\|_2\le\|x\|_1\le\sqrt d\|x\|_2\le d\|x\|_\infty$ (Cauchy--Schwarz with a vector of ones). $\to$\D{d:norms}
+
+\pchead{2.2}{}
+\begin{pcq}
+A function $N:\R^d\to\R_+$ is a norm if for any $x,y\in\R^d$, $\alpha\in\R$: definiteness: $N(x)=0$ iff $x=0$; sub-additivity: $N(x+y)\le N(x)+N(y)$; absolute homogeneity: $N(\alpha x)=|\alpha|N(x)$.
+\par 1.\ Show that $d_N(x,y)=N(x-y)$ is a distance function.
+\par 2.\ Are all properties of the norm necessary?
+\end{pcq}
+\q{1.} $d_N\ge0$, $=0$ iff $x=y$; symmetry $N(x-y)=N(-(y-x))=N(y-x)$; triangle $N((x-y)+(y-z))\le N(x-y)+N(y-z)$. \q{2.} Yes; absolute homogeneity gives the symmetry.
+
+\pchead{2.3}{}
+\begin{pcq}
+Let $\mathcal X=C([0,1],\R)$, the space of continuous functions on $[0,1]$.
+\par 1.\ Show that the following are distance functions on $\mathcal X$: $d_\infty(f,g)=\sup_{x\in[0,1]}|f(x)-g(x)|$, $d_1(f,g)=\int_0^1|f(x)-g(x)|\,dx$.
+\par 2.\ Are they equivalent?
+\end{pcq}
+\q{1.} Pointwise triangle inequality, then sup or integrate. \q{2.} No: $f_n=x^n$, $g=0$: $d_1=\frac1{n+1}\to0$ while $d_\infty=1$.
+
+\pchead{2.4}{(Bias-Variance Decomposition)}
+\begin{pcq}
+Let $\hat\mu$ be an estimator of some value $\mu$. The mean-squared error (MSE) of $\hat\mu$ is defined as $\mathrm{MSE}(\hat\mu)=\E[(\hat\mu-\mu)^2]$.
+\par 1.\ Show that the MSE can be decomposed as $\mathrm{MSE}(\hat\mu)=(\E[\hat\mu]-\mu)^2+\Var(\hat\mu)$, where the first term is the squared bias and the second term is the variance of the estimator.
+\par 2.\ Consider i.i.d.\ samples $Z_1,\dots,Z_n\sim\mathcal N(\mu,\sigma^2)$. We define the following (biased) estimator of $\mu$, $\hat\mu=c\cdot\frac1n\sum_{i=1}^nZ_i$, where $0<c<1$ is a constant. Compute the bias, variance, and MSE of $\hat\mu$.
+\end{pcq}
+\q{1.} Write $\hat\mu-\mu=(\hat\mu-\E\hat\mu)+(\E\hat\mu-\mu)$, expand, cross term has mean 0. \q{2.} Bias $(c-1)\mu$, variance $c^2\sigma^2/n$, MSE $(c-1)^2\mu^2+c^2\sigma^2/n$. $\to$\D{d:bv}
+
+\pchead{2.5}{(Bias-Variance for k-NN, Exercise 2.7 from ESL)}
+\begin{pcq}
+Suppose we have a sample of $n$ pairs $(X_i,Y_i)$ drawn i.i.d.\ from the following distribution: $X_i\sim h(x)$ (design density), $Y_i=f(X_i)+\varepsilon_i$, $\varepsilon_i\sim(0,\sigma^2)$, where $\varepsilon_i$ has mean zero, variance $\sigma^2$, and is independent from $X_i$. We construct an estimator of the regression function $f$ at a point $x_0$ that is linear in the $Y_i$: $\hat f(x_0)=\sum_{i=1}^nw_i(x_0;\mathcal X)Y_i$, where the weights $w_i(x_0;\mathcal X)$ depend on the training inputs $\mathcal X=(x_1,\dots,x_n)$ but not on the observed outputs $Y_i$.
+\par 1.\ Show that the k-nearest-neighbor (k-NN) regression estimator belongs to this class of estimators. Explicitly write down the weights $w_i(x_0;\mathcal X)$ for this estimator.
+\par 2.\ Decompose the conditional mean-squared error $\E_{\mathcal Y\mid\mathcal X}[(f(x_0)-\hat f(x_0))^2]$ into a conditional squared bias and a conditional variance component. Express both terms in terms of the weights $w_i(x_0;\mathcal X)$, the regression function $f(x)$, and noise variance $\sigma^2$.
+\par 3.\ Decompose the unconditional mean-squared error $\E_{\mathcal Y,\mathcal X}[(f(x_0)-\hat f(x_0))^2]$ into its squared bias and variance components.
+\par 4.\ Establish a relationship between the squared biases and variances appearing in the conditional and unconditional decompositions.
+\end{pcq}
+\q{1.} $w_i=\frac1k$ if $i\in N_k(x_0)$, else 0. \q{2.} $\mathrm{Bias}^2_{\mathcal X}=(f(x_0)-\sum_iw_if(X_i))^2$; $\Var_{\mathcal Y\mid\mathcal X}=\sigma^2\sum_iw_i^2$. \q{3.} $\E_{\mathcal X}[\mathrm{Bias}^2_{\mathcal X}]+\E_{\mathcal X}[\Var_{\mathcal Y\mid\mathcal X}]=\mathrm{Bias}^2(x_0)+\Var(x_0)$ with $\mathrm{Bias}^2=(f(x_0)-\E\hat f(x_0))^2$. \q{4.} $\Var(x_0)=\E_{\mathcal X}[\Var_{\mathcal Y\mid\mathcal X}\hat f]+\Var_{\mathcal X}(\E_{\mathcal Y\mid\mathcal X}\hat f)$: total variance = expected conditional variance + variance of the conditional mean. $\to$\D{d:knnbv}
+
+\section{PC3 Probabilities, bias-variance trade-off and decision trees}
+\pchead{3.1}{(The ``medical test paradox'')}
+\begin{pcq}
+A disease affects 1\% of the population. We define $D$ and $T$ two random variables, with $D=1$ if a person has the disease and $D=0$ if they do not; moreover $T=1$ denotes a positive test result and $T=0$ a negative test result. We study a test which has a sensitivity $P(T=1\mid D=1)=0.99$ (probability of true positive), and a specificity $P(T=0\mid D=0)=0.95$ (probability of true negative).
+\par 1.\ Starting from the definition of conditional probability, derive Bayes' theorem: $P(D=1\mid T=1)=\frac{P(T=1\mid D=1)P(D=1)}{P(T=1)}$.
+\par 2.\ Compute $P(T=1)$ using the law of total probability and evaluate $P(D=1\mid T=1)$.
+\par 3.\ Explain mathematically why the posterior probability is small when $P(D=1)$ is low.
+\par 4.\ Show that $\frac{P(D=1\mid T=1)}{P(D=0\mid T=1)}=\frac{P(T=1\mid D=1)}{P(T=1\mid D=0)}\times\frac{P(D=1)}{P(D=0)}$. Interpret this as an update of prior odds by the likelihood ratio.
+\end{pcq}
+\q{1.} $\frac{P(D=1,T=1)}{P(T=1)}=\frac{P(D=1,T=1)}{P(D=1)}\cdot\frac{P(D=1)}{P(T=1)}$. \q{2.} $0.99\cdot0.01+0.05\cdot0.99=0.0594$; posterior $\approx0.167$. \q{3.} Small numerator vs $P(T=1)$: false positives dominate. \q{4.} Divide the two Bayes formulas; prior odds $\times$ likelihood ratio = posterior odds. $\to$\D{d:bayes}
+
+\pchead{3.2}{(Conditional expectation)}
+\begin{pcq}
+Let $X,Y$ be discrete random variables taking values in finite sets $\mathcal X,\mathcal Y$ with $\mathcal X\subseteq\R$. The conditional expectation $\E[X\mid Y]$ is $\E[X\mid Y=y]=\sum_{x\in\mathcal X}x\,P(X=x\mid Y=y)$.
+\par 1.\ Prove the tower property $\E[\E[X\mid Y]]=\E[X]$.
+\par 2.\ Let $g:\mathcal Y\to\R$, show that $\E[Xg(Y)]=\E[\E[X\mid Y]g(Y)]$.
+\end{pcq}
+\q{1.} $\sum_y\sum_xxP(X=x\mid Y=y)P(Y=y)=\sum_x\sum_yxP(X=x,Y=y)=\E X$. \q{2.} Same with $g(y)$ inside; equivalently $\E[(X-\E[X\mid Y])g(Y)]=0$: orthogonal to any function of $Y$. $\to$\D{d:tower}
+
+\pchead{3.3}{(Bonus: Conditional variance decomposition)}
+\begin{pcq}
+Let $X,Y$ be square-integrable discrete random variables taking values in finite sets $\mathcal X,\mathcal Y$. Define $\Var(X\mid Y)=\E[(X-\E[X\mid Y])^2\mid Y]=\sum_{x}(x-\E[X\mid Y])^2P(X=x\mid Y)$.
+\par 1.\ Write the conditional variance as a finite sum over the values that $X$ can take.
+\par 2.\ Prove the law of total variance: $\Var(X)=\E[\Var(X\mid Y)]+\Var(\E[X\mid Y])$.
+\par 3.\ Let $X=Y+\varepsilon$, with $Y$ and $\varepsilon$ taking values in $\{0,1\}$ independent. What does the law of total variance give?
+\end{pcq}
+\q{1.} As in the definition. \q{2.} König--Huygens + tower; add and subtract $\sum_y\E[X\mid Y=y]^2P(Y=y)$. \q{3.} $P(Y=1)=q$, $P(\varepsilon=1)=p$: $\E\Var(X\mid Y)=p(1-p)$, $\Var\E[X\mid Y]=q(1-q)$, $\Var X=p(1-p)+q(1-q)$ (checked directly). $\to$\D{d:totvar}
+
+\pchead{3.4}{}
+\begin{pcq}
+Let $Z$ be a square-integrable real-valued random variable. Let $c$ be a constant. Consider the quantity $\E[(Z-c)^2]$.
+\par 1.\ Choose $c=\E[Z]$. What is $\E[(Z-c)^2]$ in this case?
+\par 2.\ If $c\ne\E[Z]$, how does $\E[(Z-c)^2]$ compare to the previous case? How can we interpret the additional term?
+\par 3.\ Suppose now that $C$ is a random variable (possibly dependent on $X$), what can you say about $\E[(Z-C)^2]$? Use conditional expectations and variances.
+\end{pcq}
+\q{1.} $\Var Z$. \q{2.} $\Var Z+(\E Z-c)^2$: always $\ge\Var Z$, minimised at $c=\E Z$; extra term = squared bias. \q{3.} $\E[\Var(Z\mid C)]+\E[(\E[Z\mid C]-C)^2]$: noise term + squared bias term. $\to$\D{d:bestc}
+
+\pchead{3.5}{(Bias-Variance Decomposition)}
+\begin{pcq}
+Let $(X,Y)$ be a random pair, where $X\in\mathcal X$ are features and $Y\in\R$ is a continuous target. Let $\hat f_D(x)$ be a random estimator of $Y$ at input $x$, depending on a random dataset $D$ that is independent of $(X,Y)$, and let $f^*(x)=\E[Y\mid X=x]$ denote the true conditional mean. Define the conditional mean-squared error $\mathcal E(x)=\E[(Y-\hat f_D(x))^2\mid X=x]$.
+\par 1.\ Let $\sigma^2(x)=\Var(Y\mid X=x)$. Show that $\mathcal E(x)$ can be decomposed as $\mathcal E(x)=\sigma^2(x)+(\E[\hat f_D(x)]-f^*(x))^2+\Var[\hat f_D(x)]$. Hint: add/subtract $f^*(x)$ in the square in $\mathcal E(x)$ and expand.
+\par 2.\ Identify which terms of this decomposition are bias and variance terms.
+\par 3.\ Discuss how the bias and variance terms typically behave for (i) a small hypothesis class, (ii) a large hypothesis class?
+\end{pcq}
+\q{1.} Add/subtract $f^*(x)$, cross term 0, then MSE decomposition of $\hat f_D(x)$ around $f^*(x)$. \q{2.} $(\E\hat f_D-f^*)^2$ squared bias, $\Var\hat f_D$ variance. \q{3.} Small class: high bias, low variance; large class: low bias, high variance. $\to$\D{d:bvn}
+
+\pchead{3.6}{(From ``Understanding Machine Learning'', Section 18.6, Exercise 1)}
+\begin{pcq}
+\par 1.\ Show that any binary classifier $h:\{0,1\}^d\to\{0,1\}$ can be implemented as a decision tree of height at most $d+1$, with internal nodes testing coordinates of the form ``$(x_i=0)$?'' for some $i\in\{1,\dots,d\}$.
+\par 2.\ Conclude that the VC dimension of the class of decision trees over the domain $\{0,1\}^d$ is $2^d$. Explain the connection with overfitting.
+\par 3.\ What is the link between the tree depth and the bias--variance decomposition? Discuss the case of trees of depth 1 (decision stumps) and of depth $d$.
+\end{pcq}
+\q{1.} Test $x_1$ at the root, $x_2$ at depth 1, \dots; $2^d$ leaves, leaf $a$ gets label $h(a)$. \q{2.} Every function realised: the domain of size $2^d$ is shattered, VC $=2^d$; can fit anything, overfits. \q{3.} Stump: high bias, low variance; depth $d$: zero bias on the domain, high variance; forests average to cut variance. $\to$\D{d:treevc}
+
+\pchead{3.7}{(Bonus: Sub-optimality of ID3)}
+\begin{pcq}
+Let $\{(x_1,y_1),\dots,(x_n,y_n)\}\in(\{0,1\}^d,\R)^n$ be a dataset with binary features. Does ID3 with pre-determined maximal depth always find a tree that distinguishes all the points? Hint: consider $\{((1,1,1),1),((1,0,0),1),((1,1,0),0),((0,0,1),0)\}$ with maximum depth 2.
+\end{pcq}
+No. Root $x_1$: left $(0,0,1)$ pure; right three points, then $x_2$: node $x_1=1,x_2=1$ holds $(1,1,1)$ label 1 and $(1,1,0)$ label 0, depth limit reached, not separated. Depth $\ge d$ always separates.

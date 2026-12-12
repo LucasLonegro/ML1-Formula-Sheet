@@ -1,0 +1,83 @@
+%=====================================================================
+\lecture{L4 Logistic regression}
+PC4 uses $\theta$, slides use $w$. Labels $y\in\{0,1\}$.
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{The model}
+\story{For classification we want $P(y=1\mid x)$, a number in $[0,1]$, but a linear score $w\T x$ lives on all of $\R$. Logistic regression makes the \emph{log-odds} linear and maps back with the sigmoid. Training is maximum likelihood, which is the same as minimising the cross-entropy (logistic) loss. The loss is convex but has no closed-form minimiser, so we use gradient descent.}
+\figrow{0.55\linewidth}{sigmoid}{the sigmoid turns the score $w\T x$ into a probability. A threshold $\tau$ on the vertical axis is the boundary $w\T x=\log\frac{\tau}{1-\tau}$ on the horizontal axis: predict 0 to its left, 1 to its right.}
+Why not least squares on 0/1 labels
+\dl{\pc{4.3}} &
+Linear scores $w\T x\in\R$ are not probabilities. &
+\bul Predictions outside $[0,1]$; squared loss also punishes points that are correct but far from the boundary.
+\bul Linear regression + threshold is not a principled classifier.
+\\
+Logistic model
+\dl{\D{d:sigmoid}\lk\ex{I}{.7}} &
+$\log\frac{p}{1-p}=w\T x\iff p_w(y=1\mid x)=\sigma(w\T x)$, $\sigma(z)=\frac1{1+e^{-z}}$. &
+\bul Log-odds range over $\R$ like $w\T x$, so the model is consistent; probability stays in $(0,1)$.
+\bul $\sigma(-z)=1-\sigma(z)$, $\sigma'=\sigma(1-\sigma)$, $\sigma^{-1}(p)=\log\frac p{1-p}$. \src{s73}
+\\
+Odds ratio
+\dl{\D{d:sigmoid}\lk\pc{4.4}} &
+$\text{odds}=\frac{p}{1-p}=e^{w\T x}$; $x_j+1$ multiplies the odds by $e^{w_j}$. &
+\bul $w_j>0$: probability of $y=1$ increases; $w_j=0$: no effect; $w_j<0$: decreases.
+\bul $w_j=1.1$, $+2$ units: odds $\times e^{2.2}\approx9$.
+\bul The effect is multiplicative on the odds, not additive on $p$: how much $p$ moves depends on where you are on the sigmoid (most in the middle, little near 0 or 1).
+\\
+Decision boundary
+\dl{\D{d:boundary}\lk\pc{4.3}} &
+$\hat y=\ind\{\sigma(w\T x)\ge\tau\}$; boundary $w\T x=\log\frac{\tau}{1-\tau}$ ($\tau=\frac12$: $w\T x=0$). &
+\bul A hyperplane, $w$ orthogonal to it: logistic regression is a linear classifier (VC of half-planes in $\R^2$ is 3, L6).
+\bul $\tau\uparrow$: fewer positives, so precision up, recall down (L7).
+\\
+\grp{Training}
+\story{The likelihood of independent labels is a product of $\sigma$ or $1-\sigma$ factors; its negative log is the logistic loss. Its gradient has the OLS shape ``features times (prediction minus truth)'', its Hessian is positive semi-definite, so the loss is convex, but setting the gradient to zero gives an equation with $\sigma$ inside, which cannot be solved by hand.}
+Likelihood $\to$ loss
+\dl{\D{d:loglik}\lk\pc{4.1}\lk\ex{I}{.8}} &
+$L(w)=\prod_i\sigma(x_i\T w)^{y_i}(1-\sigma(x_i\T w))^{1-y_i}$; NLL $=-\sum_i[y_i\log\sigma_i+(1-y_i)\log(1-\sigma_i)]$. &
+\bul Max likelihood = min logistic loss = cross-entropy (exam I.8).
+\bul Independence of observations gives the product; the log turns it into a sum.
+\bul Per example the loss is $-\log$(probability given to the true label): confident and wrong costs a lot, confident and right almost nothing.
+\\
+Gradient, Hessian
+\dl{\D{d:loghess}\lk\pc{4.2}} &
+$\nabla L=\sum_i(\sigma(x_i\T w)-y_i)x_i=X\T(\sigma(Xw)-y)$; $\nabla^2L=X\T DX$, $D=\mathrm{diag}(\sigma_i(1-\sigma_i))$ (divide by $n$ for the mean loss). &
+\bul Hessian $\succeq0$: convex; $\succ0$ if $X$ full column rank: strictly convex, minimiser unique if it exists.
+\bul Why $\succeq0$: $w\T X\T DXw=\sum_i\sigma_i(1-\sigma_i)(x_i\T w)^2\ge0$, every weight being positive.
+\bul $\sum_i(\sigma(x_i\T w)-y_i)x_i=0$ is nonlinear in $w$: no closed form, use GD / Newton / IRLS.
+\\
+Separable data &
+If a hyperplane separates the classes, scaling $w$ up keeps lowering the loss. &
+\bul No finite minimiser, $\|w\|\to\infty$ (probabilities pushed to 0 and 1); a ridge penalty fixes it.
+\\
+Gradient descent, scaling
+\dl{\ex{I}{.12}} &
+$w_{k+1}=w_k-\eta\nabla F(w_k)$; $\eta=\frac1L$: excess loss $\times(1-\frac1\kappa)$ per step, $\kappa=\frac L\mu$; $L=\frac{\lambda_{\max}(X\T X)}{4n}+\lambda$. &
+\bul $\eta$ too large: diverges; too small: slow.
+\bul Badly scaled features stretch the level sets (large $\kappa$), so GD zig-zags and is slow: standardise (exam I.12: slower, not invalid). \src{s104}
+\bul Without a penalty, standardising does not change the fitted predictions (the weights just rescale); only the speed of GD changes.
+\\
+\grp{Mixes the course covers}
+\story{The pieces of other lectures plug into logistic regression unchanged: a penalty from L5 (swap the squared loss for the NLL), class weights from L7, a threshold and metrics from L7, and $\lambda$ or $\tau$ chosen by validation from L6.}
+Regularized logistic (ridge / lasso / elastic net)
+\dl{\D{d:reglog}} &
+$F(w)=L(w)+\lambda\Omega(w)$; ridge $\Omega=\frac12\|w\|^2$: $\nabla F=X\T(\sigma(Xw)-y)+\lambda w$, $\nabla^2F=X\T DX+\lambda I$. &
+\bul Ridge: $\nabla^2F\succeq\lambda I$: strongly convex, unique minimiser always (even separable data, $d>n$).
+\bul Lasso: sparse coefficients, solved by gradient step + soft-thresholding.
+\bul $\lambda$ by CV; standardise features first. \src{L5 s85--86}
+\\
+Weighted logistic (imbalance) &
+$\frac1n\sum_iw_i\ell(y_i,\sigma(x_i\T w))$, e.g.\ $w_i\propto\frac1{N_{y_i}}$. &
+\bul Weight $k$ on a positive = duplicating it $k$ times; with $k=N_-/N_+$ accuracy becomes balanced accuracy (\D{d:ind}). \src{L7 s48--51}
+\\
+Multiclass &
+Softmax $P(y=k\mid x)=\frac{e^{w_k\T x}}{\sum_je^{w_j\T x}}$; cross-entropy $-\sum_i\sum_kt_{ik}\log P_{ik}$. &
+\bul $K=2$ gives back the sigmoid.
+\bul One-vs-rest / one-vs-one leave ambiguous regions (LOW).
+\\
+Discriminants (LOW) &
+Fisher $w\propto S_W^{-1}(m_2-m_1)$; LDA: shared covariance, linear boundary; QDA: quadratic. &
+\bul Generative (model $p(x\mid y)$) vs discriminative (model $p(y\mid x)$ directly).
+\\
+\bottomrule\end{tabularx}}

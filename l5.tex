@@ -1,0 +1,120 @@
+%=====================================================================
+\lecture{L5 Regularization and variable selection}
+Notation: slides use $w$ (weights), PC5 and last year's exam use $\beta$. Same object. \src{L5 = slide numbers as printed}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Why least squares breaks}
+\story{OLS works when there are many more examples than features. When $d$ approaches $n$, $X\T X$ gets tiny eigenvalues, its inverse explodes and the coefficients swing wildly from sample to sample; when $d>n$ there are infinitely many perfect fits. Two cures: keep fewer variables (subset selection), or keep all of them but shrink the coefficients with a penalty (ridge, lasso).}
+Why OLS fails when $d\gtrsim n$ &
+$X\T X$ invertible $\iff$ $\operatorname{rank}X=d$, which needs $n\ge d$. Under $y=Xw+\varepsilon$, $\varepsilon\sim\mathcal N(0,\sigma^2I_n)$: $\E[\hat w]=w$, $\Var(\hat w)=\sigma^2(X\T X)^{-1}$. &
+\bul $n<d$: $X\T X$ singular, infinitely many interpolating solutions (need an extra criterion: sparsity or small norm).
+\bul Collinear columns: small eigenvalues of $X\T X$ become huge entries of $(X\T X)^{-1}$, so high variance.
+\bul Duplicated feature: $(w_1,w_2)$ and $(w_1-c,w_2+c)$ fit equally well, credit split arbitrarily.
+\bul Adding features: training error only falls; test error U-shaped. \src{s7, 9, 11--18, 62}
+\\
+Subset selection &
+Best subset: $\min_w\|y-Xw\|_2^2$ s.t.\ $\|w\|_0\le k$ ($\|w\|_0$ = number of nonzero $w_j$). For each size $k$ keep the subset with smallest training error; choose $k$ on validation data. &
+\bul Exhaustive: $2^d$ models ($d=20$: about $10^6$), so infeasible beyond small $d$.
+\bul Forward: add the best variable one at a time, $\frac{d(d+1)}2$ fits ($d=10$: 55). Backward: start full, remove one at a time.
+\bul Greedy: may miss the best subset; unstable with correlated predictors.
+\bul Why not: combinatorial in $d$; the lasso selects variables with one convex fit. \src{s30--46}
+\\
+\grp{Penalties}
+\story{Penalized ERM adds $\lambda\Omega(w)$ to the data fit: $\Omega$ encodes what we believe about good coefficients (small, or mostly zero) and $\lambda$ says how much we trust that belief versus the data. Ridge ($L_2$) shrinks everything smoothly and always has a unique solution; lasso ($L_1$) sets some coefficients exactly to zero.}
+\figrow{0.5\linewidth}{shrink}{identity design, estimate against the OLS value $Y_j$. Ridge is a flatter line (slope $\frac1{1+\lambda}$) that is never 0 except at 0; lasso is exactly 0 on $[-\lambda,\lambda]$ and shifted towards 0 by $\lambda$ outside (soft-thresholding).}
+Penalized ERM
+\dl{\ex{I}{.4--5}} &
+$\hat w_\lambda=\arg\min_w\ R(w)+\lambda\,\Omega(w)$, \ $R$ = data fit, $\Omega$ = penalty, $\lambda>0$ = trade-off. &
+\bul $\lambda=0$: OLS. $\lambda\to\infty$: all $w_j\to0$ (intercept not penalized).
+\bul $\lambda$ penalizes large coefficients (exam I.4); with $L_1$, increasing it sets some to exactly 0 (I.5).
+\bul Works for any ERM / likelihood model: swap $R$ (e.g.\ logistic NLL). \src{s48--50, 57, 85}
+\bul $\lambda$ is a hyperparameter: minimising the penalized training loss over $\lambda$ too would just give $\lambda=0$.
+\\
+Ridge ($L_2$)
+\dl{\D{d:inv}\lk\D{d:ridge}\lk\pc{5.1}\lk\ex{III.1}{}} &
+$\Omega(w)=\|w\|_2^2$. $\hat w^{\text{ridge}}=(X\T X+\lambda I)^{-1}X\T y$. If $X\T X=Q\,\mathrm{diag}(\mu_j)Q\T$: $X\T X+\lambda I=Q\,\mathrm{diag}(\mu_j+\lambda)Q\T$. Identity design: $\hat w_j=\frac{Y_j}{1+\lambda}$. Eigen-directions: $v_j\T\hat\beta^{\text{ridge}}=\frac{d_j}{d_j+\lambda}v_j\T\hat\beta^{\text{OLS}}$. &
+\bul Unique solution for every $\lambda>0$, because adding $\lambda$ lifts every eigenvalue to $\ge\lambda>0$.
+\bul Shrinks all coefficients by a factor in $(0,1)$, never exactly to 0.
+\bul $\lambda\uparrow$: every factor $\frac{d_j}{d_j+\lambda}$ falls, so $\|\hat w\|$ decreases steadily towards 0.
+\bul Directions with small eigenvalues (little information in the data) are shrunk most.
+\bul Duplicated feature: splits evenly, $\hat w_1=\hat w_2$ (stable). \src{s51, 55--63, 66}
+\\
+Lasso ($L_1$)
+\dl{\D{d:soft}\lk\pc{5.2}} &
+$\Omega(w)=\|w\|_1$. Identity design: $\hat w_j=\sign(Y_j)\max(|Y_j|-\tfrac\lambda2,0)$ (slides' scaling); with $\frac12\|y-X\beta\|^2$ and $X\T X=I$: $\hat\beta_j=S_\lambda(X_{:,j}\T y)$. &
+\bul Sparse: the subgradient of $|w_j|$ at 0 is the whole interval $[-1,1]$, so a small coefficient can sit at exactly 0: automatic feature selection.
+\bul $\lambda\uparrow$: more zeros. Not differentiable at 0: no closed form in general.
+\bul Soft-thresholding reading: a coefficient survives only if its OLS value exceeds the threshold, and is then pulled towards 0 by exactly that amount.
+\bul Duplicated feature: keeps one arbitrarily (unstable). Shrinks kept coefficients too (bias). \src{s52, 68--74}
+\\
+Elastic net &
+$\Omega(w)=\alpha\|w\|_1+(1-\alpha)\|w\|_2^2$, $0\le\alpha\le1$. &
+\bul $\alpha=0$: ridge; $\alpha=1$: lasso. Sparse as long as $\alpha>0$; keeps groups of correlated features together (more stable than lasso). \src{s53, 75}
+\\
+Structured penalty &
+$\Omega(w)=\sum_{(i,j)\text{ neighbours}}(w_i-w_j)^2$. &
+\bul Neighbouring coefficients pushed to be similar: spatial smoothness, image denoising. \src{s54}
+\\
+Effective degrees of freedom
+\dl{\D{d:df}\lk\pc{5.4}} &
+$\mathrm{df}_\lambda=\operatorname{tr}H_\lambda=\sum_j\frac{d_j}{d_j+\lambda}$, $H_\lambda=X(X\T X+\lambda I)^{-1}X\T$. &
+\bul $\lambda\to0$: $p$ (OLS); $\lambda\to\infty$: 0.
+\bul Measures how much the fit follows the data: df $\downarrow$ = variance $\downarrow$, bias $\uparrow$.
+\\
+\grp{Geometry and practice}
+\story{A penalty is a constraint in disguise: minimising fit $+\lambda\Omega$ gives the same solution as minimising the fit inside a ball $\Omega(w)\le c$. Picturing that ball explains why the lasso gives zeros. In practice: standardise first, pick $\lambda$ on validation data, and train by gradient descent (plus soft-thresholding for the lasso).}
+\figrow{0.6\linewidth}{balls}{error ellipses grow around the OLS estimate until they touch the ball $\Omega(w)\le c$. The lasso diamond is usually touched at a corner, on an axis, so one coefficient is exactly 0; the round ridge ball is touched at a generic point, so nothing is 0.}
+Penalty $\Leftrightarrow$ constraint
+\dl{\D{d:pencon}\lk\pc{5.3}} &
+Constrained: $\hat w(c)=\arg\min_{\Omega(w)\le c}\hat R(w)$. Lagrange: $\nabla R(w^*)+\lambda^*\nabla\Omega(w^*)=0$, $\lambda^*\ge0$, $\lambda^*(\Omega(w^*)-c)=0$. &
+\bul Each $c$ has a $\lambda$ with the same solution and conversely; map not explicit; larger $\lambda\leftrightarrow$ smaller $c$.
+\bul Inactive constraint: $\lambda^*=0$ (OLS already inside the ball).
+\bul Read $c$ as a budget on $\Omega(w)$: a tight budget (small $c$, large $\lambda$) forces small or zero coefficients.
+\bul Geometry: the lasso ball is a diamond with corners on the axes, so the error ellipses usually touch it at a corner (zeros); the ridge ball is round. \src{s87--94}
+\\
+Feature scaling &
+Standardise each feature (mean 0, std 1) with training statistics. &
+\bul The penalty treats all $w_j$ equally, but a feature in large units needs only a small $w_j$, so it would be penalized less. \src{s64--65}
+\\
+Choosing $\lambda$
+\dl{\ex{I}{.6}\lk\ex{II}{.16}} &
+Grid of $\lambda$ (log scale), fit on train, evaluate on validation or $K$-fold CV, pick the minimum; test set only for the final report. &
+\bul Small $\lambda$: noisy coefficients, overfitting. Large $\lambda$: everything shrunk, underfitting. Validation error U-shaped.
+\bul Training error would always pick $\lambda=0$; the test set would make the report optimistic.
+\bul After choosing, refit on train + validation with that $\lambda$, then test once. \src{s77--84}
+\\
+Training ridge / lasso &
+Ridge GD: $\nabla R=-\frac1n\sum_iX_i(Y_i-X_i\T w)+\lambda w$. Lasso: gradient step on the squared error, then $w_j\leftarrow\sign(w_j)\max(|w_j|-\frac\lambda2,0)$. &
+\bul Ridge: the penalty adds a pull $+\lambda w$ towards 0 at every step (weight decay).
+\bul Lasso needs the two-step iteration because $|w_j|$ has no gradient at 0. \src{s96--101}
+\\
+\figrow{0.55\linewidth}{earlystop}{training loss keeps falling with the number of GD iterations; validation loss falls, then rises once the model starts fitting noise. Stop at its minimum and keep those parameters.}
+Early stopping &
+Monitor validation error during GD; stop when it stops decreasing (with patience); keep the best parameters. &
+\bul Training loss keeps falling while validation loss rises: stopping early keeps $w$ near its start, an implicit regularization. \src{s102--105}
+\\
+Post-lasso &
+1.\ Lasso selects variables. 2.\ Refit OLS on the selected variables only. &
+\bul Keeps the sparsity, removes the shrinkage bias of the lasso coefficients. \src{s106--110}
+\\
+\grp{Mixes the course covers}
+\story{The penalty is independent of the loss and of the features, so it combines with every model that is trained by ERM.}
+Regularized logistic
+\dl{\D{d:reglog}} &
+$\text{NLL}(w)+\lambda\Omega(w)$, ridge / lasso / elastic net. &
+\bul Ridge makes the problem strongly convex: unique solution, finite even on separable data. \src{s85--86}
+\\
+Ridge with a feature map &
+$\hat w=(\Phi\T\Phi+\lambda I)^{-1}\Phi\T y$ (e.g.\ polynomial features). &
+\bul High degree + ridge: flexible curve, wiggles damped; $\lambda$ and degree chosen by CV.
+\\
+Weighted least squares
+\dl{\D{d:wls}\lk\ex{III.2}{}} &
+$\min_w\sum_iw_i(y_i-x_i\T w)^2$, $W=\mathrm{diag}(w_i)$: $\hat w=(X\T WX)^{-1}X\T Wy$; ridge version $(X\T WX+\lambda I)^{-1}X\T Wy$. &
+\bul Weighted ERM of L7 (imbalance, balanced MSE) with the squared loss.
+\\
+Bias-variance of ridge &
+$\lambda\uparrow$: bias $\uparrow$ (shrunk towards 0), variance $\downarrow$ (factor $\frac{d_j}{d_j+\lambda}$). &
+\bul Gauss--Markov is not violated: ridge is biased, and lower variance can buy lower MSE (like $c\bar Z$, \D{d:bv}).
+\\
+\bottomrule\end{tabularx}}

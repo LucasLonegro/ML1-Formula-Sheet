@@ -1,0 +1,149 @@
+%=====================================================================
+\lecture{L3a Probability, best predictors, bias-variance}
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Probability toolkit}
+\story{Data are noisy, so a prediction is a statement about a distribution. Everything about two discrete variables follows from their joint table and three rules (sum, product, Bayes). The key tool for ML is the conditional expectation $\E[Y\mid X]$, the average of $Y$ once $X$ is known, together with the tower property, which lets us prove a result for each fixed $x$ and then average over $x$.}
+Sum, product, conditional &
+$p(x)=\sum_yp(x,y)$; \ $p(x,y)=p(y\mid x)p(x)$; \ $p(y\mid x)=\frac{p(x,y)}{p(x)}$. &
+\bul Everything about two discrete variables follows from the joint table. \src{s28--30}
+\\
+Bayes' theorem
+\dl{\D{d:bayes}\lk\pc{3.1}} &
+$p(x\mid y)=\frac{p(y\mid x)p(x)}{p(y)}$, \ $p(y)=\sum_xp(y\mid x)p(x)$ (total probability). Odds form: posterior odds = likelihood ratio $\times$ prior odds. &
+\bul Medical test (prevalence 1\%, sens.\ 0.99, spec.\ 0.95): $P(D=1\mid T=1)\approx0.167$.
+\bul Rare event: false positives from the large healthy group outnumber true positives (same logic as precision on imbalanced data, L7).
+\\
+Expectation, variance &
+$\E X=\sum_xx\,p(x)$; $\Var X=\E[X^2]-(\E X)^2$; $\Var(aX+b)=a^2\Var X$. &
+\bul Independent: $\E[XY]=\E X\,\E Y$, $\Var(X+Y)=\Var X+\Var Y$.
+\bul Empirical variance with $\frac1{n-1}$ (\texttt{ddof=1}).
+\\
+Conditional expectation, tower
+\dl{\D{d:tower}\lk\pc{3.2}\lk\ex{III.3}{ Q1}} &
+$\E[Y\mid X=x]=\sum_yy\,p(y\mid x)$; \ $\E[\E[Y\mid X]]=\E[Y]$; \ $\E[g(X)Y]=\E[g(X)\E[Y\mid X]]$. &
+\bul $\E[Y\mid X]$ is a random variable (a function of $X$).
+\bul Tower: averaging the group means, weighted by group sizes, gives the overall mean.
+\bul $Y-\E[Y\mid X]$ is orthogonal to every $g(X)$: nothing computable from $X$ can still improve it.
+\bul Proof pattern of L3: condition on $X=x$, solve the problem for that fixed $x$, then average over $X$ with the tower property.
+\\
+Law of total variance
+\dl{\D{d:totvar}\lk\pc{3.3}} &
+$\Var Y=\E[\Var(Y\mid X)]+\Var(\E[Y\mid X])$. &
+\bul Unexplained (within-group) part + explained (between-group) part.
+\bul Hence $\Var(\E[Y\mid X])\le\Var Y$: the best prediction is never more variable than $Y$ itself.
+\bul $X=Y+\varepsilon$ (Bernoulli $q$, $p$): $\Var X=p(1-p)+q(1-q)$.
+\\
+\grp{Best possible predictors}
+\story{Before learning anything, ask what the ideal predictor would be if we knew the distribution. Under squared loss it is the conditional mean, under 0-1 loss the most probable class. Both proofs have the same shape: solve the problem at one fixed $x$ (add and subtract, or pick the best class), then average over $x$ with the tower property.}
+Best constant
+\dl{\D{d:bestc}\lk\pc{3.4}} &
+$\E[(Z-c)^2]=\Var Z+(\E Z-c)^2$, minimised at $c=\E Z$. &
+\bul The extra term is the squared bias of guessing $c$.
+\bul Random $C$: $\E[(Z-C)^2]=\E[\Var(Z\mid C)]+\E[(\E[Z\mid C]-C)^2]$.
+\\
+Regression function (squared loss)
+\dl{\D{d:regfn}\lk\ex{III.3}{ Q2--3}} &
+$f^*(x)=\E[Y\mid X=x]$ minimises $L(f)=\E[(Y-f(X))^2]$; $\E[(Y-g(X))^2]=\E[(Y-f^*(X))^2]+\E[(f^*(X)-g(X))^2]$. &
+\bul Pointwise: at fixed $x$ the best constant is the mean of $Y$ given $x$ (best-constant result, conditionally).
+\bul Remaining error $\E[\Var(Y\mid X)]$ is irreducible: noise no model can remove. \src{s41}
+\bul Proof idea: expand $(Y-f^*+f^*-g)^2$; the cross term is 0 because $Y-f^*(X)$ is orthogonal to every function of $X$.
+\\
+Bayes classifier (0-1 loss)
+\dl{\D{d:bayescl}\lk\ex{III.3}{ Q4}} &
+$P(f(X)\ne Y)=\E[\ind\{f(X)\ne Y\}]$; $f^*(x)=\arg\max_cP(Y=c\mid X=x)$. &
+\bul Predicting $c$ at $x$ is wrong with probability $1-P(Y=c\mid X=x)$, so pick the most likely class.
+\bul Unequal costs: predict 1 iff $\eta(x)\ge\frac{c_{FP}}{c_{FP}+c_{FN}}$ (the threshold moves).
+\bul Its risk $\E[\min(\eta(X),1-\eta(X))]$ is the floor every learned classifier sits above.
+\\
+\grp{Bias-variance and complexity}
+\story{A learned predictor is random, because its training set is. Its expected error at $x$ splits into noise (irreducible), squared bias (how far it is from the truth on average) and variance (how much it moves between training sets). Richer classes lower bias and raise variance; the VC dimension (L6) turns ``richness'' into a number.}
+\figrow{0.55\linewidth}{ucurve}{as complexity grows, squared bias falls and variance rises; their sum plus the noise is the U-shaped validation (test) error, while the training error keeps falling. The best model sits at the bottom of the U, not where training error is smallest.}
+Risk &
+True risk $R(f)=\E[\ell(Y,f(X))]$; empirical risk $\hat R_n(f)=\frac1n\sum_i\ell(y_i,f(x_i))$. &
+\bul $\E[\hat R_n(f)]=R(f)$ for a fixed $f$; not for the $\hat f$ chosen on the same data (optimistic).
+\\
+Bias-variance-noise
+\dl{\D{d:bvn}\lk\pc{3.5}} &
+$\E[(Y-\hat f_D(x))^2\mid X=x]=\sigma^2(x)+(\E\hat f_D(x)-f^*(x))^2+\Var\hat f_D(x)$. &
+\bul Noise $\sigma^2(x)=\Var(Y\mid X=x)$: irreducible.
+\bul Small class: high bias, low variance; large class: the reverse.
+\bul Applies to every knob: $k$ in kNN, depth, $\lambda$, degree.
+\bul The expectation is over training sets $D$: redraw the data, refit, repeat. Bias = how far the average fit is from the truth, variance = how much the fits scatter.
+\bul More data lowers variance; a richer class lowers bias; neither touches the noise.
+\\
+Approximation vs estimation &
+$\E R(\hat h_n)-R(h^*)=\underbrace{R(h^*_{\mathcal H})-R(h^*)}_{\text{approximation}}+\underbrace{\E R(\hat h_n)-R(h^*_{\mathcal H})}_{\text{estimation}}$. &
+\bul Bias $\ne$ approximation error: bias uses the average learned predictor, approximation error the best predictor in $\mathcal H$.
+\bul Bigger $\mathcal H$: approximation $\downarrow$, estimation $\uparrow$. \src{s51}
+\\
+Shattering, VC (first look) &
+$\mathcal H$ shatters $m$ points if it realises all $2^m$ labelings; VC = largest such $m$. &
+\bul Thresholds 1, intervals 2, half-planes in $\R^2$ 3.
+\bul Full treatment in L6: \D{d:vc}. \src{s54}
+\\
+\bottomrule\end{tabularx}}
+
+%=====================================================================
+\lecture{L3b Decision trees and random forests}
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Trees}
+\story{A decision tree asks one yes/no question about one feature at each node, so it cuts the feature space into boxes, one per leaf, and predicts a constant in each box. It is grown greedily: at each node pick the split that makes the children as pure as possible. Depth is the complexity knob, and deep trees overfit, which is what random forests fix by averaging.}
+Decision tree &
+Internal node: one question on one feature ($x_j\le a$ or $x_j\in C$); leaf: a prediction. $k$ leaves = partition into $k$ boxes. &
+\bul Interpretable; handles mixed feature types; no scaling needed (only thresholds matter).
+\bul Axis-aligned boundaries.
+\\
+Leaf prediction
+\dl{\D{d:leaf}} &
+Regression: $\bar y_S$ (mean). Classification: $\arg\max_kp_{S,k}$ (majority). &
+\bul = best constant for squared / 0-1 loss on the leaf (same argument as L3a).
+\bul Empty leaf: use parent (nearest nonempty ancestor). \src{s77--78}
+\\
+\grp{Choosing splits}
+\story{A good split separates the classes (or the values). Impurity measures how mixed a node is; the gain of a split is how much the weighted impurity drops. The plain error rate is a poor impurity because many splits tie on it; Gini and entropy are curved and reward making one child pure.}
+Impurities
+\dl{\D{d:gain}} &
+Training error $1-\max_kp_k$ (binary $\min(p,1-p)$); entropy $-\sum_kp_k\log_2p_k$; Gini $1-\sum_kp_k^2$ (binary $2p(1-p)$). Regression: $I(A)=\frac1{n_A}\sum_{i\in A}(y_i-\bar y_A)^2$. &
+\bul All 0 for a pure node, maximal at $p=\frac12$.
+\bul Gini = probability that two labels drawn from the node differ.
+\bul Gini and entropy are concave in $p$, so the weighted average of the children is never above the parent: gain $\ge0$.
+\bul Error rate is flat (not strictly concave): two splits can make the same number of mistakes; Gini/entropy reward the purer child.
+\\
+Gain of a split
+\dl{\D{d:gain}} &
+$\Delta=C(S)-\frac{n_L}{n_S}C(S_L)-\frac{n_R}{n_S}C(S_R)$; regression: $\Delta I=\frac{n_Ln_R}{n_S^2}(\bar y_L-\bar y_R)^2$. &
+\bul Children weighted by their share of points, so a tiny pure child does not count for much.
+\bul At each node, try every feature and every threshold between consecutive sorted values, keep the largest gain.
+\bul Regression: never negative; large when child means differ and split is balanced. \src{s88, 95}
+\\
+ID3 vs CART
+\dl{\pc{3.7}} &
+ID3: binary/categorical features, information gain, multiway, removes used features. CART: thresholds and category subsets, Gini or MSE, binary splits. &
+\bul Greedy: locally best split, not globally optimal (PC3.7: depth 2 cannot separate all 4 points).
+\bul Stop: pure node, no features, max depth, min leaf size.
+\\
+\grp{Complexity and remedies}
+\story{A tree deep enough to put every point in its own leaf fits any labeling, so it has huge VC dimension and high variance. Either stop it early or prune it on validation data, or keep it deep and average many randomised trees.}
+Complexity, VC
+\dl{\D{d:treevc}\lk\pc{3.6}} &
+Fixed partition into $k$ cells: VC $=k$. Trees on $\{0,1\}^d$: any $h$ is a tree of depth $d$, VC $=2^d$. &
+\bul Depth $\uparrow$: bias $\downarrow$, variance $\uparrow$.
+\bul Each extra level can double the number of leaves, so the number of boxes, and the flexibility, grows fast with depth.
+\bul Full-depth tree interpolates the training set: training error 0 says nothing.
+\bul Stump (depth 1): high bias, low variance. \src{s73}
+\\
+Pruning, choosing depth &
+Early stopping (max depth, min samples, max nodes) or bottom-up pruning: replace a subtree by a leaf if the validation loss does not increase. Depth chosen by validation / CV. &
+\bul Pruning uses a separate validation set, never the test set. \src{s105--106}
+\\
+Random forest &
+$B$ trees, each on a bootstrap sample ($n$ draws with replacement) and a random subset of features at each split; average (regression) or vote (classification). &
+\bul Deep trees: low bias, high variance; averaging cuts variance but only if the trees are not copies of each other.
+\bul Bootstrap + random features decorrelate the trees.
+\bul Loses interpretability; OOB points ($\approx36.8\%$, \D{d:boot}) give a free validation estimate. \src{s108}
+\\
+scikit-learn &
+\texttt{DecisionTreeClassifier(max\_depth=None)} grows fully; \texttt{.score} = accuracy (classif.) or $R^2$ (regression). &
+\bul \texttt{score} is not an error: higher is better.
+\\
+\bottomrule\end{tabularx}}

@@ -1,0 +1,217 @@
+\dgroup{L3 Decision trees}
+
+\begin{deriv}{d:leaf}{Show that a leaf predicts the mean (squared loss) or the majority class (0-1 loss)}
+\begin{setting}
+Leaf $S$ with $n_S$ training points, one constant prediction $c$. \src{L3 s77--78}
+\end{setting}
+\begin{result}
+$\frac1{n_S}\sum_{i\in S}(y_i-c)^2=\frac1{n_S}\sum_{i\in S}(y_i-\bar y_S)^2+(\bar y_S-c)^2$: minimised at $c=\bar y_S$.\\
+0-1: error $\frac1{n_S}\sum_{i\in S}\ind\{y_i\ne c\}=1-p_{S,c}$: minimised at $c=\arg\max_kp_{S,k}$.
+\end{result}
+\st1 Add and subtract $\bar y_S$; the cross term $2(\bar y_S-c)\sum_{i\in S}(y_i-\bar y_S)=0$.
+\st2 0-1: fraction of points of class $\ne c$ is $1-p_{S,c}$; largest class share gives smallest error.
+\end{deriv}
+
+\begin{deriv}{d:gain}{Compute the impurity and the gain of a split; regression gain formula}
+\begin{setting}
+Node $S$ split into $S_L,S_R$; impurity $C$ (Gini, entropy, error); regression $I(A)=\frac1{n_A}\sum_{i\in A}(y_i-\bar y_A)^2$. \src{L3 s88, 95}
+\end{setting}
+\begin{result}
+$\text{Gain}=C(S)-\frac{n_L}{n_S}C(S_L)-\frac{n_R}{n_S}C(S_R)$. \quad Regression: $\Delta I=\frac{n_Ln_R}{n_S^2}(\bar y_L-\bar y_R)^2\ge0$.\\
+Gini $1-\sum_kp_k^2$ (binary $2p(1-p)$); entropy $-\sum_kp_k\log_2p_k$.
+\end{result}
+\sub{Worked numbers.} Node: 6 of class 1, 2 of class 0 ($p=\frac34$): Gini $=2\cdot\frac34\cdot\frac14=0.375$; entropy $=-\frac34\log_2\frac34-\frac14\log_2\frac14\approx0.811$.
+\sub{Regression gain.}
+\st1 $n_SI(S)=\sum_{i\in S}(y_i-\bar y_S)^2=\sum_{S_L}(y_i-\bar y_S)^2+\sum_{S_R}(y_i-\bar y_S)^2$.
+\st2 In $S_L$: add and subtract $\bar y_L$: $\sum_{S_L}(y_i-\bar y_S)^2=n_LI(S_L)+n_L(\bar y_L-\bar y_S)^2$ (cross term 0); same for $S_R$.
+\st3 $\Delta I=I(S)-\frac{n_L}{n_S}I(S_L)-\frac{n_R}{n_S}I(S_R)=\frac{n_L}{n_S}(\bar y_L-\bar y_S)^2+\frac{n_R}{n_S}(\bar y_R-\bar y_S)^2$.
+\st4 $\bar y_S=\frac{n_L\bar y_L+n_R\bar y_R}{n_S}$, so $\bar y_L-\bar y_S=\frac{n_R}{n_S}(\bar y_L-\bar y_R)$, $\bar y_R-\bar y_S=\frac{n_L}{n_S}(\bar y_R-\bar y_L)$.
+\st5 Substitute: $\frac{n_Ln_R^2+n_Rn_L^2}{n_S^3}(\bar y_L-\bar y_R)^2=\frac{n_Ln_R}{n_S^2}(\bar y_L-\bar y_R)^2$.
+\end{deriv}
+
+\begin{deriv}{d:treevc}{Any $h:\{0,1\}^d\to\{0,1\}$ is a tree of height $\le d+1$; VC dimension $2^d$; depth and bias-variance}
+\begin{setting}
+Internal nodes test ``$x_i=0$?''. \src{PC3.6--3.7; L3 s73}
+\end{setting}
+\begin{result}
+Full tree testing $x_1$ at depth 0, $x_2$ at depth 1, \dots, $x_d$ at depth $d-1$: $2^d$ leaves, one per input $a$; put label $h(a)$. So trees realise every labeling of the $2^d$ points: VC $=2^d$ (cannot exceed the domain size). Depth 1 (stump): high bias, low variance; depth $d$: zero bias on the domain, high variance.
+\end{result}
+\st1 Each input follows a unique path (its bits) to a unique leaf: the tree computes $h$.
+\st2 All $2^{2^d}$ labelings realised $\Rightarrow$ domain of size $2^d$ shattered; no class shatters more points than exist.
+\st3 Overfitting: a class that can fit any labeling learns nothing from labels alone; limit depth or average (random forest).
+\st4 ID3 is greedy: data $\{(111,1),(100,1),(110,0),(001,0)\}$, depth 2: root $x_1$, then one more test cannot separate $(111)$ from $(110)$.
+\end{deriv}
+
+\dgroup{L4 Logistic regression}
+
+\begin{deriv}{d:sigmoid}{From linear log-odds to $p=\sigma(w\T x)$; properties of $\sigma$; odds ratio $e^{w_j}$}
+\begin{setting}
+$\log\frac{p}{1-p}=w\T x$, $p=P(y=1\mid x)$. \src{L4 s73; PC4.4}
+\end{setting}
+\begin{result}
+$p=\sigma(w\T x)=\frac1{1+e^{-w\T x}}$; \ $\sigma(-z)=1-\sigma(z)$; \ $\sigma'(z)=\sigma(z)(1-\sigma(z))$.\\
+odds $=e^{w\T x}$; $x_j\to x_j+1$ multiplies the odds by $e^{w_j}$ ($>0$: $p\uparrow$; $0$: no effect; $<0$: $p\downarrow$).
+\end{result}
+\st1 $\frac p{1-p}=e^{z}\Rightarrow p=e^z(1-p)\Rightarrow p(1+e^z)=e^z\Rightarrow p=\frac{e^z}{1+e^z}=\frac1{1+e^{-z}}$.
+\st2 $1-\sigma(z)=\frac{e^{-z}}{1+e^{-z}}=\frac1{e^z+1}=\sigma(-z)$.
+\st3 $\sigma'(z)=\frac{e^{-z}}{(1+e^{-z})^2}=\sigma(z)\cdot\frac{e^{-z}}{1+e^{-z}}=\sigma(z)(1-\sigma(z))$.
+\st4 $\frac{\sigma(z)}{1-\sigma(z)}=\frac{1}{e^{-z}}=e^z$; with $x_j+1$: $e^{w\T x+w_j}=e^{w_j}e^{w\T x}$.
+\end{deriv}
+
+\begin{deriv}{d:loglik}{Write the likelihood and show the negative log-likelihood is the logistic loss}
+\begin{setting}
+Independent $(x_i,y_i)$, $y_i\in\{0,1\}$, $p_\theta(y=1\mid x)=\sigma(x\T\theta)$. \src{PC4.1; exam 2025-26 I.8}
+\end{setting}
+\begin{result}
+$\mathcal L(\theta)=\prod_{i=1}^nP(Y_i=y_i\mid x_i,\theta)=\prod_i\sigma(x_i\T\theta)^{y_i}(1-\sigma(x_i\T\theta))^{1-y_i}$,\\
+$L(\theta)=-\log\mathcal L(\theta)=-\sum_i\big[y_i\log\sigma(x_i\T\theta)+(1-y_i)\log(1-\sigma(x_i\T\theta))\big]$.
+\end{result}
+\st1 Independence: joint probability = product of the individual conditional probabilities.
+\st2 One point: $y_i=1$ gives $\sigma$, $y_i=0$ gives $1-\sigma$; the exponents select the right factor.
+\st3 $-\log$ turns the product into a sum and powers into factors; maximising $\mathcal L$ = minimising $L$ ($\log$ increasing).
+\end{deriv}
+
+\begin{deriv}{d:loghess}{Gradient and Hessian of the logistic loss; strict convexity; uniqueness; why no closed form}
+\begin{setting}
+$L(\theta)$ of \D{d:loglik}, $n\ge p$, $\sigma_i=\sigma(x_i\T\theta)$. \src{PC4.2}
+\end{setting}
+\begin{result}
+$\nabla L(\theta)=\sum_i(\sigma_i-y_i)x_i=X\T(\sigma(X\theta)-y)$; \ $H(\theta)=\sum_i\sigma_i(1-\sigma_i)x_ix_i\T=X\T DX$.\\
+$z\T Hz=\sum_i\sigma_i(1-\sigma_i)(x_i\T z)^2\ge0$, $>0$ for $z\ne0$ if $X$ has full column rank: strictly convex, at most one minimiser. $\sum_i(\sigma(x_i\T\theta)-y_i)x_i=0$ is nonlinear in $\theta$: no closed form (GD, Newton, IRLS).
+\end{result}
+\st1 $\nabla_\theta\log\sigma(x_i\T\theta)=\frac{\sigma'}{\sigma}x_i=(1-\sigma_i)x_i$; \ $\nabla_\theta\log(1-\sigma(x_i\T\theta))=-\frac{\sigma'}{1-\sigma}x_i=-\sigma_ix_i$.
+\st2 $\nabla\ell_i=-[y_i(1-\sigma_i)-(1-y_i)\sigma_i]x_i=(\sigma_i-y_i)x_i$; sum over $i$.
+\st3 Differentiate again: only $\sigma_i$ depends on $\theta$, $\nabla\sigma_i=\sigma_i(1-\sigma_i)x_i$, so $\nabla^2\ell_i=\sigma_i(1-\sigma_i)x_ix_i\T$.
+\st4 $\sigma_i(1-\sigma_i)>0$; $z\T x_ix_i\T z=(x_i\T z)^2$. If all $x_i\T z=0$ then $Xz=0$, so $z=0$ (full rank).
+\st5 Uniqueness: two minimisers $\theta_1\ne\theta_2$ would give $L(\frac{\theta_1+\theta_2}2)<\frac{L(\theta_1)+L(\theta_2)}2=L(\theta_1)$: contradiction.
+\end{deriv}
+
+\begin{deriv}{d:boundary}{Decision boundary for threshold $\tau$}
+\begin{setting}
+$\hat y=1$ if $\sigma(x\T\theta)\ge\tau$, $\tau\in(0,1)$. \src{PC4.3}
+\end{setting}
+\begin{result}
+$\sigma(x\T\theta)\ge\tau\iff x\T\theta\ge\log\frac{\tau}{1-\tau}$. $\tau=\frac12$: boundary $x\T\theta=0$. A hyperplane parallel to it otherwise.
+\end{result}
+\st1 $\frac1{1+e^{-z}}\ge\tau\iff1\ge\tau+\tau e^{-z}\iff e^{-z}\le\frac{1-\tau}{\tau}\iff z\ge\log\frac\tau{1-\tau}$.
+\st2 Linear regression + threshold: outputs not in $[0,1]$, squared loss not suited to classes; logistic models $P(y=1\mid x)$.
+\end{deriv}
+
+
+\begin{deriv}{d:reglog}{Ridge-regularized logistic regression: gradient, Hessian, existence and uniqueness}
+\begin{setting}
+$F(\theta)=L(\theta)+\frac\lambda2\|\theta\|_2^2$, $L$ the logistic loss of \D{d:loglik}, $\lambda>0$. Course mix: L5 s85--86 (penalty on any likelihood) with PC4.2.
+\end{setting}
+\begin{result}
+$\nabla F(\theta)=X\T(\sigma(X\theta)-y)+\lambda\theta$, \quad $\nabla^2F(\theta)=X\T DX+\lambda I\succeq\lambda I$.\\
+$F$ is strongly convex: exactly one minimiser, for any data (also separable data, also $d>n$). Still no closed form: gradient descent. Lasso version: gradient step on $L$, then soft-threshold.
+\end{result}
+\st1 Gradient and Hessian of $L$ from \D{d:loghess}; the penalty adds $\lambda\theta$ and $\lambda I$ (\D{d:grad} step 5).
+\st2 $z\T(X\T DX+\lambda I)z=\sum_i\sigma_i(1-\sigma_i)(x_i\T z)^2+\lambda\|z\|^2\ge\lambda\|z\|^2>0$ for $z\ne0$: positive definite whatever the rank of $X$.
+\st3 Existence: $F(\theta)\ge\frac\lambda2\|\theta\|^2\to\infty$ as $\|\theta\|\to\infty$ (since $L\ge0$), so the minimum is attained at a finite $\theta$; without the penalty, separable data push $\|\theta\|\to\infty$.
+\st4 Uniqueness: strict convexity (as in \D{d:loghess} step 5).
+\st5 Stationarity $X\T(\sigma(X\theta)-y)+\lambda\theta=0$ still has $\sigma$ inside: nonlinear, no closed form.
+\end{deriv}
+
+\dgroup{L5 Regularization}
+
+\begin{deriv}{d:inv}{Explain why $X\T X+\lambda I$ is always invertible, even if $X\T X$ is not}
+\begin{setting}
+$X\in\R^{n\times d}$ arbitrary ($d>n$ and collinear columns allowed), $\lambda>0$, $I=I_d$. \src{L5 s58; PC5.1 Q1; exam 2025-26 III.1 Q4}
+\end{setting}
+\begin{result}
+For every $v\neq0$: $v\T(X\T X+\lambda I)v=\|Xv\|_2^2+\lambda\|v\|_2^2\ \ge\ \lambda\|v\|_2^2>0$. So $X\T X+\lambda I$ is positive definite, hence invertible, whatever the rank of $X$.
+\end{result}
+\st{1} $v\T X\T Xv=(Xv)\T(Xv)=\|Xv\|_2^2\ge0$ for all $v$: $X\T X$ is positive \emph{semi}-definite. It can have eigenvalue 0 (e.g.\ $d>n$), so it need not be invertible.
+\st{2} $v\T(\lambda I)v=\lambda\|v\|_2^2$.
+\st{3} Add (1) and (2): $v\T(X\T X+\lambda I)v\ge\lambda\|v\|_2^2>0$ for $v\ne0$, since $\lambda>0$.
+\st{4} If $(X\T X+\lambda I)v=0$ then $v\T(X\T X+\lambda I)v=0$, so $v=0$ by (3): the kernel is $\{0\}$, and a square matrix with trivial kernel is invertible.
+
+\sub{Eigenvalue version.} \src{L5 s58}. $X\T X$ is symmetric: $X\T X=Q\,\mathrm{diag}(\mu_1,\dots,\mu_d)Q\T$ with $\mu_j\ge0$ by (1). Then $X\T X+\lambda I=Q\,\mathrm{diag}(\mu_1+\lambda,\dots,\mu_d+\lambda)Q\T$, all eigenvalues $\ge\lambda>0$, so none is 0: invertible.
+\end{deriv}
+
+\begin{deriv}{d:ridge}{Ridge: gradient, minimiser $\hat\beta_\lambda$, diagonal case and influence of $\lambda$}
+\begin{setting}
+$L(\beta)=\frac12\|y-X\beta\|_2^2$, \ $L_\lambda(\beta)=\frac12\|y-X\beta\|_2^2+\frac\lambda2\|\beta\|_2^2$, $\lambda>0$. \src{exam 2025-26 III.1 Q1--6; PC5.1 Q2--3; L5 s58--61}
+\end{setting}
+\begin{result}
+$\nabla L(\beta)=X\T(X\beta-y)$, \quad $\hat\beta=(X\T X)^{-1}X\T y$.\\
+$\nabla L_\lambda(\beta)=X\T(X\beta-y)+\lambda\beta=(X\T X+\lambda I)\beta-X\T y$, \quad $\hat\beta_\lambda=(X\T X+\lambda I)^{-1}X\T y$.\\
+If $X\T X=\mathrm{diag}(\nu_1,\dots,\nu_d)$, $\nu_j>0$: \quad $\hat\beta_{\lambda,j}=\dfrac{\nu_j}{\nu_j+\lambda}\,\hat\beta_j$.
+\end{result}
+\sub{Gradient, componentwise.}
+\st{1} $L(\beta)=\frac12\sum_{i=1}^n r_i^2$ with $r_i=\sum_{j=1}^dX_{ij}\beta_j-y_i=(X\beta-y)_i$.
+\st{2} $\frac{\partial r_i}{\partial\beta_k}=X_{ik}$ (only the $j=k$ term depends on $\beta_k$).
+\st{3} $\frac{\partial L}{\partial\beta_k}=\frac12\sum_i2r_iX_{ik}=\sum_iX_{ik}(X\beta-y)_i=\big(X\T(X\beta-y)\big)_k$; the $\frac12$ cancels the 2. Stack over $k$: $\nabla L=X\T(X\beta-y)$.
+\st{4} Penalty: $\frac\lambda2\|\beta\|_2^2=\frac\lambda2\sum_j\beta_j^2$, so $\frac{\partial}{\partial\beta_k}=\lambda\beta_k$, i.e.\ $\nabla=\lambda\beta$. Hence $\nabla L_\lambda=X\T(X\beta-y)+\lambda\beta$.
+
+\sub{Minimiser.}
+\st{5} $L$ and $L_\lambda$ are convex (Hessians $X\T X\succeq0$ and $X\T X+\lambda I\succ0$), so a point with zero gradient is a global minimum.
+\st{6} OLS: $X\T(X\beta-y)=0\iff X\T X\beta=X\T y$ (normal equations); $X\T X$ invertible gives $\hat\beta=(X\T X)^{-1}X\T y$.
+\st{7} Ridge: $(X\T X+\lambda I)\beta=X\T y$; the matrix is invertible by \D{d:inv}, so $\hat\beta_\lambda=(X\T X+\lambda I)^{-1}X\T y$, unique (strictly convex).
+
+\sub{Diagonal case.}
+\st{8} $X\T X+\lambda I=\mathrm{diag}(\nu_j+\lambda)$, so $\hat\beta_{\lambda,j}=\frac{(X\T y)_j}{\nu_j+\lambda}$ and $\hat\beta_j=\frac{(X\T y)_j}{\nu_j}$, i.e.\ $(X\T y)_j=\nu_j\hat\beta_j$.
+\st{9} Substitute: $\hat\beta_{\lambda,j}=\frac{\nu_j}{\nu_j+\lambda}\hat\beta_j$.
+\st{10} Influence of $\lambda$: the factor $\frac{\nu_j}{\nu_j+\lambda}\in(0,1)$, so every coefficient is shrunk towards 0 but never set exactly to 0; $\lambda\uparrow$ shrinks more ($\lambda\to0$: OLS, $\lambda\to\infty$: 0); coordinates with small $\nu_j$ (little information in the data) are shrunk most.
+General $X\T X$: same statement along eigenvectors, $v_j\T\hat\beta_\lambda=\frac{d_j}{d_j+\lambda}v_j\T\hat\beta$ \src{PC5.1 Q3}.
+\end{deriv}
+
+
+\begin{deriv}{d:soft}{Lasso with orthonormal design: subdifferential of $|\cdot|$ and soft-thresholding}
+\begin{setting}
+$\hat\beta=\arg\min\frac12\|y-X\beta\|_2^2+\lambda\|\beta\|_1$, $X\T X=I_p$. $\partial g(b)=\{s:g(a)\ge g(b)+s(a-b)\ \forall a\}$; $b$ minimises convex $g$ iff $0\in\partial g(b)$. \src{PC5.2; L5 s68--74}
+\end{setting}
+\begin{result}
+$\partial|\cdot|(b)=\{-1\}$ ($b<0$), $[-1,1]$ ($b=0$), $\{1\}$ ($b>0$).\\
+$\hat\beta_j=S_\lambda(X_{:,j}\T y)$, \ $S_\lambda(u)=\sign(u)\max(|u|-\lambda,0)$: zero if $|u|\le\lambda$, else shrunk by $\lambda$. General $X$: $0\in-X\T(y-X\hat\beta)+\lambda\,\partial\|\hat\beta\|_1$.
+\end{result}
+\st1 $b>0$: for $a$ near $b$, $|a|=a$, so $(1-s)h\ge0$ for all small $h$ of both signs: $s=1$. $b<0$ similarly $s=-1$.
+\st2 $b=0$: need $|a|\ge sa$ for all $a$: $a>0$ gives $s\le1$, $a<0$ gives $s\ge-1$. These are the slopes of lines through 0 below $|a|$.
+\st3 One coordinate, others fixed: $f(\beta_j)=\frac12(\beta_j-X_{:,j}\T r_{-j})^2+\lambda|\beta_j|$, $r_{-j}=y-\sum_{k\ne j}X_{:,k}\beta_k$ (uses $\|X_{:,j}\|=1$).
+\st4 Optimality $0\in\beta_j-u+\lambda\partial|\beta_j|$, $u=X_{:,j}\T r_{-j}$:
+$\beta_j>0\Rightarrow\beta_j=u-\lambda$ (needs $u>\lambda$); $\beta_j<0\Rightarrow\beta_j=u+\lambda$ (needs $u<-\lambda$); $\beta_j=0$ needs $|u|\le\lambda$.
+\st5 Orthonormal columns: $X_{:,j}\T X_{:,k}=0$ for $k\ne j$, so $u=X_{:,j}\T y$: $\hat\beta_j=S_\lambda(X_{:,j}\T y)$. Sparsity: every $|u|\le\lambda$ gives an exact 0.
+\end{deriv}
+
+\begin{deriv}{d:pencon}{Equivalence between penalized and constrained ridge (and lasso)}
+\begin{setting}
+$f$ convex differentiable. (1) $\hat\beta_\lambda=\arg\min f(\beta)+\lambda\|\beta\|_2^2$; (2) $\tilde\beta_t=\arg\min f(\beta)$ s.t.\ $\|\beta\|_2^2\le t$. \src{PC5.3; L5 s87--94}
+\end{setting}
+\begin{result}
+Inactive ($\|\tilde\beta_t\|^2<t$): $\nabla f(\tilde\beta_t)=0$ ($\lambda=0$). Active: $\nabla f(\tilde\beta_t)+2\mu\tilde\beta_t=0$, $\mu\ge0$, so $\tilde\beta_t$ solves (1) with $\lambda=\mu$. Conversely $\hat\beta_\lambda$ solves (2) with $t=\|\hat\beta_\lambda\|_2^2$. Lasso: same with $g\in\partial\|\tilde\beta_t\|_1$.
+\end{result}
+\st1 Inactive: $\tilde\beta_t$ is an interior minimum of a convex differentiable $f$: gradient 0.
+\st2 Active, $b=\tilde\beta_t$, $g=\nabla f(b)\ne0$: for feasible $\beta$ the segment to $b$ is feasible, so $g\T(\beta-b)\ge0$.
+\st3 Take $\beta=-\sqrt t\,g/\|g\|$: $g\T b\le-\sqrt t\|g\|$; Cauchy--Schwarz gives $\ge$: equality, so $g=-\frac{\|g\|}{\sqrt t}b$, i.e.\ $g+2\mu b=0$ with $\mu=\frac{\|g\|}{2\sqrt t}$.
+\st4 Then $\nabla(f+\mu\|\cdot\|^2)(b)=0$; convex, so $b$ minimises (1) with $\lambda=\mu$.
+\st5 Converse: $t=\|\hat\beta_\lambda\|^2$; for $\|\beta\|^2\le t$: $f(\hat\beta_\lambda)+\lambda t\le f(\beta)+\lambda\|\beta\|^2\le f(\beta)+\lambda t$, so $f(\hat\beta_\lambda)\le f(\beta)$.
+\st6 Lasso: $\|\cdot\|_1$ not differentiable at 0, so replace the gradient by a subgradient $g_j=\sign\beta_j$ or $g_j\in[-1,1]$.
+\end{deriv}
+
+\begin{deriv}{d:df}{Effective degrees of freedom of ridge}
+\begin{setting}
+$\hat y_\lambda=H_\lambda y$, $H_\lambda=X(X\T X+\lambda I)^{-1}X\T$, $\mathrm{df}_\lambda=\operatorname{tr}\frac{\partial\hat y_\lambda}{\partial y}$, eigenvalues $\lambda_j$ of $X\T X$. \src{PC5.4}
+\end{setting}
+\begin{result}
+$\mathrm{df}_\lambda=\operatorname{tr}H_\lambda=\sum_{j=1}^p\frac{\lambda_j}{\lambda_j+\lambda}$; $\lambda\to0$: $p$; $\lambda\to\infty$: 0.
+\end{result}
+\st1 $H_\lambda$ does not depend on $y$: Jacobian $=H_\lambda$.
+\st2 $X\T X=Q\Lambda Q\T$: $\operatorname{tr}H_\lambda=\operatorname{tr}\big((X\T X+\lambda I)^{-1}X\T X\big)=\operatorname{tr}\big((\Lambda+\lambda I)^{-1}\Lambda\big)$ (cyclic trace, $QQ\T=I$).
+\st3 Smaller df: less sensitive fit, lower variance, higher bias.
+\end{deriv}
+
+\begin{deriv}{d:wls}{Weighted least squares: closed form (and with a ridge penalty)}
+\begin{setting}
+$L_W(w)=\frac12\sum_iw_i(y_i-x_i\T w)^2=\frac12(y-Xw)\T W(y-Xw)$, $W=\mathrm{diag}(w_1,\dots,w_n)$, $w_i>0$. Course mix: weighted ERM (L7 s48--51) with the squared loss; weights of exam III.2.
+\end{setting}
+\begin{result}
+$\nabla L_W(w)=X\T W(Xw-y)$; \ $\hat w=(X\T WX)^{-1}X\T Wy$ (if $X$ full column rank); \ ridge: $(X\T WX+\lambda I)^{-1}X\T Wy$.\\
+Integer weights = duplicating point $i$ $w_i$ times and running plain OLS.
+\end{result}
+\st1 Componentwise as in \D{d:grad}: $\frac{\partial L_W}{\partial w_j}=\sum_iw_i(x_i\T w-y_i)X_{ij}=(X\T W(Xw-y))_j$.
+\st2 Zero gradient: $X\T WXw=X\T Wy$.
+\st3 $v\T X\T WXv=\sum_iw_i(x_i\T v)^2>0$ for $v\ne0$ when $X$ has full column rank: invertible.
+\st4 Penalty adds $\lambda w$ to the gradient, $\lambda I$ to the matrix: invertible for all $\lambda>0$ (\D{d:inv}).
+\st5 Duplication: a point repeated $w_i$ times contributes $w_i$ identical squared terms, exactly the weighted sum.
+\end{deriv}

@@ -1,0 +1,212 @@
+%=====================================================================
+\chapter{Derivations}
+Each derivation: exam phrasing as heading, setting with sources, result box (what to copy), then one step per line.
+
+\dgroup{L1 Linear regression}
+
+\begin{deriv}{d:grad}{Compute the gradient of $L(w)=\frac12\|Xw-y\|^2$ (write it with sums, then in matrix form)}
+\begin{setting}
+$X\in\R^{n\times d}$ (rows $x_i\T$), $y\in\R^n$, $w\in\R^d$. \src{L1 s61; PC1.2; exam 2025-26 III.1 Q1}
+\end{setting}
+\begin{result}
+$L(w)=\frac12\sum_{i=1}^n\Big(\sum_{k=1}^dX_{ik}w_k-y_i\Big)^2$, \quad $\frac{\partial L}{\partial w_j}=\sum_{i=1}^n(Xw-y)_iX_{ij}$, \quad $\nabla L(w)=X\T(Xw-y)=\sum_ix_i(x_i\T w-y_i)$.\\
+Same with $\beta$: $\nabla L(\beta)=-X\T(y-X\beta)$. Keep the $\frac12$: it cancels the 2.
+\end{result}
+\st1 Residuals $r_i(w)=\sum_kX_{ik}w_k-y_i=(Xw-y)_i$, so $L=\frac12\sum_ir_i^2$.
+\st2 Only the $k=j$ term of $r_i$ depends on $w_j$: $\frac{\partial r_i}{\partial w_j}=X_{ij}$.
+\st3 Chain rule: $\frac{\partial L}{\partial w_j}=\frac12\sum_i2r_i\frac{\partial r_i}{\partial w_j}=\sum_ir_iX_{ij}$.
+\st4 $\sum_iX_{ij}(Xw-y)_i=(X\T(Xw-y))_j$; stack over $j$: $\nabla L=X\T(Xw-y)$.
+\st5 Penalty term (if asked): $\frac\lambda2\|w\|^2=\frac\lambda2\sum_jw_j^2$ gives $\lambda w_j$, i.e.\ $\nabla=\lambda w$.
+\end{deriv}
+
+\begin{deriv}{d:ols}{Show that $\hat w$ exists; $w\mapsto Xw$ injective $\iff$ $X\T X$ invertible; then $\hat w=(X\T X)^{-1}X\T y$ is unique}
+\begin{setting}
+$E(w)=\frac12\|Xw-y\|^2$, $\hat w\in\arg\min E$, $d\le n$. \src{L1 s66; PC1.3; exam 2025-26 III.1 Q2}
+\end{setting}
+\begin{result}
+Existence: $\min_w\|Xw-y\|=\min_{z\in\operatorname{Ran}X}\|z-y\|$, projection on a subspace (closed convex set): always exists.\\
+$X\T X$ invertible $\iff$ $\ker X=\{0\}$, because $w\T X\T Xw=\|Xw\|^2$. Then the normal equations $X\T X\hat w=X\T y$ give $\hat w=(X\T X)^{-1}X\T y$, unique.
+\end{result}
+\sub{Existence.}
+\st1 $\{Xw:w\in\R^d\}=\operatorname{Ran}X=\operatorname{span}$ of the columns, a linear subspace of $\R^n$.
+\st2 Minimising $\|Xw-y\|$ = finding the closest point of that subspace to $y$: the orthogonal projection, which exists. Any $w$ with $Xw$ = projection is a minimiser.
+\sub{Injective $\Rightarrow$ invertible.}
+\st3 $w\T X\T Xw=(Xw)\T(Xw)=\|Xw\|^2\ge0$.
+\st4 If $w\T X\T Xw=0$ then $Xw=0$, so $w=0$ (injective). Hence $X\T X$ is positive definite, so invertible.
+\sub{Invertible $\Rightarrow$ injective.}
+\st5 $Xw=0\Rightarrow X\T Xw=0\Rightarrow w=(X\T X)^{-1}0=0$.
+\st6 $d>n$: $d$ columns in $\R^n$ cannot be independent; both properties fail.
+\sub{Uniqueness and formula.}
+\st7 $E$ differentiable, $\nabla E(w)=X\T(Xw-y)$ (\D{d:grad}); a minimiser has $\nabla E(\hat w)=0$: $X\T X\hat w=X\T y$.
+\st8 $X\T X$ invertible: single solution $\hat w=(X\T X)^{-1}X\T y$. It is a minimum: $E$ convex (Hessian $X\T X\succeq0$).
+\end{deriv}
+
+\begin{deriv}{d:proj}{1D regression through the origin: compute $w$ and interpret $wx$}
+\begin{setting}
+Points $(1,2),(2,3),(3,5),(4,4),(5,6)$, model $y=wx$. \src{PC1.1; L1 s65--66}
+\end{setting}
+\begin{result}
+$w=\frac{\langle x,y\rangle}{\langle x,x\rangle}=\frac{\sum x_iy_i}{\sum x_i^2}=\frac{69}{55}\approx1.25$. $wx$ = orthogonal projection of $y$ on $\operatorname{span}\{x\}$ = fitted values. Errors $y_i-wx_i$ are vertical, not perpendicular to the line.
+\end{result}
+\st1 $\frac{d}{dw}\frac12\sum_i(wx_i-y_i)^2=\sum_ix_i(wx_i-y_i)=0\Rightarrow w=\frac{\sum x_iy_i}{\sum x_i^2}$.
+\st2 $\sum x_iy_i=2+6+15+16+30=69$, $\sum x_i^2=55$.
+\st3 Residual $y-wx$ satisfies $\langle x,y-wx\rangle=0$: orthogonal to $x$, so $wx$ is the projection. General case: $X\T(y-X\hat w)=0$, $\hat y=X(X\T X)^{-1}X\T y=Hy$.
+\end{deriv}
+
+\begin{deriv}{d:gm}{Show OLS is unbiased and has minimum variance among linear unbiased estimators (Gauss--Markov)}
+\begin{setting}
+$y=Xw+\varepsilon$, $X$ full column rank, $\E\varepsilon=0$, $\Var\varepsilon=\sigma^2I_n$; $\hat w=(X\T X)^{-1}X\T y$; $\tilde w=Cy$ unbiased. \src{L1 s79--80; PC1.4--1.5}
+\end{setting}
+\begin{result}
+$\E\hat w=w$; unbiased $\tilde w=Cy$ $\iff CX=I_p$; with $D=C-(X\T X)^{-1}X\T$: $\Var\tilde w=\sigma^2(X\T X)^{-1}+\sigma^2DD\T$, so $\Var\tilde w-\Var\hat w=\sigma^2DD\T\succeq0$.\\
+Heteroscedastic $\Var\varepsilon=\Sigma$: $\Var\hat w=(X\T X)^{-1}X\T\Sigma X(X\T X)^{-1}$; GLS $(X\T\Sigma^{-1}X)^{-1}X\T\Sigma^{-1}y$ is BLUE with variance $(X\T\Sigma^{-1}X)^{-1}$.
+\end{result}
+\st1 $\E\hat w=(X\T X)^{-1}X\T\E y=(X\T X)^{-1}X\T Xw=w$.
+\st2 $\E\tilde w=CXw=w$ for all $w$ $\iff$ $CX=I_p$.
+\st3 $\Var\tilde w=\Var(C\varepsilon)=C(\sigma^2I)C\T=\sigma^2CC\T$; same formula gives $\Var\hat w=\sigma^2(X\T X)^{-1}$.
+\st4 $CX=I+DX$ and $CX=I$ $\Rightarrow$ $DX=0$.
+\st5 $CC\T=\big((X\T X)^{-1}X\T+D\big)\big(X(X\T X)^{-1}+D\T\big)=(X\T X)^{-1}+DD\T$, cross terms $(X\T X)^{-1}X\T D\T$ and $DX(X\T X)^{-1}$ vanish since $DX=0$.
+\st6 $z\T DD\T z=\|D\T z\|^2\ge0$: the difference is PSD, so $\hat w$ has minimum variance.
+\end{deriv}
+
+\dgroup{L2 Nearest neighbours}
+
+\begin{deriv}{d:bv}{Show $\mathrm{MSE}(\hat\mu)=\text{bias}^2+\text{variance}$; apply to $\hat\mu=c\bar Z$}
+\begin{setting}
+$\hat\mu$ estimator of $\mu$; $Z_i$ i.i.d.\ $\mathcal N(\mu,\sigma^2)$, $\hat\mu=\frac cn\sum_iZ_i$, $0<c<1$. \src{PC2.4}
+\end{setting}
+\begin{result}
+$\E[(\hat\mu-\mu)^2]=(\E\hat\mu-\mu)^2+\Var\hat\mu$. For $c\bar Z$: bias $(c-1)\mu$, variance $\frac{c^2\sigma^2}n$, MSE $=(c-1)^2\mu^2+\frac{c^2\sigma^2}n$.
+\end{result}
+\st1 $\hat\mu-\mu=(\hat\mu-\E\hat\mu)+(\E\hat\mu-\mu)$.
+\st2 Square: $(\hat\mu-\E\hat\mu)^2+2(\hat\mu-\E\hat\mu)(\E\hat\mu-\mu)+(\E\hat\mu-\mu)^2$.
+\st3 Take $\E$: cross term $2(\E\hat\mu-\mu)\E[\hat\mu-\E\hat\mu]=0$; first term is $\Var\hat\mu$.
+\st4 $\E[c\bar Z]=c\mu$; $\Var(c\bar Z)=\frac{c^2}{n^2}\cdot n\sigma^2=\frac{c^2\sigma^2}n$ (independence).
+\end{deriv}
+
+\begin{deriv}{d:knnbv}{Bias-variance of $k$-NN at $x_0$: show it is a linear smoother, give conditional bias and variance}
+\begin{setting}
+$Y_i=f(X_i)+\varepsilon_i$, $\E\varepsilon_i=0$, $\Var\varepsilon_i=\sigma^2$, independent of $X$; $\hat f(x_0)=\sum_iw_i(x_0;\mathcal X)Y_i$. \src{PC2.5}
+\end{setting}
+\begin{result}
+$k$-NN: $w_i=\frac1k$ if $i\in N_k(x_0)$, else 0.\\
+$\mathrm{Bias}_{\mathcal X}(x_0)=f(x_0)-\sum_iw_if(X_i)$, \quad $\Var_{Y\mid\mathcal X}\hat f(x_0)=\sigma^2\sum_iw_i^2$ $(=\frac{\sigma^2}k$ for $k$-NN$)$.\\
+Unconditional: $\Var(x_0)=\E_{\mathcal X}[\Var_{Y\mid\mathcal X}\hat f]+\Var_{\mathcal X}(\E_{Y\mid\mathcal X}\hat f)$, \ $\mathrm{Bias}^2=(f(x_0)-\E_{\mathcal X}\E_{Y\mid\mathcal X}\hat f)^2$.
+\end{result}
+\st1 $\hat f(x_0)=\frac1k\sum_{i\in N_k(x_0)}Y_i$: weights depend on the inputs only.
+\st2 $\hat f(x_0)=\sum_iw_if(X_i)+\sum_iw_i\varepsilon_i$; given $\mathcal X$ only the $\varepsilon_i$ are random.
+\st3 $\E_{Y\mid\mathcal X}\hat f(x_0)=\sum_iw_if(X_i)$, which gives the bias.
+\st4 $\Var(\sum_iw_i\varepsilon_i)=\sum_iw_i^2\sigma^2$ (independent); $k$-NN: $k\cdot\frac1{k^2}\sigma^2=\frac{\sigma^2}k$.
+\st5 Conditional MSE $=\mathrm{Bias}_{\mathcal X}^2+\Var_{Y\mid\mathcal X}$ (\D{d:bv}); average over $\mathcal X$; total variance = expected conditional variance + variance of conditional mean (\D{d:totvar}).
+\st6 Reading: $k\uparrow$: variance $\frac{\sigma^2}k\downarrow$, neighbours further away so bias $\uparrow$.
+\end{deriv}
+
+\begin{deriv}{d:norms}{Show $L_1$, $L_\infty$ are distances and $L_1$, $L_2$, $L_\infty$ are equivalent}
+\begin{setting}
+Axioms: $d\ge0$; symmetry; $d=0\iff x=y$; triangle inequality. Equivalent: $c\,d_1\le d_2\le C\,d_1$. \src{L2 s74; PC2.1--2.3}
+\end{setting}
+\begin{result}
+$\|x\|_\infty\le\|x\|_2\le\|x\|_1\le\sqrt d\,\|x\|_2\le d\,\|x\|_\infty$. Norm $N$ $\Rightarrow$ $d_N(x,y)=N(x-y)$ is a distance (homogeneity with $\alpha=-1$ gives symmetry). On $C([0,1])$: $f_n=x^n$ has $d_1=\frac1{n+1}\to0$, $d_\infty=1$: not equivalent.
+\end{result}
+\st1 Non-negativity, symmetry, definiteness: sums / max of $|x_i-y_i|$.
+\st2 Triangle: $|x_i-z_i|\le|x_i-y_i|+|y_i-z_i|$, then sum ($L_1$) or take max ($L_\infty$).
+\st3 $\|x\|_\infty^2=\max_ix_i^2\le\sum_ix_i^2$; $\|x\|_2^2\le(\sum_i|x_i|)^2$ (expand).
+\st4 Cauchy--Schwarz with $(|x_i|)$ and $(1,\dots,1)$: $\|x\|_1\le\sqrt d\|x\|_2$; each $x_i^2\le\|x\|_\infty^2$: $\|x\|_2\le\sqrt d\|x\|_\infty$.
+\end{deriv}
+
+\dgroup{L3 Probability, best predictors, bias-variance}
+
+\begin{deriv}{d:bayes}{Derive Bayes' theorem; compute $P(D=1\mid T=1)$; odds form}
+\begin{setting}
+$P(D=1)=0.01$, sensitivity $P(T=1\mid D=1)=0.99$, specificity $P(T=0\mid D=0)=0.95$. \src{L3 s28--30; PC3.1}
+\end{setting}
+\begin{result}
+$P(D=1\mid T=1)=\frac{P(T=1\mid D=1)P(D=1)}{P(T=1)}=\frac{0.99\cdot0.01}{0.0594}\approx0.167$.\\
+$\frac{P(D=1\mid T=1)}{P(D=0\mid T=1)}=\underbrace{\frac{P(T=1\mid D=1)}{P(T=1\mid D=0)}}_{\text{likelihood ratio}}\times\underbrace{\frac{P(D=1)}{P(D=0)}}_{\text{prior odds}}$.
+\end{result}
+\st1 $P(D=1\mid T=1)=\frac{P(D=1,T=1)}{P(T=1)}$ and $P(D=1,T=1)=P(T=1\mid D=1)P(D=1)$ (product rule).
+\st2 Total probability: $P(T=1)=0.99\cdot0.01+0.05\cdot0.99=0.0099+0.0495=0.0594$.
+\st3 Rare disease: the numerator is small next to the false-positive mass $0.0495$: posterior low.
+\st4 Write Bayes for $D=1$ and $D=0$ and divide: $P(T=1)$ cancels.
+\end{deriv}
+
+\begin{deriv}{d:tower}{Prove the tower property $\E[\E[X\mid Y]]=\E[X]$ and $\E[Xg(Y)]=\E[\E[X\mid Y]g(Y)]$}
+\begin{setting}
+Discrete $X,Y$; $\E[X\mid Y=y]=\sum_xx\,P(X=x\mid Y=y)$. \src{PC3.2; exam 2025-26 III.3 Q1}
+\end{setting}
+\begin{result}
+$\E[\E[X\mid Y]]=\sum_y\sum_xx\,P(X=x\mid Y=y)P(Y=y)=\sum_x\sum_yx\,P(X=x,Y=y)=\sum_xx\,P(X=x)=\E X$.\\
+Hence $\E[(X-\E[X\mid Y])g(Y)]=0$: the error of $\E[X\mid Y]$ is orthogonal to every function of $Y$.
+\end{result}
+\st1 $\E[X\mid Y]$ is a function of $Y$: its mean is $\sum_y\E[X\mid Y=y]P(Y=y)$.
+\st2 Product rule: $P(X=x\mid Y=y)P(Y=y)=P(X=x,Y=y)$.
+\st3 Sum over $y$ (sum rule): $\sum_yP(X=x,Y=y)=P(X=x)$.
+\st4 Same with $g$: $\E[Xg(Y)]=\sum_yg(y)\sum_xx\,P(x\mid y)P(y)=\sum_yg(y)\E[X\mid Y=y]P(y)$.
+\end{deriv}
+
+\begin{deriv}{d:totvar}{Prove the law of total variance}
+\begin{setting}
+$\Var(X\mid Y)=\E[(X-\E[X\mid Y])^2\mid Y]=\sum_x(x-\E[X\mid Y])^2P(X=x\mid Y)$. \src{PC3.3}
+\end{setting}
+\begin{result}
+$\Var X=\E[\Var(X\mid Y)]+\Var(\E[X\mid Y])$. Example $X=Y+\varepsilon$, $Y\sim$Ber$(q)$, $\varepsilon\sim$Ber$(p)$ independent: $p(1-p)+q(1-q)$.
+\end{result}
+\st1 $\Var X=\E[X^2]-(\E X)^2=\E[\E[X^2\mid Y]]-(\E[\E[X\mid Y]])^2$ (tower).
+\st2 Add and subtract $\E[\E[X\mid Y]^2]$.
+\st3 $\E[\E[X^2\mid Y]-\E[X\mid Y]^2]=\E[\Var(X\mid Y)]$; $\E[\E[X\mid Y]^2]-(\E[\E[X\mid Y]])^2=\Var(\E[X\mid Y])$.
+\st4 Example: $\Var(X\mid Y)=\Var\varepsilon=p(1-p)$; $\E[X\mid Y]=Y+p$ has variance $q(1-q)$.
+\end{deriv}
+
+\begin{deriv}{d:bestc}{Best constant: $\E[(Z-c)^2]$; case of a random $C$}
+\begin{setting}
+$Z$ square-integrable, $c$ constant, then $C$ random. \src{PC3.4}
+\end{setting}
+\begin{result}
+$\E[(Z-c)^2]=\Var Z+(\E Z-c)^2$, minimised by $c=\E Z$ (value $\Var Z$).\\
+$\E[(Z-C)^2]=\E[\Var(Z\mid C)]+\E[(\E[Z\mid C]-C)^2]$.
+\end{result}
+\st1 $Z-c=(Z-\E Z)+(\E Z-c)$; square; cross term has mean $2(\E Z-c)\E[Z-\E Z]=0$.
+\st2 Random $C$: condition on $C$ (then $C$ is a constant), apply (1) with $\E[\cdot\mid C]$, then take $\E$ (tower).
+\end{deriv}
+
+\begin{deriv}{d:regfn}{Show that $f^*(x)=\E[Y\mid X=x]$ minimises $\E[(Y-f(x))^2\mid X=x]$, then $L(f)=\E[(Y-f(X))^2]$}
+\begin{setting}
+$(X,Y)\sim P_{X,Y}$, $Y\in\R$; $L(f)=\E[(Y-f(X))^2]$. \src{L3 s41; exam 2025-26 III.3 Q2--3}
+\end{setting}
+\begin{result}
+$\E[(Y-f(x))^2\mid X=x]=\E[(Y-f^*(x))^2\mid X=x]+(f^*(x)-f(x))^2\ge\E[(Y-f^*(x))^2\mid X=x]$, equality iff $f(x)=f^*(x)$.\\
+Tower: $L(f)=\E\big[\E[(Y-f(X))^2\mid X]\big]\ge\E\big[\E[(Y-f^*(X))^2\mid X]\big]=L(f^*)$.
+\end{result}
+\st1 (a) $Y-f(x)=(Y-f^*(x))+(f^*(x)-f(x))$, so $(Y-f(x))^2=(Y-f^*(x))^2+2(Y-f^*(x))(f^*(x)-f(x))+(f^*(x)-f(x))^2$.
+\st2 (b) Given $X=x$, $f^*(x)-f(x)$ is a constant; by linearity $\E[2(Y-f^*(x))(f^*(x)-f(x))\mid X=x]=2(f^*(x)-f(x))(\E[Y\mid X=x]-f^*(x))=0$.
+\st3 (c) The last term $\ge0$, zero only at $f(x)=f^*(x)$: $f^*(x)$ is the pointwise minimiser.
+\st4 The inequality holds for every $x$; take the expectation over $X$ (tower property $\E[\E[\cdot\mid X]]=\E[\cdot]$): $L(f)\ge L(f^*)$ for every $f$.
+\end{deriv}
+
+\begin{deriv}{d:bayescl}{0-1 loss: write the loss as an expectation of an indicator; derive the Bayes classifier}
+\begin{setting}
+$Y\in\{1,\dots,K\}$, $L_{\text{classif}}(f)=P(f(X)\ne Y)$. \src{exam 2025-26 III.3 Q4; L2 s46--48}
+\end{setting}
+\begin{result}
+$P(f(X)\ne Y)=\E[\ind\{f(X)\ne Y\}]$. At $X=x$: $\E[\ind\{f(x)\ne Y\}\mid X=x]=1-P(Y=f(x)\mid X=x)$.\\
+Bayes classifier: $f^*(x)=\arg\max_{c}P(Y=c\mid X=x)$. Binary $\pm1$: $f^*(x)=2\,\ind\{\eta(x)\ge\frac12\}-1$.
+\end{result}
+\st1 $\E[\ind_A]=P(A)$, so the loss is the mean of the indicator.
+\st2 Given $X=x$, $\ind\{f(x)\ne Y\}=1-\ind\{Y=f(x)\}$; take conditional expectation.
+\st3 Minimising $1-P(Y=c\mid X=x)$ over $c$ = maximising $P(Y=c\mid X=x)$: pick the most probable class.
+\st4 Pointwise optimal for every $x$ $\Rightarrow$ optimal for $\E[\cdot]$ by the tower property (as in \D{d:regfn}).
+\end{deriv}
+
+\begin{deriv}{d:bvn}{Decompose $\E[(Y-\hat f_D(x))^2\mid X=x]$ into noise, bias$^2$ and variance}
+\begin{setting}
+$f^*(x)=\E[Y\mid X=x]$, $\sigma^2(x)=\Var(Y\mid X=x)$, dataset $D$ independent of $(X,Y)$. \src{PC3.5}
+\end{setting}
+\begin{result}
+$\E[(Y-\hat f_D(x))^2\mid X=x]=\underbrace{\sigma^2(x)}_{\text{noise}}+\underbrace{(\E\hat f_D(x)-f^*(x))^2}_{\text{bias}^2}+\underbrace{\Var\hat f_D(x)}_{\text{variance}}$.\\
+Small class: high bias, low variance; large class: low bias, high variance.
+\end{result}
+\st1 $Y-\hat f_D(x)=(Y-f^*(x))+(f^*(x)-\hat f_D(x))$; expand.
+\st2 Cross term: $D\perp(X,Y)$ and $\E[Y-f^*(x)\mid X=x]=0$, so it vanishes.
+\st3 $\E[(Y-f^*(x))^2\mid X=x]=\sigma^2(x)$.
+\st4 $\E[(f^*(x)-\hat f_D(x))^2]=(\E\hat f_D(x)-f^*(x))^2+\Var\hat f_D(x)$ (\D{d:bv} with $\mu=f^*(x)$).
+\end{deriv}

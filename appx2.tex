@@ -1,0 +1,158 @@
+\section{PC4 Logistic regression}
+\pchead{4.1}{(Logistic regression: likelihood and loss function)}
+\begin{pcq}
+Consider a dataset $(x_i,y_i)_{i=1,\dots,n}$ with $x_i\in\R^p$ and $y_i\in\{0,1\}$ of independent observations. We study the logistic regression model $p_\theta(y=1\mid x)=\sigma(x\T\theta)$, $\sigma(z)=\frac1{1+e^{-z}}$.
+\par 1.\ Write the likelihood $\mathcal L(\theta)=P(Y_1=y_1,\dots,Y_n=y_n\mid X_1=x_1,\dots,X_n=x_n,\theta)$ of the dataset using $P(Y_i=y_i\mid X_i=x_i,\theta)$, using the fact that observations are independent.
+\par 2.\ Express the likelihood explicitly in terms of $\sigma(x_i\T\theta)$ and $y_i$.
+\par 3.\ Show that the negative log-likelihood (i.e., the logistic loss function) is the following $L(\theta)=-\sum_{i=1}^n\big[y_i\log\sigma(x_i\T\theta)+(1-y_i)\log(1-\sigma(x_i\T\theta))\big]$.
+\end{pcq}
+\q{1.} $\prod_iP(Y_i=y_i\mid X_i=x_i,\theta)$. \q{2.} $\prod_i\sigma(x_i\T\theta)^{y_i}(1-\sigma(x_i\T\theta))^{1-y_i}$. \q{3.} $-\log$ of the product. $\to$\D{d:loglik}
+
+\pchead{4.2}{(Gradient, Hessian, and convexity of the logistic loss)}
+\begin{pcq}
+Let $n\ge p$. Consider a dataset $\{(x_i,y_i)\}_{i=1}^n$ with $x_i\in\R^p$ and $y_i\in\{0,1\}$. Let the logistic loss function be $L(\theta)=-\sum_{i=1}^n[y_i\log\sigma(x_i\T\theta)+(1-y_i)\log(1-\sigma(x_i\T\theta))]$, where $\sigma(z)=1/(1+e^{-z})$ is the sigmoid function.
+\par 1.\ Compute the gradient $\nabla_\theta L(\theta)$ with respect to $\theta$.
+\par 2.\ Compute the Hessian $H(\theta)=\nabla^2_\theta L(\theta)$.
+\par 3.\ Show that the logistic loss $L(\theta)$ is strictly convex when $X$ is full rank.
+\par 4.\ Assume there exists a finite minimizer $\theta^*$ of this loss. Show that $\theta^*$ is unique.
+\par 5.\ Why can't we give a closed-form solution?
+\end{pcq}
+\q{1.} $\sigma'=\sigma(1-\sigma)$; $\nabla\ell_i=(\sigma(x_i\T\theta)-y_i)x_i$; $\nabla L=\sum_i(\sigma(x_i\T\theta)-y_i)x_i$. \q{2.} $H=\sum_i\sigma(x_i\T\theta)(1-\sigma(x_i\T\theta))x_ix_i\T$. \q{3.} Each term PSD with positive weight; $x_i$ span $\R^p$: PD. \q{4.} Two minimisers: midpoint strictly lower, contradiction. \q{5.} $\sum_i(\sigma(x_i\T\theta)-y_i)x_i=0$ nonlinear: GD, Newton--Raphson, IRLS. $\to$\D{d:loghess}
+
+\pchead{4.3}{(Decision boundary)}
+\begin{pcq}
+Consider the logistic model and a decision threshold $\tau\in(0,1)$ such that $\hat y=1$ if $\sigma(x\T\theta)\ge\tau$, $0$ otherwise.
+\par 1.\ Show that for $\tau=0.5$, the decision boundary corresponds to $x\T\theta=0$.
+\par 2.\ What happens to the boundary if $\tau\ne0.5$? Express the new equation.
+\par 3.\ Why is it not a good idea to use the parameters $\theta$ learned by linear regression with threshold 0 for classification?
+\end{pcq}
+\q{1.} $\frac1{1+e^{-x\T\theta}}\ge0.5\iff e^{-x\T\theta}\le1\iff x\T\theta\ge0$. \q{2.} $x\T\theta=\log\frac\tau{1-\tau}$: the boundary shifts. \q{3.} Linear regression minimises squared error on a continuous response, predicts outside $[0,1]$; logistic models the class probability. $\to$\D{d:boundary}
+
+\pchead{4.4}{(Interpretation of coefficients)}
+\begin{pcq}
+Consider the logistic model $\theta^*$ learned by minimizing the logistic loss $L$. We focus here on the odds, which can be related to the learned coefficients: $\text{odds}(y=1\mid x)=\frac{p(y=1\mid x)}{1-p(y=1\mid x)}$.
+\par 1.\ Show that increasing $x_j$ by one unit multiplies the odds by $e^{\theta^*_j}$.
+\par 2.\ Explain what a positive, zero, or negative coefficient means for the probability of $y=1$.
+\end{pcq}
+\q{1.} odds $=e^{x\T\theta^*}$; $x_j+1$: $e^{\theta_j^*}e^{x\T\theta^*}$. \q{2.} $>0$ increases, $=0$ no effect, $<0$ decreases $p(y=1\mid x)$. $\to$\D{d:sigmoid}
+
+\section{PC5 Regularization and LASSO}
+\pchead{5.1}{(Ridge Regression)}
+\begin{pcq}
+Consider a linear model $y=X\beta^*+\varepsilon$, where $y\in\R^n$, $X\in\R^{n\times p}$, $\beta^*\in\R^p$, and $\varepsilon\sim\mathcal N(0,\sigma^2I_n)$. The ridge estimator is $\hat\beta_{\text{ridge}}=\arg\min_{\beta\in\R^p}\|y-X\beta\|_2^2+\lambda\|\beta\|_2^2$, $\lambda>0$.
+\par 1.\ Explain why the minimizer exists and is unique, even when $X\T X$ is singular.
+\par 2.\ Derive the closed-form solution $\hat\beta_{\text{ridge}}$.
+\par 3.\ Assume that $X\T X$ is invertible, and let $(v_j)_{j=1}^p$ be an orthonormal basis of eigenvectors of $X\T X$, with associated eigenvalues $d_j>0$. Show that $v_j\T\hat\beta_{\text{ridge}}=\frac{d_j}{d_j+\lambda}v_j\T\hat\beta_{\text{OLS}}$. How are the different eigenvectors of $X\T X$ affected by regularization?
+\end{pcq}
+\q{1.} $\nabla^2F=2X\T X+2\lambda I\succeq2\lambda I$: $2\lambda$-strongly convex, unique minimiser. \q{2.} $-2X\T(y-X\beta)+2\lambda\beta=0\Rightarrow\hat\beta=(X\T X+\lambda I)^{-1}X\T y$. \q{3.} $(X\T X+\lambda I)\hat\beta_{\text{ridge}}=X\T X\hat\beta_{\text{OLS}}$, multiply by $v_j\T$: $(d_j+\lambda)v_j\T\hat\beta_{\text{ridge}}=d_jv_j\T\hat\beta_{\text{OLS}}$. Small-eigenvalue directions shrunk most; eigenvectors unchanged. $\to$\D{d:inv}, \D{d:ridge}
+
+\pchead{5.2}{(LASSO)}
+\begin{pcq}
+Let $X\in\R^{n\times p}$ have orthonormal columns ($X\T X=I_p$). Consider the LASSO problem $\hat\beta=\arg\min_{\beta\in\R^p}\frac12\|y-X\beta\|_2^2+\lambda\|\beta\|_1$, $\lambda>0$.
+\par 1.\ For a convex function $g:\R\to\R$, its subdifferential at $b$ is defined by $\partial g(b)=\{s\in\R:g(a)\ge g(b)+s(a-b)$ for every $a\in\R\}$. Show that $\partial|\cdot|(b)=\{-1\}$ if $b<0$, $[-1,1]$ if $b=0$, $\{1\}$ if $b>0$. Interpret it as slopes of lines lying below the graph of the absolute value. We will use the following facts: a point $b$ minimizes a convex function $g$ if and only if $0\in\partial g(b)$; if $h$ is convex and differentiable, then $\partial(h+\lambda|\cdot|)(b)=h'(b)+\lambda\partial|\cdot|(b)$.
+\par 2.\ Consider a single coordinate $\beta_j$ with all other coordinates fixed. Define the residual $r_{-j}=y-\sum_{k\ne j}X_{:,k}\beta_k$ and write the one-dimensional LASSO objective for $\beta_j$. Write its subgradient explicitly.
+\par 3.\ Solve the subgradient optimality condition for $\beta_j$ and show that the solution is given by the soft-thresholding operator $S_\lambda(u)=\sign(u)\max(|u|-\lambda,0)$. Why do we often say that this regularization enforces sparsity?
+\par 4.\ Using the previous result, derive the coordinate-wise solution for all $j=1,\dots,p$. Discuss what happens to coefficients smaller than the threshold.
+\par 5.\ For a general design matrix $X\in\R^{n\times p}$, write the subgradient optimality condition for a minimizer $\hat\beta$. Explain how this generalizes the orthonormal case.
+\end{pcq}
+\q{1.} $b>0$: $(1-s)h\ge0$ for small $h$ of both signs, $s=1$; $b<0$: $s=-1$; $b=0$: $|a|\ge sa$ for all $a$ iff $|s|\le1$. Supporting lines at 0. \q{2.} $f(\beta_j)=\frac12(\beta_j-X_{:,j}\T r_{-j})^2+\lambda|\beta_j|$, $\partial f=(\beta_j-X_{:,j}\T r_{-j})+\lambda\partial|\beta_j|$. \q{3.} Cases $\beta_j>0,<0,=0$ give $S_\lambda(X_{:,j}\T r_{-j})$; an interval of inputs maps to exactly 0: sparsity. \q{4.} $X_{:,j}\T r_{-j}=X_{:,j}\T y$: $\hat\beta_j=S_\lambda(X_{:,j}\T y)$; $|X_{:,j}\T y|\le\lambda$ set to 0, others shrunk by $\lambda$. \q{5.} $0\in-X\T(y-X\hat\beta)+\lambda\partial\|\hat\beta\|_1$. $\to$\D{d:soft}
+
+\pchead{5.3}{(Equivalence Between Penalized and Constrained Formulations (Ridge Case))}
+\begin{pcq}
+Let $f:\R^p\to\R$ be a convex, differentiable function. Consider (1) $\hat\beta_\lambda=\arg\min_\beta f(\beta)+\lambda\|\beta\|_2^2$, $\lambda\ge0$, and (2) $\tilde\beta_t=\arg\min_\beta f(\beta)$ subject to $\|\beta\|_2^2\le t$, $t>0$.
+\par 1.\ Show that if $\tilde\beta_t$ minimizes the constrained problem and $\|\tilde\beta_t\|_2^2<t$, it satisfies $\nabla f(\tilde\beta_t)=0$. If $\|\tilde\beta_t\|_2^2=t$, show that there exists $\mu\ge0$ such that $\nabla f(\tilde\beta_t)+2\mu\tilde\beta_t=0$.
+\par 2.\ Show that any vector $\tilde\beta_t$ satisfying the above condition is also a minimizer of the penalized problem (1) for $\lambda=\mu$.
+\par 3.\ Conversely, let $\hat\beta_\lambda$ minimize $f(\beta)+\lambda\|\beta\|_2^2$, with $\lambda\ge0$. Show that it also minimizes $f(\beta)$ subject to $\|\beta\|_2^2\le\|\hat\beta_\lambda\|_2^2$.
+\par 4.\ (Bonus: LASSO) Discuss the same equivalence if $\|\beta\|_1$ is used instead of $\|\beta\|_2^2$, and explain why subgradients are needed. In particular, show that a minimizer $\tilde\beta_t$ of $\min f(\beta)$ s.t.\ $\|\beta\|_1\le t$ satisfies $\nabla f(\tilde\beta_t)+\mu g=0$ with $g\in\partial\|\tilde\beta_t\|_1$, for some $\mu\ge0$, and is therefore also a solution of the penalized problem with $\lambda=\mu$.
+\end{pcq}
+\q{1.} Inactive: unconstrained minimum, gradient 0. Active: $g\T(\beta-b)\ge0$ for feasible $\beta$; $\beta=-\sqrt tg/\|g\|$ and Cauchy--Schwarz give $g=-\frac{\|g\|}{\sqrt t}b$, $\mu=\frac{\|g\|}{2\sqrt t}$. \q{2.} Gradient of (1) vanishes at $\tilde\beta_t$ with $\lambda=\mu$; convex: global min. \q{3.} $f(\hat\beta_\lambda)+\lambda t\le f(\beta)+\lambda\|\beta\|^2\le f(\beta)+\lambda t$. \q{4.} $\|\cdot\|_1$ not differentiable at 0: $g_j=\sign\tilde\beta_{t,j}$ or $g_j\in[-1,1]$. $\to$\D{d:pencon}
+
+\pchead{5.4}{(Bonus: Effective Degrees of Freedom of Ridge Regression)}
+\begin{pcq}
+Let $y\in\R^n$ be an observed response vector, and $X\in\R^{n\times p}$ a design matrix with full column rank. The ridge estimator is $\hat\beta_{\text{ridge}}=(X\T X+\lambda I_p)^{-1}X\T y$, $\lambda\ge0$, and the fitted values are $\hat y_\lambda=X\hat\beta_{\text{ridge}}=H_\lambda y$, $H_\lambda=X(X\T X+\lambda I_p)^{-1}X\T$. The effective degrees of freedom are defined by $\mathrm{df}_\lambda=\operatorname{tr}\big(\frac{\partial\hat y_\lambda}{\partial y}\big)=\sum_{i=1}^n\frac{\partial\hat y_{\lambda,i}}{\partial y_i}$.
+\par 1.\ Show that $\mathrm{df}_\lambda=\operatorname{tr}(H_\lambda)$. Then, let $\lambda_1,\dots,\lambda_p$ be the eigenvalues of $X\T X$, and express $\mathrm{df}_\lambda$ in terms of $\lambda_j$ and $\lambda$.
+\par 2.\ Compute $\lim_{\lambda\to0}\mathrm{df}_\lambda$ and $\lim_{\lambda\to\infty}\mathrm{df}_\lambda$.
+\par 3.\ Explain the interpretation of $\mathrm{df}_\lambda$ as a measure of model complexity, and discuss its relation to the bias--variance trade-off in ridge regression.
+\end{pcq}
+\q{1.} $H_\lambda$ independent of $y$; $\operatorname{tr}H_\lambda=\sum_j\frac{\lambda_j}{\lambda_j+\lambda}$ (cyclic trace). \q{2.} $p$ and 0. \q{3.} Sensitivity of the fit to the data: small $\lambda$, df near $p$, low bias high variance; larger $\lambda$, df falls, variance down, bias up. $\to$\D{d:df}
+
+\section{PC6 Generalization and Cross-Validation}
+\pchead{6.1}{(Generalization Bound)}
+\begin{pcq}
+Let $D=\{(X_i,Y_i)\}_{i=1}^n$ be i.i.d.\ samples from a distribution $\mathcal D$ over $\mathcal X\times\mathcal Y$. Let $\mathcal F=\{f_1,\dots,f_m\}$ be a finite class of predictors and $\ell(f(x),y)\in[0,1]$ a bounded loss. Denote the true risk and empirical risk by $R(f)=\E_{(X,Y)\sim\mathcal D}[\ell(f(X),Y)]$, $\hat R_n(f)=\frac1n\sum_{i=1}^n\ell(f(X_i),Y_i)$. The two following results may be useful: Chernoff bound: for any random variable $Z$ and $t>0$, $P(Z\ge a)\le e^{-ta}\E[e^{tZ}]$. Hoeffding's lemma: for any $t\in\R$ and random variable $X$ in $[0,1]$, $\E[e^{t(X-\E X)}]\le\exp(\frac{t^2}8)$.
+\par 1.\ Let $S_i=\ell(f(X_i),Y_i)\in[0,1]$. Show that $\hat R_n(f)=\frac1n\sum_iS_i$ and $\E[\hat R_n(f)]=R(f)$.
+\par 2.\ Using the Chernoff bound, show that for any $t>0$ and $\epsilon>0$, $P(\hat R_n(f)-R(f)\ge\epsilon)\le\exp(-tn\epsilon)\E[e^{t\sum_i(S_i-\E S_i)}]$.
+\par 3.\ Prove the two-sided bound $P(|R(f)-\hat R_n(f)|\ge\varepsilon)\le2\exp(-2n\varepsilon^2)$.
+\par 4.\ Use Hoeffding's lemma and optimize the resulting bound over $t>0$ to obtain an explicit $\epsilon_{n,\delta}$ such that $P(R(f)-\hat R_n(f)\ge\epsilon_{n,\delta})\le\delta$.
+\par 5.\ Deduce a uniform bound over the finite class $\mathcal F$ using the union bound. Specifically, let $\hat f_n=\arg\min_{f\in\mathcal F}\hat R_n(f)$ and show that with probability at least $1-\delta$, $R(\hat f_n)\le\min_{f\in\mathcal F}R(f)+2\epsilon_{n,\delta/m}$.
+\par 6.\ Application: Let $\mathcal X=\{0,\dots,9\}\times\{0,\dots,9\}$ be a $10\times10$ integer grid. Consider a finite class of linear classifiers $f_{a,b,c}(x_1,x_2)=\ind_{ax_1+bx_2\ge c}$, with coefficients $(a,b)\in\{-1,0,1\}^2\setminus\{(0,0)\}$ and $c\in\{-5,\dots,5\}$. Compute $m=|\mathcal F|$, and then compute the uniform bound $\epsilon_{n,\delta/m}$ for $n=50$ and $\delta=0.05$. Comment on how this bound ensures that the empirically best classifier is close to the true best.
+\end{pcq}
+\q{1.} Linearity. \q{2.} $Z=\sum(S_i-\E S_i)$, event $Z\ge n\epsilon$, Chernoff. \q{3--4.} Independence + Hoeffding: $\le\exp(-tn\epsilon+nt^2/8)$, $t=4\epsilon$: $e^{-2n\epsilon^2}$; two sides: factor 2; $\epsilon_{n,\delta}=\sqrt{\ln(2/\delta)/(2n)}$. \q{5.} Union bound with $\delta/m$; $R(\hat f)\le\hat R(\hat f)+\epsilon\le\hat R(f)+\epsilon\le R(f)+2\epsilon$. \q{6.} $m_0=8\cdot11=88$ (57 distinct); $\epsilon=\sqrt{\ln(3520)/100}\approx0.286$ ($0.278$ with 57); gap $\approx0.57$: valid but loose at $n=50$. $\to$\D{d:hoeff}, \D{d:union}
+
+\pchead{6.2}{(Sauer's Lemma)}
+\begin{pcq}
+Let $\mathcal F$ be a class of binary functions $f:\mathcal X\to\{0,1\}$ with finite VC-dimension $d_{VC}\ge1$. The growth function $\Pi_{\mathcal F}(n)$ is defined as the maximum number of distinct labelings that $\mathcal F$ can produce on any set of $n$ points: $\Pi_{\mathcal F}(n)=\max_{S\subset\mathcal X,|S|=n}|\{(f(x))_{x\in S}:f\in\mathcal F\}|$. Note that $\Pi_{\mathcal F}(n)\le2^n$: if $=2^n$ some set of $n$ points is shattered; if $<2^n$ some labelings cannot be realized.
+\par 1.\ Show that if $n\le d_{VC}$, then $\Pi_{\mathcal F}(n)=2^n$.
+\par 2.\ (Bonus:) Prove Sauer's Lemma. For $n>d_{VC}$, $\Pi_{\mathcal F}(n)\le\sum_{i=0}^{d_{VC}}\binom ni$.
+\par 3.\ Conclude that $\Pi_{\mathcal F}(n)\le(\frac{en}{d_{VC}})^{d_{VC}}$ for $n\ge d_{VC}$.
+\par 4.\ Using Sauer's lemma and the following VC inequality, $P(\sup_{f\in\mathcal F}|R(f)-\hat R_n(f)|>\epsilon)\le8\Pi_{\mathcal F}(2n)\exp(-\frac{n\epsilon^2}{32})$, derive a uniform generalization bound for binary classification with finite VC dimension. How does the bound depend on the sample size $n$ and the VC dimension $d_{VC}$?
+\end{pcq}
+\q{1.} A shattered set of size $n$ exists, so all $2^n$ labelings occur. \q{2.} Induction on $n+d$: split labelings by the value at one point $x$, $|A\cup B|+|A\cap B|$, $A\cap B$ has VC $\le d-1$, Pascal. \q{3.} $(\frac dn)^d\sum_{i\le d}\binom ni\le(1+\frac dn)^n\le e^d$. \q{4.} $\sqrt{\frac{32}n(d_{VC}\ln\frac{2en}{d_{VC}}+\ln\frac8\delta)}=O\big(\sqrt{\frac{d_{VC}\log(en/d_{VC})+\log(1/\delta)}n}\big)$: decreases with $n$, increases with $d_{VC}$. $\to$\D{d:vc}
+
+\pchead{6.3}{(Cross-validation for mean estimation with explicit MSE)}
+\begin{pcq}
+Consider a simple regression model where the observations are $y_i=\mu+\varepsilon_i$ for $i=1,\dots,n$, where $\varepsilon_i$ are i.i.d.\ with $\E[\varepsilon_i]=0$ and $\Var(\varepsilon_i)=\sigma^2$. We estimate $\mu$ by the sample mean $\hat\mu=\frac1n\sum_iy_i$. We define $\mathrm{MSE}_{\text{train}}=\frac1n\sum_i(y_i-\hat\mu)^2$, $\mathrm{MSE}_{\text{test}}=\E[(y'-\hat\mu)^2]$, where $y'$ is an independent observation from the same model.
+\par 1.\ Show that $\E[\mathrm{MSE}_{\text{train}}]=\sigma^2\frac{n-1}n$.
+\par 2.\ Show that $\E[\mathrm{MSE}_{\text{test}}]=\sigma^2(1+\frac1n)$.
+\par 3.\ Conclude that the expected test error is larger than the expected training error.
+\par 4.\ Now consider $K$-fold cross-validation with equal folds $(F_1,\dots,F_K)$ of size $m=n/K$. Denote by $\hat\mu_{-k}$ the mean computed on the $n-m$ points not in fold $F_k$. Define $\mathrm{MSE}_{CV}=\frac1K\sum_k\frac1m\sum_{i\in F_k}(y_i-\hat\mu_{-k})^2$. Show that $\E[\mathrm{MSE}_{CV}]$ is larger than the expected test mean squared error.
+\end{pcq}
+\q{1.} $y_i-\hat\mu=\varepsilon_i-\bar\varepsilon$; $\sum(\varepsilon_i-\bar\varepsilon)^2=\sum\varepsilon_i^2-n\bar\varepsilon^2$. \q{2.} $\E(\varepsilon'-\bar\varepsilon)^2=\sigma^2+\sigma^2/n$. \q{3.} $1+\frac1n>\frac{n-1}n$. \q{4.} $\E(y_i-\hat\mu_{-k})^2=\sigma^2(1+\frac1{n-m})>\sigma^2(1+\frac1n)$: fewer points per fit. $\to$\D{d:cvmean}
+
+\pchead{6B}{(PC6 bonus sheet: Leave-One-Out Cross-Validation for Linear Regression)}
+\begin{pcq}
+Let $y=X\beta+\varepsilon$, where $X\in\R^{n\times d}$ is full rank, $\beta\in\R^d$, and $\varepsilon\sim\mathcal N(0,\sigma^2I_n)$. Let $\hat\beta=(X\T X)^{-1}X\T y$, $\hat y=X\hat\beta$, $H=X(X\T X)^{-1}X\T$. The LOOCV error is $\hat R_{LOO}=\frac1n\sum_i(y_i-\hat y_{-i})^2$, where $\hat y_{-i}$ is the prediction at $x_i$ obtained from OLS trained on all points except $(x_i,y_i)$.
+\par 1.\ Show that for each $i$, $\hat y_{-i}=\hat y_i-\frac{H_{ii}}{1-H_{ii}}(y_i-\hat y_i)$. Hint: Sherman--Morrison: $(A+uv\T)^{-1}=A^{-1}-\frac{A^{-1}uv\T A^{-1}}{1+v\T A^{-1}u}$, provided $1+v\T A^{-1}u\ne0$.
+\par 2.\ Deduce the compact formula $\hat R_{LOO}=\frac1n\sum_i\big(\frac{y_i-\hat y_i}{1-H_{ii}}\big)^2$.
+\par 3.\ Using the Gaussian noise assumption, prove that LOOCV is an unbiased estimator of the expected prediction error.
+\par 4.\ Discuss why this formula shows that LOOCV can be computed efficiently without retraining $n$ separate models.
+\end{pcq}
+\q{1.} $\hat\beta_{-i}=\hat\beta-\frac{(X\T X)^{-1}x_i(y_i-\hat y_i)}{1-H_{ii}}$, multiply by $x_i\T$. \q{2.} Square and sum. \q{3.} $\E(y_i-\hat y_{-i})^2$ = expected squared prediction error at $x_i$; average over $i$. \q{4.} Only $\hat y_i$ and $H_{ii}$ from one full fit. $\to$\D{d:loocv}
+
+\section{PC7 Metrics and fairness \own}
+\pchead{7.1}{}
+\begin{pcq}
+Consider a binary classification problem with dataset $D=\{(x_i,y_i)\}_{i=1}^N$, where $y_i\in\{0,1\}$ are the true labels, and a classifier predicting labels $\hat y_i\in\{0,1\}$. Define the metrics: $\mathrm{Acc}=\frac1N\sum_i\ind_{\hat y_i=y_i}$, $\mathrm{TPR}=\frac{\sum_i\ind_{y_i=1}\ind_{\hat y_i=1}}{\sum_i\ind_{y_i=1}}$, $\mathrm{TNR}=\frac{\sum_i\ind_{y_i=0}\ind_{\hat y_i=0}}{\sum_i\ind_{y_i=0}}$, which represent, respectively, the accuracy, true positive rate and true negative rate.
+\par 1.\ Give the expression of the true positives (TP), true negatives (TN), number of negatives $N_-$ and number of positives $N_+$ using indicator functions.
+\par 2.\ Express the accuracy Acc in terms of $TP$, $TN$, $N_+$, and $N_-$.
+\par 3.\ Consider the oversampled dataset, where each positive record is duplicated $k$ times. Express the new accuracy $\mathrm{Acc}_k$ in terms of $TP,TN,N_+,N_-$, and $k$. Discuss how $\mathrm{Acc}_k$ is influenced by $k$ for an imbalanced dataset.
+\par 4.\ Show that the True Positive Rate and True Negative Rate remain unchanged under duplication of positive or negative examples.
+\par 5.\ Assume there exists an integer $k^*$ such that $k^*N_+=N_-$. Show that $\mathrm{Acc}_{k^*}$ is equal to $\frac12(\mathrm{TPR}+\mathrm{TNR})$. This measure is often called Balanced Accuracy: justify the name.
+\end{pcq}
+\q{1.} $TP=\sum_i\ind_{y_i=1}\ind_{\hat y_i=1}$, $TN=\sum_i\ind_{y_i=0}\ind_{\hat y_i=0}$, $N_+=\sum_i\ind_{y_i=1}$, $N_-=\sum_i\ind_{y_i=0}$. \q{2.} $\frac{TP+TN}{N_++N_-}$. \q{3.} $\frac{kTP+TN}{kN_++N_-}$; $k\to\infty$: $\to TPR$; $k$ shifts weight to the minority. \q{4.} $\frac{kTP}{kN_+}=\frac{TP}{N_+}$. \q{5.} $\frac{k^*TP+TN}{2N_-}=\frac12(\frac{TP}{N_+}+\frac{TN}{N_-})$: accuracy on a dataset with balanced classes. $\to$\D{d:ind}
+
+\pchead{7.2}{(Calibration and Brier Score)}
+\begin{pcq}
+Let $Y\in\{0,1\}$ be a binary label, $X$ the input, and $p(X)$ a probabilistic prediction of $Y$. Define $\eta(X)=\E[Y\mid X]$ the true conditional probability. The Brier score is defined as $BS=\E[(p(X)-Y)^2]$.
+\par 1.\ Show that the Brier score can be decomposed as $BS=\E[(p(X)-\eta(X))^2]+\E[\eta(X)(1-\eta(X))]$.
+\par 2.\ Interpret the two terms in the decomposition and explain why the first term corresponds to a calibration error.
+\par 3.\ Show that the Brier score is lower-bounded by the irreducible uncertainty: $BS\ge\E[\eta(X)(1-\eta(X))]$.
+\par 4.\ Under what condition does the Brier score achieve this lower bound?
+\end{pcq}
+\q{1.} Add/subtract $\eta$; cross term 0 given $X$; $\E[(\eta-Y)^2\mid X]=\eta(1-\eta)$. \q{2.} Distance of predicted to true probabilities (calibration error) + randomness of $Y$ given $X$. \q{3.} First term $\ge0$. \q{4.} $p(X)=\eta(X)$ a.s. $\to$\D{d:brier}
+
+\pchead{7.3}{(Theoretical Properties of ROC, AUC, and Fairness)}
+\begin{pcq}
+Let $Y\in\{0,1\}$ be the true label of a binary classification problem, and let $S$ be a continuous score output by a classifier. We study the thresholded classifier $\hat Y=\ind_{S\ge t}$ for some $t\in\R$. Define $F_0(s)=P(S\le s\mid Y=0)$, $F_1(s)=P(S\le s\mid Y=1)$.
+\par 1.\ Show that the ROC curve can be parametrized as $\mathrm{ROC}(t)=(\mathrm{FPR}(t),\mathrm{TPR}(t))=(1-F_0(t),1-F_1(t))$, where $t$ is a threshold applied to the scores.
+\par 2.\ One can define the area under the curve as $\mathrm{AUC}=\E[\mathrm{TPR}(S_0)]$. Prove that $\mathrm{AUC}=P(S_1>S_0)$, where $S_1\sim S\mid Y=1$ and $S_0\sim S\mid Y=0$ are independent.
+\par 3.\ Show that the AUC is invariant under any strictly increasing transformation $g$ of the scores, that is replacing $S$ by $g(S)$.
+\par 4.\ Suppose there is a sensitive attribute $A\in\{a,\tilde a\}$ and that we classify $\hat Y=\ind\{S\ge t\}$. (i) Express the equalized odds condition in terms of TPR and FPR per group. (ii) How to find a threshold where equalized odds is satisfied based on the ROC curve?
+\end{pcq}
+\q{1.} $TPR=P(S\ge t\mid Y=1)=1-F_1(t)$, same for FPR. \q{2.} $TPR(S_0)=P(S_1\ge S_0\mid S_0)$, take $\E$; ties have probability 0. \q{3.} $g(S_1)>g(S_0)\iff S_1>S_0$. \q{4.} (i) $TPR_a=TPR_{\tilde a}$, $FPR_a=FPR_{\tilde a}$. (ii) Plot both groups' ROC curves; at an intersection, group thresholds $t_a,t_{\tilde a}$ give the same $(FPR,TPR)$. $\to$\D{d:auc}
+
+\pchead{7.4}{(Incompatibility of fairness metrics)}
+\begin{pcq}
+Consider a binary classification problem with a binary sensitive attribute. Assume that the sensitive groups are such that $P(Y=1\mid A=0)\ne P(Y=1\mid A=1)$. Prove that a classifier satisfying equalized odds $TPR_0=TPR_1$, $FPR_0=FPR_1$ cannot satisfy predictive parity $P(Y=1\mid\hat Y=1,A=0)=P(Y=1\mid\hat Y=1,A=1)$ unless $TPR_0=TPR_1=0$ (all positive labels predicted are wrong) or $FPR_0=FPR_1=0$ (all predicted positive labels are right). Hint: compare the expressions for positive predictive value (PPV) across groups.
+\end{pcq}
+$PPV_a=\frac{Tp_a}{Tp_a+F(1-p_a)}$; equal PPVs $\iff TF(p_0-p_1)=0\iff T=0$ or $F=0$. $\to$\D{d:fair}

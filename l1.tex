@@ -1,0 +1,101 @@
+%=====================================================================
+\chapter{L1 Linear regression and the ML recipe}
+Slides and PC1 use $w$; last year's exam uses $\theta$ (Part I) and $\beta$ (Part III). Same object. \src{L1 = slide numbers}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{The ML recipe}
+\story{We never see the true rule $f^\star$, only a finite table of examples. Lecture 1 turns ``learn from data'' into an optimisation problem: restrict the search to a class of functions, measure mistakes with a loss, and pick the function with the smallest average loss on the data. Every later model in the course is this recipe with a different class or loss.}
+Supervised learning setup &
+Data $\mathcal D=\{(x_i,y_i)\}_{i=1}^n$, $x_i\in\mathcal X$, $y_i\in\mathcal Y$. Goal: $f^\star$ with $y_{\text{pred}}=f^\star(x_{\text{new}})$. &
+\bul Regression: $\mathcal Y=\R$; classification: $\mathcal Y$ finite.
+\bul What matters is the error on \emph{new} data: the training set is only a sample from the distribution we will face. \src{s47--48}
+\\
+ML recipe (ERM)
+\dl{\ex{I}{.1--2}} &
+1.\ collect data; 2.\ encode ($\mathcal X,\mathcal Y$); 3.\ hypothesis class $\mathcal F=\{f_w\}$; 4.\ loss $\ell:\mathcal Y\times\mathcal Y\to\R$; 5.\ minimise the empirical risk
+$E_\ell(w)=\frac1n\sum_{i=1}^n\ell(y_i,f_w(x_i))$, \ $\hat w\in\arg\min_wE_\ell(w)$. &
+\bul Every course model is an instance: kNN, trees, logistic, ridge, lasso differ only in steps 3 and 4 (and a penalty).
+\bul We minimise the \emph{empirical} risk because the true risk $\E[\ell(Y,f(X))]$ needs the unknown distribution; the average over the data is its estimate.
+\bul Two things can go wrong: the class may contain no good $f$ (approximation), or the data may pick a poor $f$ inside it (estimation); L3 and L6 make both precise. \src{s47--60}
+\\
+Hypothesis class &
+$\mathcal F\subseteq\{f:\mathcal X\to\mathcal Y\}$, usually parametrised by $w\in\R^d$. &
+\bul ``You can only be as good as the best hypothesis in $\mathcal F$''.
+\bul Too small: underfitting, because no $f$ in the class is close to the truth.
+\bul Too large: overfitting, because some $f$ fits the noise of this particular sample. \src{s49--51}
+\\
+\grp{Least squares}
+\story{Linear regression is the recipe with the simplest class (linear functions) and the squared loss. The squared loss is smooth, so setting its gradient to zero gives a linear system, the normal equations, which has a closed-form solution. Geometrically the fit is the orthogonal projection of $y$ onto the space spanned by the features.}
+Linear regression
+\dl{\ex{I}{.1--2}} &
+$f_w(x)=w\T x=\sum_jw_jx^{(j)}$, squared loss $\ell(y,y')=\frac12(y-y')^2$. &
+\bul Exam 2025-26 I.1: model $f_\theta(x)=x\T\theta$.
+\bul Lasso and ridge keep the squared loss; only a penalty is added (exam I.2). \src{s54, 58}
+\\
+Intercept trick &
+$x_i\leftarrow(1,x_i)\T\in\R^{d+1}$, $w=(w_0,\dots,w_d)$: $w\T x_i=w_0+\sum_jw_jx_i^{(j)}$. &
+\bul A purely linear model predicts 0 at $x=0$; the constant feature lets it shift, while the notation stays linear.
+\bul Design matrix gets a first column of ones. Intercept is not penalized in ridge/lasso. \src{s55}
+\\
+Design matrix, loss in matrix form &
+$X=(x_1,\dots,x_n)\T\in\R^{n\times d}$ (row = example, column = feature), $y\in\R^n$:
+$E(w)=\frac12\sum_i(x_i\T w-y_i)^2=\frac12\|Xw-y\|^2$. &
+\bul Constants $\frac12,\frac1n,\frac1{2n}$ in front do not move the OLS minimiser (positive rescaling).
+\bul They do change the effective $\lambda$ once a penalty is added. \src{s58--62}
+\\
+Gradient
+\dl{\D{d:grad}\lk\pc{1.2}\lk\ex{III.1}{ Q1}} &
+$\nabla E(w)=X\T(Xw-y)=\sum_ix_i(x_i\T w-y_i)$; \ $\nabla\frac\lambda2\|w\|^2=\lambda w$. &
+\bul ``Features times (prediction minus truth)'': an under-predicted example pulls $w$ towards its $x_i$.
+\bul $y$ is data, never differentiated.
+\bul Hessian $X\T X\succeq0$ (because $w\T X\T Xw=\|Xw\|^2\ge0$), so $E$ is convex and any point with zero gradient is a global minimum.
+\bul Same shape reappears in logistic regression with $\sigma(Xw)$ in place of $Xw$. \src{s61}
+\\
+Normal equations, OLS
+\dl{\D{d:ols}\lk\pc{1.3}\lk\ex{III.1}{ Q2}} &
+$X\T X\hat w=X\T y$; if columns of $X$ independent: $\hat w=(X\T X)^{-1}X\T y$. &
+\bul A minimiser always exists: it is a projection on $\operatorname{Ran}X$.
+\bul Unique $\iff$ $w\mapsto Xw$ injective $\iff$ $X\T X$ invertible, because $w\T X\T Xw=\|Xw\|^2$; needs $d\le n$.
+\bul $d>n$: $X\T X$ singular, infinitely many minimisers (motivates L5).
+\bul Rank, not count: a duplicated or collinear column makes $X\T X$ singular even when $n\ge d$.
+\bul Read the equations as $X\T(y-X\hat w)=0$: the residual is orthogonal to every feature. \src{s66}
+\\
+Projection view
+\dl{\D{d:proj}\lk\pc{1.1}} &
+$\hat y=X\hat w=Hy$, $H=X(X\T X)^{-1}X\T$; $X\T(y-\hat y)=0$. 1D through origin: $\hat w=\frac{\langle x,y\rangle}{\langle x,x\rangle}$. &
+\bul $\hat y$ is the point of the column space closest to $y$, so the residual is orthogonal to every feature; $\hat y$ is always unique even when $\hat w$ is not.
+\bul $H^2=H$, $H\T=H$.
+\bul Adding a feature enlarges the column space, so $\hat y$ can only get closer to $y$: training error never rises.
+\bul Residuals are vertical ($y$-direction), not distances to the line. \src{s65--66}
+\\
+Feature maps (polynomial regression) &
+$\Phi_{ij}=\phi_j(x_i)$, e.g.\ $1,x,\dots,x^k$; $\hat w=(\Phi\T\Phi)^{-1}\Phi\T y$. &
+\bul Nonlinear in $x$ but linear in $w$, so all of the above applies with $\Phi$ in place of $X$.
+\bul Parametric ($k+1$ parameters fixed in advance).
+\bul Higher degree: training error can only fall (nested classes). \src{s70}
+\\
+\grp{Statistical view}
+\story{If the data really come from $y=Xw_*+\text{noise}$, the estimate $\hat w$ is random (it depends on the noise). Gauss--Markov says that on average it is right and that no other linear unbiased estimator is less noisy; it says nothing about biased estimators, which is the opening for ridge in L5.}
+Statistical model, Gauss--Markov
+\dl{\D{d:gm}\lk\pc{1.4}\lk\pc{1.5}} &
+$y=Xw_*+\varepsilon$, $\E[\varepsilon]=0$, $\Var(\varepsilon)=\sigma^2I_n$, full column rank: $\E[\hat w]=w_*$, $\Var(\hat w)=\sigma^2(X\T X)^{-1}$. &
+\bul OLS is BLUE: minimal variance among linear unbiased estimators.
+\bul Unbiasedness needs only $\E\varepsilon=0$; the variance formula and ``best'' also need $\Var\varepsilon=\sigma^2I_n$.
+\bul Does not claim: model correct, Gaussian noise, better than biased estimators (ridge), good predictions.
+\bul Heteroscedastic $\Var\varepsilon=\Sigma$: OLS still unbiased but no longer best; GLS $(X\T\Sigma^{-1}X)^{-1}X\T\Sigma^{-1}y$ is BLUE. \src{s79--80}
+\\
+Numerical conditioning &
+Condition number of $X\T X$ = $\lambda_{\max}/\lambda_{\min}$. &
+\bul Small eigenvalues become huge entries of the inverse, so the estimate amplifies noise.
+\bul Lab 1: $p=1000=n$ gives about $10^{8}$, $p>n$ singular. Ridge fixes it. \src{Lab 1}
+\\
+\grp{Honest evaluation}
+\story{A rich enough model can drive the training error to zero by memorising noise, so the training error cannot tell us how good a model is. We hold data back: a validation set to choose, a test set to report.}
+Overfitting, train / validation / test
+\dl{\ex{I}{.3, .6}\lk\ex{II}{.15--16}} &
+Train (fit $w$), validation (choose degree, $\lambda$), test (report once). &
+\bul Training error decreases with complexity and can reach 0; test error is U-shaped.
+\bul Worst with few examples and many parameters ($n$ small, $d$ large; exam I.3).
+\bul Choosing on the test set makes the reported error optimistic, because the choice was fitted to that set's noise. \src{s87; Lab 1 Part 3}
+\\
+\bottomrule\end{tabularx}}

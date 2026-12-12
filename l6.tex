@@ -1,0 +1,120 @@
+%=====================================================================
+\lecture{L6 Generalization}
+Slides: $N$ data points, $R_{\text{train}}$, $R_{\text{test}}$; PC6: $n$, $\hat R_n$, $R$. Same objects.
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Why training error lies}
+\story{Richer classes always fit the training set better, yet can do worse on new points: the extra flexibility is spent on noise. And without assumptions about the problem no learner can generalize at all. So we judge models on data they did not see, and we need theory to say when training error is a trustworthy proxy.}
+Overfitting, underfitting &
+Polynomials degree 1, 3, 12 on 32 points: train MSE 0.168, 0.043, 0.025; validation MSE 0.225, 0.061, 1.153. &
+\bul Train error only decreases with degree (nested classes $\mathcal P_d\subset\mathcal P_{d+1}$).
+\bul Degree 1: stable but biased; degree 12: varies wildly across samples (bias-variance, L3). \src{s8--14}
+\\
+No free lunch &
+Two rules can agree on all training points and disagree on an unseen $x^\star$. &
+\bul The data alone cannot tell them apart, so every learner relies on assumptions (linearity, smoothness, depth limit). \src{s16--19}
+\\
+\grp{Validation and cross-validation}
+\story{Parameters are fitted on training data, hyperparameters are chosen on validation data, and the test set is touched once at the end. When data are scarce, $K$-fold CV reuses every point for validation exactly once. Each choice we make using a dataset makes that dataset's error optimistic, which is why the final report needs untouched data.}
+Parameters vs hyperparameters &
+Parameters learned from data ($w$); hyperparameters set before training and tuned ($k$, depth, $\lambda$, degree). &
+\bul Choosing hyperparameters on training error always picks the most complex model. \src{s26--27}
+\\
+Train / validation / test
+\dl{\ex{I}{.6}\lk\ex{II}{.15--16}} &
+Train: fit. Validation: choose. Test: report once. &
+\bul Never use test data during training or tuning.
+\bul Validation error of the selected model is optimistic (it was used for choosing).
+\bul After choosing, refit on train + validation, then test once. \src{s32--34, 51--52}
+\bul Finance analogy: tuning a strategy on the backtest period overstates its returns; the test set is the untouched out-of-sample period.
+\\
+Random subsampling &
+$K$ random train/validation splits; average the $K$ validation errors. &
+\bul Points can be validated several times or never.
+\\
+$K$-fold CV
+\dl{\D{d:cvmean}\lk\pc{6.3}\lk\ex{II}{.18}} &
+Split into $K$ folds; for each $k$ train on the other $K-1$, evaluate on fold $k$; $\hat R_{CV}=\frac1N\sum_k\sum_{i\in F_k}\ell(\hat f^{(-k)}(x_i),y_i)$. &
+\bul Every point validated exactly once.
+\bul Estimates the error of the procedure trained on $N(1-\frac1K)$ points, so slightly pessimistic for the final model on $N$.
+\bul $K=5$ or $10$: usual compromise. Shuffle first if the data are sorted.
+\bul Larger $K$: each model trains on more data (less pessimistic), but $K$ fits cost more.
+\bul All preprocessing inside the loop (Pipeline), or the folds leak (exam II.18). \src{s44--48}
+\\
+LOOCV
+\dl{\D{d:loocv}\lk\pc{6B}} &
+$K=N$: train on all but one point, $N$ fits. OLS shortcut: $\hat R_{LOO}=\frac1n\sum_i\big(\frac{y_i-\hat y_i}{1-H_{ii}}\big)^2$. &
+\bul Nearly unbiased (trains on $N-1$), but high variance (the $N$ models are almost identical, so errors are correlated), expensive except for OLS.
+\bul Slide 56 says ``$K=1$'': typo, LOOCV is $K=N$. \src{s46--47}
+\\
+Bootstrap
+\dl{\D{d:boot}} &
+Draw $N$ points with replacement; train on them, evaluate on the out-of-bag points. &
+\bul $P(\text{point never drawn})=(1-\frac1N)^N\to e^{-1}\approx36.8\%$ OOB; about 63.2\% distinct points in each sample.
+\\
+Grid search, tuning &
+All combinations of a hyperparameter grid, each scored by CV (\texttt{GridSearchCV}); random search (\texttt{RandomizedSearchCV}); coordinate optimization. &
+\bul Grid size multiplies ($k\in\{1..6\}\times2$ metrics = 12 models).
+\bul Best CV score is optimistic: report a separate test error. \src{s54--65}
+\\
+\grp{Theory: finite classes}
+\story{For one hypothesis fixed in advance, the training error is an average of independent losses, so it concentrates around the true risk exponentially fast (Hoeffding). The catch is that we \emph{choose} the hypothesis using the data; the union bound pays for that choice with a factor $M$, the number of candidates, which only enters as $\log M$.}
+One fixed hypothesis
+\dl{\D{d:hoeff}\lk\pc{6.1}} &
+$P(|R_{\text{train}}(h)-R_{\text{test}}(h)|>\epsilon)\le2e^{-2\epsilon^2N}$ (loss in $[0,1]$); $\epsilon_{N,\delta}=\sqrt{\frac{\ln(2/\delta)}{2N}}$. &
+\bul Only valid for $h$ chosen before seeing the data.
+\bul Why: Hoeffding needs the losses $\ell(h(x_i),y_i)$ to be independent draws; once $h$ is picked using the data they are not.
+\bul The gap shrinks like $1/\sqrt N$: halving $\epsilon$ needs four times the data.
+\bul Tools: Markov $P(X\ge a)\le\frac{\E X}a$; Chernoff $P(Z\ge a)\le e^{-ta}\E e^{tZ}$; Hoeffding's lemma $\E e^{t(X-\E X)}\le e^{t^2/8}$. \src{s73--76}
+\\
+Finite class, union bound
+\dl{\D{d:union}\lk\pc{6.1}} &
+$|\mathcal H|=M$: $P(|R_{\text{train}}(g)-R_{\text{test}}(g)|>\epsilon)\le2Me^{-2\epsilon^2N}$; w.p.\ $\ge1-\delta$: $\le\sqrt{\frac1{2N}\log\frac{2M}\delta}$. &
+\bul Complexity enters as $\log M$, data as $1/\sqrt N$.
+\bul Proof idea: ``the chosen $g$ is bad'' implies ``some $h_j$ is bad''; the probability of a union is at most the sum of $M$ Hoeffding terms.
+\bul ERM: $R(\hat f)\le\min_{f\in\mathcal F}R(f)+2\epsilon_{n,\delta/M}$.
+\bul $M=1000$, $\delta=0.05$, $N=10^4$: $\epsilon\approx0.023$. \src{s76--80}
+\\
+PAC learning &
+$\mathcal H$ PAC learnable if for $N\ge N_{\mathcal H}(\epsilon,\delta)$ the learner's error is $\le\epsilon$ w.p.\ $\ge1-\delta$, for every distribution. &
+\bul ``Probably ($1-\delta$) approximately ($\epsilon$) correct''.
+\bul Thresholds on $\R$: $N\ge\frac1\epsilon\log\frac1\delta$. All binary functions on $\mathbb N$: not learnable. \src{s70--72}
+\\
+\grp{Theory: infinite classes}
+\story{Thresholds or lines form infinite classes, so $M=\infty$ and the bound is useless. But on $N$ given points, infinitely many hypotheses produce only finitely many \emph{labelings}, and that count is what matters. The VC dimension says up to which size the class can produce every labeling; beyond it the count grows only polynomially, and the bound works again.}
+\figrow{0.8\linewidth}{vc}{filled = label 1, open = label 0. For each class, one labeling it cannot produce on $d_{VC}+1$ points: a threshold cannot give $(1,0)$, an interval cannot give $(1,0,1)$, a line cannot separate the XOR pattern.}
+Shattering, VC dimension
+\dl{\D{d:vc}} &
+$\mathcal H$ shatters $S$ ($|S|=n$) if it realises all $2^n$ labelings; $d_{VC}$ = size of the largest shattered set (one set suffices). &
+\bul Thresholds 1, intervals 2, half-planes in $\R^2$ 3, fixed $k$-cell partition $k$, trees on $\{0,1\}^d$: $2^d$.
+\bul Larger VC: more flexible, lower bias, higher variance.
+\bul To show $d_{VC}=m$: exhibit one set of $m$ points that is shattered, and show that every set of $m+1$ points has a labeling the class cannot produce.
+\bul Shattering $2m$ points: seeing $m$ labels says nothing about the other $m$. \src{s82--87}
+\\
+Fundamental theorem &
+Binary classification, 0-1 loss: PAC learnable $\iff$ ERM succeeds $\iff$ $d_{VC}<\infty$. & \bul Finite VC: plain ERM works with enough data. \src{s92}
+\\
+Growth function, Sauer
+\dl{\D{d:vc}\lk\pc{6.2}} &
+$\Pi_{\mathcal H}(n)$ = max number of labelings on $n$ points; $\Pi(n)=2^n$ for $n\le d_{VC}$; Sauer: $\Pi(n)\le\sum_{i=0}^{d}\binom ni\le(\frac{en}{d})^d$. &
+\bul Thresholds: $\Pi(n)=n+1$.
+\bul Past $d_{VC}$: polynomial, not exponential, in $n$. \src{s94--95}
+\\
+VC bound
+\dl{\D{d:vc}\lk\pc{6.2}} &
+$M\to\Pi(N)\le(eN/d)^d$: $|R_{\text{train}}-R_{\text{test}}|\le\sqrt{\frac1{2N}\log\frac{2(eN/d)^d}\delta}\sim\sqrt{\frac{d\log N}N}$. &
+\bul Lines ($d=3$), $N=10^4$, $\delta=0.05$: $\approx0.039$.
+\bul PC6 version: $\sqrt{\frac{32}n\big(d\ln\frac{2en}d+\ln\frac8\delta\big)}$. \src{s96--97}
+\\
+\grp{Mixes the course covers}
+\story{Every hyperparameter of L1 to L5 is chosen with the same machinery, and the finite-class bound applies directly to the list of candidate models we compare.}
+Choosing $k$, depth, $\lambda$, degree, $\tau$ by CV &
+Grid over the hyperparameter, $K$-fold CV on training data, pick the minimum, refit on all training data, test once. &
+\bul kNN: $k$; trees: depth / min leaf; ridge, lasso, regularized logistic: $\lambda$ (log grid); polynomial: degree; classifier: threshold $\tau$ on validation data.
+\\
+Bound for a grid of models
+\dl{\D{d:union}} &
+Selecting among $M$ trained models on a validation set of size $N_{\text{val}}$: w.p.\ $\ge1-\delta$, all validation errors are within $\sqrt{\frac1{2N_{\text{val}}}\log\frac{2M}\delta}$ of their true errors. &
+\bul Bigger grid = larger $M$: only a $\log M$ price, but the selected score is still optimistic, so test once at the end.
+\\
+\bottomrule\end{tabularx}}
