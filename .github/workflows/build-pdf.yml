@@ -1,0 +1,72 @@
+# Build the book and publish the compiled PDF --------------------------------
+# Every push compiles main.tex with latexmk + pdflatex inside a full TeX Live
+# container (xu-cheng/latex-action), so the runner needs no manual TeX install
+# and all fonts/packages used by the preamble are available.
+#
+# The PDF is attached to the workflow run as a downloadable artifact for every
+# push. Pushes to the default branch additionally create a GitHub *release* for
+# that build, with one tag/release per push (`build-<run_number>`), so there is
+# a PDF history on the releases page. The newest build is always reachable at:
+#   https://github.com/<owner>/<repo>/releases/latest/download/ML1-exam-book.pdf
+name: Build PDF
+
+on:
+  push:
+  workflow_dispatch:
+
+# One run per branch at a time; a newer commit cancels a stale in-flight build.
+concurrency:
+  group: pdf-${{ github.ref }}
+  cancel-in-progress: true
+
+# Required to create releases and tags.
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Compile and release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Compile main.tex
+        uses: xu-cheng/latex-action@4.1.0
+        with:
+          root_file: main.tex
+          # pdflatex, no shell-escape: the preamble needs no minted/svg/external
+          # commands, so the build stays hermetic and reproducible.
+          args: -pdf -file-line-error -halt-on-error -interaction=nonstopmode
+
+      - name: Give the PDF a descriptive name
+        run: mv main.pdf ML1-exam-book.pdf
+
+      - name: Set build metadata
+        run: echo "BUILD_DATE=$(date -u '+%Y-%m-%d')" >> "$GITHUB_ENV"
+
+      - name: Upload PDF artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ML1-exam-book
+          path: ML1-exam-book.pdf
+          if-no-files-found: error
+
+      - name: Create release for this build
+        # Releases are only cut from the default branch, so work-in-progress
+        # branches still get a build + artifact without publishing anything.
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: softprops/action-gh-release@v3
+        with:
+          # run_number is unique and monotonically increasing per repository.
+          tag_name: build-${{ github.run_number }}
+          name: "Build #${{ github.run_number }} — ${{ env.BUILD_DATE }}"
+          body: |
+            Automatically built PDF for commit `${{ github.sha }}` (${{ env.BUILD_DATE }}).
+
+            Commit: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          files: ML1-exam-book.pdf
+          fail_on_unmatched_files: true
+          # Mark this build as the latest release (drives releases/latest/download).
+          make_latest: true
