@@ -85,7 +85,7 @@ Grid of $\lambda$ (log scale), fit on train, evaluate on validation or $K$-fold 
 \bul After choosing, refit on train + validation with that $\lambda$, then test once. \src{s77--84}
 \\
 Training ridge / lasso &
-Ridge GD: $\nabla R=-\frac1n\sum_iX_i(Y_i-X_i\T w)+\lambda w$. Lasso: gradient step on the squared error, then $w_j\leftarrow\sign(w_j)\max(|w_j|-\frac\lambda2,0)$. &
+Ridge GD: $\nabla R=-\frac1n\sum_iX_i(Y_i-X_i\T w)+\lambda w$. Lasso ($R+\lambda\|w\|_1$, step $\eta$): gradient step $z=w-\eta\nabla R(w)$, then $w_j\leftarrow\sign(z_j)\max(|z_j|-\eta\lambda,0)$. The slides print threshold $\frac\lambda2$: only right for $\eta=\frac12$. &
 \bul Ridge: the penalty adds a pull $+\lambda w$ towards 0 at every step (weight decay).
 \bul Lasso needs the two-step iteration because $|w_j|$ has no gradient at 0. \src{s96--101}
 \\

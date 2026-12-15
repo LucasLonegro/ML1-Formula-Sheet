@@ -1,0 +1,272 @@
+% !TEX root = ext_main.tex
+\topic{E4 Linear classification and logistic regression}
+\section{Concept tables}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Linear scores and target coding}
+Classification regions &
+Each input receives one label. A fixed tie rule makes the decision regions a partition. Use $t\in\{0,1\}$ for binary labels and $t=e_k$ for class $C_k$ in a $K$-class problem. &
+\bul $(0,0,1,0,0)$ encodes $C_3$. With digits ordered $0,\ldots,9$, digit $j$ uses coordinate $j+1$. \src{L4 s10--13}\\
+Activation and link
+\dl{\X{x4:distance}} &
+An injective activation gives $y(x)=f(w\T x)$ with link $f^{-1}$ on its image. Then $y(x)=c\iff w\T x=f^{-1}(c)$. For logistic regression, invert the sigmoid before applying the class cutoff. \sD{21} &
+\bul For $w\ne0$ these level sets are $(D-1)$-dimensional hyperplanes. Exact separation by linear decision surfaces is linear separability.
+\bul The slides use $w$, called $\theta$ in PC4. \src{L4 s16--19}\\
+Least-squares class scores
+\dl{\X{x4:three}} &
+Fit each $t_{ik}=\ind\{Y_i=k\}$ by scalar OLS, minimizing $n^{-1}\sum_i(t_{ik}-w_k\T\tilde x_i)^2$. Stack augmented rows $\tilde x_i\T=(1,x_i\T)$ in $X$ and target rows $t_i\T$ in $T$. The joint loss is $\tfrac12\|XW-T\|_F^2$. &
+\bul $\E[t_k\mid X=x]=P(Y=k\mid X=x)$ is the target of squared-loss fitting. \sD{12}
+\bul $\widehat W=X^\dagger T$, with $X^\dagger=(X\T X)^{-1}X\T$ at full column rank. Predict $\argmax_k(\widehat W\T\tilde x)_k$. \src{L4 s14, s41--44} \sheet{l1 row Normal equations, OLS \shp{3}}\\
+Inherited constraints &
+Suppose $a\T t_i+b=0$ for every $i$. With a full-column-rank augmented design, $Ta=-bXe_0$, where $e_0$ selects the intercept. &
+\bul Multiply by $X^\dagger$ to get $\widehat Wa=-be_0$, hence $a\T y(x)+b=0$ for every $x$.
+\bul For one-hot targets $\sum_k y_k(x)=1$, while an individual score can fall outside $[0,1]$. \src{L4 s45}\\
+Least-squares failure figures &
+What the binary figure shows: two elongated, well-separated clouds (red above, blue below). Least squares and logistic regression both give a separating line. Then a few extra blue points are added far away, on the correct side and far from the boundary. The least-squares line rotates towards them and now cuts through the blue cloud. The logistic line barely moves. &
+\bul Reason: squared loss penalizes points that are correct but far from the boundary (large $|t-y(x)|$), logistic loss hardly does.
+\bul Three-class 2D figure: three parallel elongated clouds in a row, class 2 in the middle. Good linear separators exist, but the least-squares winner regions give class 2 only a thin strip, so most class-2 points are misclassified (masking). \src{L4 s46--48} \sheet{l4 row Why not least squares on 0/1 labels \shp{9}}\\
+\grp{Probabilities and optimization}
+Odds and coefficients &
+Odds compare an event to its complement. At $p=0.1$ the odds are $1:9$ and at $p=0.8$ they are $4:1$. Compare profiles by dividing their odds. In a logistic model, exponentiating a slope gives an odds multiplier. \sD{18} &
+\bul Lecture table (linear regression, dependent variable umbilical arterial pH): constant $7.413$ (SE $0.087$, 95\% CI $[7.243,7.584]$, $p<0.001$); use of ephedrine $-0.042$ (SE $0.014$, CI $[-0.070,-0.014]$, $p=0.003$); U--D time in s $-0.0002$ (SE $0.00006$, CI $[-0.0003,-0.00004]$, $p=0.008$).
+\bul Read it additively: ephedrine lowers the expected pH by $0.042$ units, other variables fixed; the CI excludes $0$. These are not odds ratios (the response is continuous). For a logistic coefficient $w_j$ with CI $[a,b]$, the odds-ratio CI is $[e^a,e^b]$, see \X{x4:oddsnum}. \src{L4 s72, s75--76, s82}\\
+Categorical likelihood &
+Given $x_i$, one label is drawn with softmax probability vector $p_i\in\{p\in[0,1]^K:\sum_kp_k=1\}$, $p_{ik}=e^{w_k\T x_i}/\sum_je^{w_j\T x_i}$. Write $W=[w_1\ \cdots\ w_K]$. &
+\bul For independent records, $\mathcal L(W)=\prod_i\prod_k p_{ik}^{t_{ik}}$. The one-hot power selects the probability of the observed class. Taking $-\log$ gives the sheet's cross-entropy.
+\bul Gradient: $\nabla_{w_k}\big(-\log\mathcal L\big)=\sum_i(p_{ik}-t_{ik})x_i$, since $\partial\log p_{ij}/\partial(w_k\T x_i)=\ind\{j=k\}-p_{ik}$ and $\sum_jt_{ij}=1$.
+\bul $K=2$: $p_{i1}=1/(1+e^{-(w_1-w_2)\T x_i})=\sigma((w_1-w_2)\T x_i)$, the binary model with $w=w_1-w_2$. Adding the same vector to every $w_k$ leaves all $p_{ik}$ unchanged, so only differences are identified. \own \src{L4 s83--84} \sheet{l4 row Multiclass \shp{10}}\\
+Scaling experiment
+\dl{\X{x4:gd}} &
+Compare GD with and without feature normalization by plotting $F(w_k)-F(w^*)$ against iteration $k$ for each fit. &
+\bul The unnormalized plot still has excess loss about $0.35$ after $10{,}000$ steps. The normalized plot reaches about $10^{-8}$ within a few thousand steps. The vertical scales differ. \src{L4 s104, s115} \sheet{mock I.12 \shp{42}}\\
+Saturation
+\dl{\X{x4:irls}} &
+For summed logistic loss, the record gradient is $(p_i-y_i)x_i$. Its magnitude tends to $0$ for increasingly confident correct predictions and to $\|x_i\|$ for increasingly confident wrong predictions. &
+\bul Curvature weight $p_i(1-p_i)$ tends to zero at either end. Newton rescales the gradient using $X\T R X$, with $R=\operatorname{diag}(p_i(1-p_i))$. Ridge adds its own gradient and curvature. \src{L4 s105--106, s108} \sD{20} \sD{22}\\
+Generative vs discriminative \dl{\X{x4:lda}} &
+Generative (LDA, QDA): model $p(x\mid y)$ and $p(y)$, get $p(y\mid x)$ by Bayes. Discriminative (logistic): model $p(y\mid x)$ directly by maximum likelihood. &
+\bul Free parameters, $p$ features, $K$ classes: LDA $(K-1)+Kp+p(p+1)/2$; QDA $(K-1)+Kp+Kp(p+1)/2$; logistic $(K-1)(p+1)$. E.g.\ $p=10$, $K=3$: $87$, $197$, $22$.
+\bul LDA is efficient when the Gaussian shared-covariance model holds; logistic is more robust when it does not (it never models $x$). Both give linear boundaries; QDA's are quadratic. \own \src{L4 s61--69}\\
+Calibration &
+If $p(X)=P(Y=1\mid X)$, then $\E[Y\mid p(X)]=p(X)$ by the tower property. &
+\bul PC4's calibration claim describes the correctly specified probability target. A fitted sigmoid yields valid probability values, with calibration assessed on data. \src{PC4.3 Q3} \sheet{l7 row Calibration \shp{18}}\\
+\bottomrule\end{tabularx}}
+
+\Needspace{12\baselineskip}
+\section{Linear decision regions}
+\begin{deriv}{x4:distance}{Find a hyperplane's orientation, offset and signed perpendicular distance}
+\begin{setting}
+Binary discriminant $x\mapsto C_1$ if $w\T x\ge\tau$, otherwise $C_2$, with $w\ne0$. Here $\tau$ is a score cutoff. \src{L4 s23--29}
+\end{setting}
+\begin{result}
+The hyperplane $H=\{z:w\T z=\tau\}$ has unit normal $w/\|w\|$ towards $C_1$. The signed distance is $r=(w\T x-\tau)/\|w\|$, and $\operatorname{dist}(0,H)=|\tau|/\|w\|$.
+\end{result}
+\st1 For $x_A,x_B\in H$, subtract the boundary equations to get $w\T(x_A-x_B)=0$. Thus $w$ sets the orientation and $\tau$ shifts $H$ along its normal.
+\st2 Let $x_\perp$ be the perpendicular projection. Write $x=x_\perp+r w/\|w\|$ and multiply by $w\T$ to obtain $w\T x=\tau+r\|w\|$.
+\st3 Solve for $r$. The projection is $x_\perp=x-(w\T x-\tau)w/\|w\|^2$. Substitute $x=0$ and take $|r|$ for the offset distance.
+\st4 Numeric \own: $w=(3,4)$, $\tau=5$, $x=(3,1)$. $\|w\|=5$, $w\T x=13\ge5$ so $C_1$; $r=(13-5)/5=1.6$; $x_\perp=(3,1)-\tfrac{8}{25}(3,4)=(2.04,-0.28)$ (check $w\T x_\perp=5$); $\operatorname{dist}(0,H)=1$. Doubling $(w,\tau)$ changes neither $H$ nor $r$. For logistic regression with cutoff $\tau_p$ on the probability, use score cutoff $\log\frac{\tau_p}{1-\tau_p}$ here. \sD{21}
+\end{deriv}
+
+\begin{deriv}{x4:reductions}{How do one-vs-rest and one-vs-one classify, and where can each be ambiguous?}
+\begin{setting}
+$K>2$ classes and binary discriminants. \src{L4 s31--33} \sheet{l4 row Multiclass \shp{10}}
+\end{setting}
+\begin{result}
+Thresholded one-vs-rest is ambiguous if several classes claim $x$ or none claims it. One-vs-one is ambiguous if the most votes are shared.
+\end{result}
+\st1 For one-vs-rest, train one rule for $C_k$ versus all other labels for each $k$. At $x$ mark $C_k$ if $w_k\T x>\tau_k$. Predict the sole marked class whenever it exists.
+\st2 For three classes, centered scores $(1,1,-1)$ mark two classes and $(-1,-1,-1)$ marks none. The $K-1$ variant on s31 tests $K-1$ classes and can assign the all-reject region to the remaining class. Overlapping positive regions still need a tie rule.
+\st3 Counts: one-vs-rest uses $K$ rules ($K-1$ in the s31 variant); one-vs-one uses $K(K-1)/2$, e.g.\ $K=4$: $4$ vs $6$; $K=10$: $10$ vs $45$, each trained on only two classes' data.
+For one-vs-one, train $K(K-1)/2$ binary rules, one on the data for each pair. At $x$ add one vote for each pair's winner and take the largest tally.
+\st4 In the three-class triangular region, pair predictions can cycle $C_1\succ C_2$, $C_2\succ C_3$, $C_3\succ C_1$. Each tally is $1$, so the vote alone leaves the label undecided.
+\end{deriv}
+
+\begin{deriv}{x4:direct}{Derive direct multiclass boundaries and show that each winner region is convex}
+\begin{setting}
+Affine scores $y_k(x)=w_k\T x-\tau_k$, one per class. \src{L4 s34--39}
+\end{setting}
+\begin{result}
+Predict $\argmax_k y_k(x)$ with a fixed priority for ties. Pairwise interfaces lie on $(w_k-w_j)\T x=\tau_k-\tau_j$ where the tied scores attain the maximum. Each class's winner region is convex.
+\end{result}
+\st1 Compare $y_k(x)-y_j(x)$ to zero for every $j\ne k$. The region where $k$ strictly wins is an intersection of open half-spaces. The boundary equation follows by setting the difference to zero. A genuine pairwise hyperplane has $w_k-w_j\ne0$ so its normal and offset follow from \X{x4:distance}.
+\st2 If $x_A,x_B$ both belong to $R_k$, take $x_\alpha=\alpha x_A+(1-\alpha)x_B$ with $0\le\alpha\le1$. Each score difference $y_k(x_\alpha)-y_j(x_\alpha)$ is the same convex combination of two positive differences, hence positive. With fixed priority, use weak inequalities against lower-priority classes and strict ones against higher-priority classes. Both are preserved under convex combinations.
+\st3 For $K=2$ use $w=w_1-w_2$ and $\tau=\tau_1-\tau_2$ in the single-score test. Assign the tie to $C_1$ to match the binary convention.
+\end{deriv}
+
+\begin{deriv}{x4:three}{Build a three-class partition and recover all three training labels \own}
+\begin{setting}
+Three training points in $\R^2$, one per class: yellow $(-1,1/2)$, green $(1/2,1)$, blue $(1,-1)$. Write $x=(u,v)$. Find affine scores $y_k(x)$ and winner regions that recover the three labels. \src{L4 s18, s20--21, s34--36}
+\end{setting}
+\begin{result}
+One set of scores, in yellow, green, blue order, is $y(x)=(6-8u-2v,\ 2+6u+8v,\ 5+2u-6v)/13$. Compare all three at the same $x$ and use the largest. Their three winner regions meet at $(1/6,1/6)$.
+\end{result}
+\st1 To fit a score $a+bu+cv$ to target values $(t_Y,t_G,t_B)$ at the three points, subtract the first equation from the second and third. This yields $3b+c=2(t_G-t_Y)$ and $4b-3c=2(t_B-t_Y)$. Thus $b=[6(t_G-t_Y)+2(t_B-t_Y)]/13$, $c=2(t_G-t_Y)-3b$, $a=t_Y+b-c/2$. Apply this to the three indicator columns to get the scores above. With three points and three parameters per score the fit is exact, so these are also the one-hot least-squares scores $X^{-1}T$.
+\st2 Evaluate $13y(x)$ at the three points. In order it gives $(13,0,0)$, $(0,13,0)$ and $(0,0,13)$, so each point is in its intended region.
+\st3 Equate the scores in pairs to obtain $7u+5v=2$ (yellow--green), $10u-4v=1$ (yellow--blue) and $4u+14v=3$ (green--blue). Solving the first two gives $u=v=1/6$, where all three scores equal $1/3$. Draw each line only on the side where its two scores are at least the third.
+\end{deriv}
+
+\Needspace{12\baselineskip}
+\section{Fisher and Gaussian discriminants}
+\begin{deriv}{x4:fisher}{Derive Fisher's projection and compare it with the mean-difference projection}
+\begin{setting}
+Two classes, with $m_k=N_k^{-1}\sum_{i:Y_i=k}x_i$ and $d=m_2-m_1\ne0$. Project onto $u=w\T x$, so the projected class mean is $m_k(w)=w\T m_k$. \src{L4 s50--58}
+\end{setting}
+\begin{result}
+Fisher maximizes $J(w)=[m_2(w)-m_1(w)]^2/[s_1^2(w)+s_2^2(w)]$. When the within-class scatter $S_W$ is invertible, a maximizing direction is $S_W^{-1}d$. Choose a separate threshold and orient $w$ for the desired class on the high side.
+\end{result}
+\st1 The baseline maximizes $m_2(w)-m_1(w)=w\T d$ over $\|w\|=1$. The Lagrangian $w\T d-\gamma(w\T w-1)$ gives $d=2\gamma w$, with maximum at $w=d/\|d\|$. Strongly tilted class clouds can overlap when projected along this axis.
+\st2 Set $s_k^2(w)=\sum_{i:Y_i=k}(w\T x_i-m_k(w))^2$. Expanding gives $s_1^2+s_2^2=w\T S_W w$, where $S_W=\sum_{k=1}^2\sum_{i:Y_i=k}(x_i-m_k)(x_i-m_k)\T$. With $S_B=dd\T$, the numerator is $w\T S_Bw$.
+\st3 Differentiate the quotient $J(w)=w\T S_Bw/(w\T S_Ww)$. At stationarity,
+$(w\T S_Bw)S_Ww=(w\T S_Ww)S_Bw$.
+Since $S_Bw=d(d\T w)$ and the maximum is positive, $w\propto S_W^{-1}d$.
+\st4 Equivalently, Cauchy--Schwarz on $(S_W^{1/2}w)\T(S_W^{-1/2}d)$ gives $J(w)\le d\T S_W^{-1}d$, attained exactly along that direction. The criterion is invariant to nonzero scaling of $w$, and $S_W=cI$ recovers the baseline axis.
+\st5 Use a cutoff $\tau$ on $w\T x$ to classify. Lecture example (two tilted, elongated Gaussian clouds): the histograms of projected values overlap substantially along the mean-difference axis and only slightly along Fisher's axis; numeric version in \X{x4:fishnum}. The projection gives no probability model, is sensitive to outliers and can fail in multiclass problems even when good linear separators exist. The closed form above is for the two-class direction. \sheet{l4 row Discriminants \shp{10}}
+\end{deriv}
+
+\begin{deriv}{x4:lda}{Fit Gaussian LDA and derive the log-posterior ratio and binary cutoff}
+\begin{setting}
+Labels $g_i\in\{1,\ldots,K\}$, class counts $N_k>0$, total $N>K$, inputs in $\R^p$. LDA assumes $X\mid Y=k\sim\mathcal N(\mu_k,\Sigma)$ with common $\Sigma\succ0$. Use the plug-in rules below when the pooled estimate is invertible. \src{L4 s61--66, s71}
+\end{setting}
+\begin{result}
+LDA predicts $\argmax_k\delta_k(x)$ with $\delta_k(x)=x\T\Sigma^{-1}\mu_k-\tfrac12\mu_k\T\Sigma^{-1}\mu_k+\log\pi_k$, inserting sample estimates. The posterior log-ratio of class $k$ to $\ell$ is $\delta_k(x)-\delta_\ell(x)$. Two classes: $P(Y=2\mid x)=\sigma(\delta_2(x)-\delta_1(x))$, a sigmoid of an affine score, the same form as logistic regression (but fitted generatively). Numeric run: \X{x4:fishnum}.
+\end{result}
+\st1 Fit a generative model by estimating the priors $\hat\pi_k=N_k/N$ and the class-conditional densities using class-labeled data. Bayes' rule gives $\hat P(Y=k\mid X=x)=\hat\pi_k\hat p(x\mid k)/\sum_j\hat\pi_j\hat p(x\mid j)$ whenever the denominator is positive. \sD{8}
+\st2 For LDA, use $\hat\mu_k=N_k^{-1}\sum_{i:g_i=k}x_i$ and pool the scatter across classes.
+\[
+  \hat\Sigma=\frac{1}{N-K}\sum_{k=1}^K\sum_{i:g_i=k}(x_i-\hat\mu_k)(x_i-\hat\mu_k)\T.
+\]
+\st3 The class density is $(2\pi)^{-p/2}|\Sigma|^{-1/2}\exp[-\tfrac12(x-\mu_k)\T\Sigma^{-1}(x-\mu_k)]$. In the ratio of two posteriors, the Bayes denominator cancels. In the log-ratio, the determinant and the expanded common $x\T\Sigma^{-1}x$ cancel. The remaining terms are
+\[
+ \log\frac{P(Y=k\mid X=x)}{P(Y=\ell\mid X=x)}
+ =\log\frac{\pi_k}{\pi_\ell}+x\T\Sigma^{-1}(\mu_k-\mu_\ell)
+ -\tfrac12(\mu_k+\mu_\ell)\T\Sigma^{-1}(\mu_k-\mu_\ell).
+\]
+\st4 For two classes, put $w=\hat\Sigma^{-1}(\hat\mu_2-\hat\mu_1)$. Predict class 2 if $w\T x>\tfrac12(\hat\mu_2+\hat\mu_1)\T w-\log(N_2/N_1)$, otherwise class 1. A larger prior for class 2 lowers its cutoff. For multiple classes keep the class-specific parts of the log density plus log prior, giving $\delta_k$ above.
+\st5 The two-class pooled covariance is $S_W/(N-2)$, so $w$ is parallel to Fisher's direction. With $w$ fixed, an empirical alternative is to choose a cutoff minimizing $\sum_i\ind\{\hat g_\tau(x_i)\ne g_i\}$ by checking the cuts between sorted training scores, including the two extremes. The linear posterior log-ratio motivates modeling log-odds directly. \X{x4:fisher} \sD{18}
+\end{deriv}
+
+\begin{deriv}{x4:qda}{Derive the QDA score and explain why its boundary becomes quadratic}
+\begin{setting}
+Use Gaussian class-conditionals $X\mid Y=k\sim\mathcal N(\mu_k,\Sigma_k)$ with positive definite class-specific covariances. \src{L4 s67--69}
+\end{setting}
+\begin{result}
+Predict the largest $\delta_k(x)=\log\pi_k-\tfrac12\log|\Sigma_k|-\tfrac12(x-\mu_k)\T\Sigma_k^{-1}(x-\mu_k)$.
+\end{result}
+\st1 Fit prior and mean by class as in LDA. Use a separate covariance estimate from the samples in each class, e.g.\ its scatter divided by $N_k-1$ when $N_k>1$ and the estimate is invertible.
+\st2 Take the log of the unnormalized Bayes score $\pi_k p(x\mid k)$. Dropping the common $-\tfrac p2\log(2\pi)$ gives $\delta_k$.
+\st3 In $\delta_k-\delta_\ell$ the term $-\tfrac12 x\T(\Sigma_k^{-1}-\Sigma_\ell^{-1})x$ generally remains. Set the difference to zero on the set where both scores are maximal. The lecture's three-class plot shows curved QDA interfaces and straight LDA interfaces.
+\st4 Covariance estimation becomes costly in high dimension, especially with a covariance for every class. Both classifiers can be hard to interpret and can perform poorly when class distributions are far from Gaussian. \sheet{l4 row Discriminants \shp{10}}
+\end{deriv}
+
+\begin{deriv}{x4:fishnum}{Compute Fisher's direction, the LDA rule and a posterior on a small 2D dataset \own}
+\begin{setting}
+Class 1: $(0,0),(2,2),(1,0),(1,2)$. Class 2: $(3,1),(5,3),(4,1),(4,3)$. Compute $m_k$, $S_W$, Fisher's $w$, compare $J$ with the mean-difference axis, give the LDA rule (equal priors) and classify $x_0=(3,3)$. \src{method L4 s50--66}
+\end{setting}
+\begin{result}
+$m_1=(1,1)$, $m_2=(4,2)$, $d=(3,1)$, $S_W=\begin{psmallmatrix}4&4\\4&8\end{psmallmatrix}$, $w_F=S_W^{-1}d=(5/4,-1/2)\propto(5,-2)$. $J(w_F)=13/4$ vs $J(d)=25/17\approx1.47$. LDA: class 2 iff $\tfrac54u-\tfrac12v>\tfrac{19}8$. $x_0\to$ class 1 with $P(Y=2\mid x_0)=\sigma(-3/4)\approx0.32$; the mean-axis midpoint rule gives class 2.
+\end{result}
+\st1 Means: $m_1=\tfrac14(4,4)$, $m_2=\tfrac14(16,8)$. Deviations in class 1: $(-1,-1),(1,1),(0,-1),(0,1)$; class 2: the same. Each class scatter $=\sum dd\T=\begin{psmallmatrix}2&2\\2&4\end{psmallmatrix}$, so $S_W=\begin{psmallmatrix}4&4\\4&8\end{psmallmatrix}$, $\det=16$, $S_W^{-1}=\tfrac1{16}\begin{psmallmatrix}8&-4\\-4&4\end{psmallmatrix}$.
+\st2 $w_F=S_W^{-1}d=\tfrac1{16}(24-4,-12+4)=(5/4,-1/2)$. Projections $4w_F\T x$: class 1: $0,6,5,1$; class 2: $13,19,18,14$. Along $d$: class 1: $0,8,3,5$; class 2: $10,18,13,15$. The gap relative to spread is much larger along $w_F$.
+\st3 $J(w)=(w\T d)^2/(w\T S_Ww)$: $w_F\T d=13/4$, $w_F\T S_Ww_F=w_F\T d=13/4$ (as $S_Ww_F=d$), so $J=13/4=d\T S_W^{-1}d$ (the maximum). $J(d)=10^2/(d\T S_Wd)=100/68=25/17$.
+\st4 LDA: $\hat\Sigma=S_W/(N-K)=S_W/6$, $w=\hat\Sigma^{-1}d=6w_F=(15/2,-3)$. Equal priors ($N_1=N_2$): class 2 iff $w\T x>\tfrac12(m_1+m_2)\T w=(5/2,3/2)\cdot(15/2,-3)=57/4$, i.e.\ $w_F\T x>19/8$. All 8 training points are correct.
+\st5 $x_0=(3,3)$: $w\T x_0=27/2$, log-ratio $\log\frac{P(2\mid x_0)}{P(1\mid x_0)}=27/2-57/4=-3/4<0\Rightarrow$ class 1, $P(Y=2\mid x_0)=\sigma(-0.75)=0.321$. Along $d$: $d\T x_0=12>d\T\frac{m_1+m_2}2=9\Rightarrow$ class 2: the two axes disagree.
+\st6 Unequal priors, e.g.\ $N_2=2N_1$: subtract $\log2=0.693$ from the cutoff $57/4$; the log-ratio at $x_0$ becomes $-0.75+0.69=-0.06$, still class 1.
+\end{deriv}
+
+\Needspace{12\baselineskip}
+\section{Odds, separability and training}
+\begin{deriv}{x4:oddsnum}{Compute probability, odds and odds ratio from fitted coefficients; find the cutoff in $x$ \own}
+\begin{setting}
+Fitted model $\log\frac{p}{1-p}=-3+0.5x$ (one feature plus intercept). Questions: $p$ and odds at $x=4$ and $x=6$, odds ratio for $+2$ units, the $x$ above which $\hat y=1$ at $\tau=0.8$, and the odds-ratio CI if the slope CI is $[0.2,0.8]$. \src{method L4 s72--77; PC4.3--4.4}
+\end{setting}
+\begin{result}
+$x=4$: $p=\sigma(-1)=0.269$, odds $e^{-1}=0.368$. $x=6$: $p=0.5$, odds $1$. Odds ratio $e^{0.5\cdot2}=e\approx2.72$ (probability $+0.23$, not $\times e$). $\tau=0.8$: predict 1 iff $x\ge(3+\log4)/0.5=8.77$. OR per unit CI $[e^{0.2},e^{0.8}]=[1.22,2.23]$, excludes $1$.
+\end{result}
+\st1 Score $z=-3+0.5x$; $p=\sigma(z)=1/(1+e^{-z})$; odds $=p/(1-p)=e^{z}$ \sD{18}.
+\st2 Odds ratio between $x+\Delta$ and $x$: $e^{w_1\Delta}$, the same at every $x$; the change in $p$ depends on $x$ (largest near $p=\frac12$, since $\sigma'=\sigma(1-\sigma)\le\frac14$).
+\st3 Cutoff: $\sigma(z)\ge\tau\iff z\ge\log\frac\tau{1-\tau}=\log4=1.386$ \sD{21}; solve the linear inequality for $x$ (flip it if the slope is negative).
+\st4 $\exp$ is increasing, so a CI $[a,b]$ for $w_j$ maps to $[e^a,e^b]$ for the odds ratio; ``no effect'' is $w_j=0$, i.e.\ odds ratio $1$. Probability to odds: $p=0.1\to1/9$, $p=0.8\to4$; back: $p=\text{odds}/(1+\text{odds})$.
+\end{deriv}
+
+\begin{deriv}{x4:separable}{Show that on linearly separable data the logistic MLE does not exist; what fixes it \own}
+\begin{setting}
+Labels $y_i\in\{0,1\}$, $s_i=2y_i-1\in\{-1,1\}$, NLL $L(w)=-\sum_i[y_i\log\sigma(x_i\T w)+(1-y_i)\log(1-\sigma(x_i\T w))]$. Strictly separable: some $\bar w$ has $s_ix_i\T\bar w>0$ for all $i$. \src{L4 s87; L5 s85} \sheet{l4 row Separable data \shp{9}}
+\end{setting}
+\begin{result}
+$\inf_wL(w)=0$ but $L(w)>0$ for every finite $w$: no minimizer; GD/IRLS iterates have $\|w_k\|\to\infty$ and probabilities go to $0/1$. With ridge ($\lambda>0$) a unique finite minimizer exists \sD{22}.
+\end{result}
+\st1 Per record, $-\log\sigma(z)=\log(1+e^{-z})$ and $-\log(1-\sigma(z))=-\log\sigma(-z)=\log(1+e^{z})$, so $L(w)=\sum_i\log(1+e^{-s_ix_i\T w})$ (margin form).
+\st2 Each term is $>0$ for finite $w$, hence $L(w)>0$.
+\st3 Along $c\bar w$, $c>0$: $L(c\bar w)=\sum_i\log(1+e^{-c\,s_ix_i\T\bar w})$ decreases to $0$ as $c\to\infty$. So $\inf L=0$ is not attained.
+\st4 Example: $x=(-1,1)$, $y=(0,1)$: $L(w)=2\log(1+e^{-w})$, strictly decreasing, no minimizer. With ridge, $F(w)=L(w)+\frac\lambda2w^2$ has $F'(w)=-2\sigma(-w)+\lambda w$, which is $<0$ at $0$ and $\to\infty$: a unique root.
+\st5 This does not contradict \sD{20}: strict convexity gives at most one minimizer, not existence.
+\end{deriv}
+
+\Needspace{12\baselineskip}
+\section{Training proofs and updates}
+\begin{deriv}{x4:smooth}{Show the tangent bounds and find valid smoothness and strong-convexity constants}
+\begin{setting}
+$F$ is twice continuously differentiable. For the application, use the mean binary NLL plus $\lambda\|w\|^2/2$, with $\lambda>0$ penalizing every coordinate. \src{L4 s88, s92--94} \sD{20} \sD{22}
+\end{setting}
+\begin{result}
+If $\mu I\preceq\nabla^2 F\preceq LI$ with $0\le\mu\le L$, then for $h=v-w$,
+\[
+ \tfrac\mu2\|h\|^2\le F(v)-F(w)-\nabla F(w)\T h\le\tfrac L2\|h\|^2,
+ \qquad \|\nabla F(v)-\nabla F(w)\|\le L\|h\|.
+\]
+Take $\mu=0$ for the convex lower tangent bound. For ridge logistic use $\mu=\lambda$ and $L=\lambda+\lambda_{\max}(X\T X)/(4n)$.
+\end{result}
+\st1 The second derivative of $t\mapsto F(w+th)$ is $h\T\nabla^2 F(w+th)h$. Integrating with weight $1-t$ for $0\le t\le1$ gives the tangent remainder. Its lower and upper bounds follow since $\int_0^1(1-t)\,dt=1/2$.
+\st2 Integrate $\nabla^2 F(w+th)h$ from $0$ to $1$ to get the gradient difference. Its norm is at most $L\|h\|$. If only the Lipschitz-gradient condition is given, integrate $[\nabla F(w+th)-\nabla F(w)]\T h\le Lt\|h\|^2$ to recover the upper tangent bound.
+\st3 For $p_i=\sigma(x_i\T w)$, $0<p_i(1-p_i)\le1/4$. For any $z$,
+$0\le\sum_i p_i(1-p_i)(x_i\T z)^2\le\|Xz\|^2/4$.
+Together with the ridge Hessian this gives
+$\lambda I\preceq\nabla^2 F(w)\preceq\lambda I+X\T X/(4n)\preceq LI$.
+The comparison with $X\T X/(4n)$ is an upper bound only: s93 writes $\succeq$ and claims $\mu=\lambda_{\min}(X\T X)/(4n)+\lambda$, which is not valid in general (the weights $p_i(1-p_i)$ can be arbitrarily small). The safe constant is $\mu=\lambda$.
+\end{deriv}
+
+\begin{deriv}{x4:gd}{Prove geometric convergence of gradient descent and give a valid step size}
+\begin{setting}
+Use the strongly convex and smooth $F$ from \X{x4:smooth}, with finite $L$, $\mu>0$, and minimizer $w^*$ (ridge existence in \sD{22}). \src{L4 s96--103}
+\end{setting}
+\begin{result}
+For $0<\eta\le1/L$ and $w_{k+1}=w_k-\eta\nabla F(w_k)$,
+$F(w_k)-F(w^*)\le(1-\eta\mu)^k[F(w_0)-F(w^*)]$.
+At $\eta=1/L$ the factor is $1-1/\kappa$, where $\kappa=L/\mu$.
+\end{result}
+\st1 Start at any $w_0$, with a fixed $\eta>0$. At each iteration put $g_k=\nabla F(w_k)$ and take the step $-\eta g_k$. Substitution into the smoothness bound gives
+$F(w_{k+1})\le F(w_k)-\eta(1-L\eta/2)\|g_k\|^2$.
+\st2 With $h=w^*-w_k$, strong convexity bounds $F(w^*)$ below by $F(w_k)+g_k\T h+\mu\|h\|^2/2$. The last two terms equal $\tfrac\mu2\|h+g_k/\mu\|^2-\|g_k\|^2/(2\mu)$. Thus $\|g_k\|^2\ge2\mu[F(w_k)-F(w^*)]$.
+\st3 Subtract $F(w^*)$ from step 1 and insert step 2. This gives a one-step factor $1-2\mu\eta(1-L\eta/2)\le 1-\mu\eta$ for $0<\eta\le1/L$. Iterate the bound. A smaller step gives a weaker guarantee. The descent bound is strict away from stationarity for $0<\eta<2/L$. In particular, $\eta=1/L$ is included in the geometric guarantee. The slide's ``may diverge if $\eta\ge1/L$'' is loose: the proof just stops covering $\eta>1/L$; for a quadratic, GD diverges once $\eta>2/L$.
+\st4 Iterations needed: $(1-1/\kappa)^k\le e^{-k/\kappa}$, so $k\ge\kappa\log\big([F(w_0)-F(w^*)]/\varepsilon\big)$ guarantees excess loss $\le\varepsilon$. E.g.\ $\kappa=100$, initial gap $1$, $\varepsilon=10^{-6}$: $k\ge100\cdot13.82\approx1382$. A larger $\kappa$ (unscaled features) multiplies the count. \own
+\end{deriv}
+
+\begin{deriv}{x4:irls}{Derive the Newton update for logistic regression as iteratively reweighted least squares}
+\begin{setting}
+Unregularized summed NLL $F$, full-column-rank design $X$ and finite iterates. Use $g_k=X\T(p_k-y)$ and $H_k=X\T R_kX$ from \sD{20}. \src{L4 s106, s108--112}
+\end{setting}
+\begin{result}
+Newton solves $H_k(w_{k+1}-w_k)=-g_k$. Logistic IRLS solves the same equation by weighted least squares with weights $R_k$ and working response $z_k=Xw_k+R_k^{-1}(y-p_k)$.
+\end{result}
+\st1 Initialize $w_0$ (e.g.\ zero). At iteration $k$ compute $p_k=\sigma(Xw_k)$ entrywise.
+\st2 Set $R_k=\operatorname{diag}(p_k\odot(1-p_k))$. Its diagonal is strictly positive and full column rank of $X$ gives $H_k\succ0$. The gradient of the local quadratic model at increment $s$ is $g_k+H_ks$, so its minimizer is the Newton increment $s=-H_k^{-1}g_k$.
+\st3 Form the adjusted response $z_k=Xw_k+R_k^{-1}(y-p_k)$.
+\st4 Minimize $\|R_k^{1/2}(z_k-Xw)\|^2$. The weighted normal equation is $X\T R_k Xw_{k+1}=X\T R_k z_k$. Substitution gives $H_kw_{k+1}=H_kw_k+X\T(y-p_k)$, so the increment agrees with Newton. Recompute $p_k$, $R_k$ and $z_k$ each iteration. \sD{28}
+\st5 The update adds $H_k^{-1}X\T(y-p_k)$ (the sign on s110 is reversed). In eigendirections of $H_k$, the step scales the negative gradient by the reciprocal curvature. Slides write $\lambda_k$ for $p_k=\sigma(Xw_k)$ (not the ridge $\lambda$).
+\st6 Worked run \own. One feature, no intercept: $x=(1,2,-1,1)$, $y=(1,1,0,0)$ (not separable: $x=1$ has both labels). Start $w_0=0$: $p_0=(\tfrac12,\dots)$, $R_0=\tfrac14I$, $z_0=4(y-\tfrac12)=(2,2,-2,-2)$. WLS with equal weights: $w_1=\sum x_iz_i/\sum x_i^2=(2+4+2-2)/7=6/7\approx0.857$ (same as $w_0-g_0/H_0$ with $g_0=-1.5$, $H_0=1.75$).
+\st7 Iteration 2: $p_1=\sigma(x_iw_1)=(0.702,0.847,0.298,0.702)$, $g_1=\sum(p_i-y_i)x_i=-0.199$, $H_1=\sum p_i(1-p_i)x_i^2=1.145$, $w_2=0.857+0.199/1.145=1.031$. Then $w_3=1.0456$, $\hat w=1.0457$ (gradient $\approx0$); NLL falls $2.773\to2.084\to2.066$. Quadratic convergence: digits double per step. On separable data the iterates would instead grow without bound (\X{x4:separable}).
+\end{deriv}
+
+\section{Question finder}
+\begin{tight}
+\begin{itemize}
+\item Encode targets, explain linear separability or invert an activation $\to$ \xrow{Classification regions \shp{27}}, \xrow{Activation and link \shp{27}}. Find a normal, offset or signed distance (numeric) $\to$ \X{x4:distance}.
+\item Count OvR/OvO classifiers and find ambiguous regions $\to$ \X{x4:reductions}. Find active score ties, prove convexity or reduce to two classes $\to$ \X{x4:direct}. Build the three-point partition $\to$ \X{x4:three}.
+\item Fit one-hot least-squares scores ($W=X^\dagger T$), show their sum constraint or explain failure (outliers, masking figures) $\to$ \xrow{Least-squares class scores \shp{27}}, \xrow{Inherited constraints \shp{27}}, \xrow{Least-squares failure figures \shp{27}} and \X{x4:three}. Explain why conditional means minimize squared loss $\to$ \sD{12}.
+\item Derive Fisher's criterion and compare axes $\to$ \X{x4:fisher}; compute it, $J$, the LDA cutoff and a posterior on data $\to$ \X{x4:fishnum}. Estimate priors and class densities, pool covariance, derive LDA log-odds and cutoffs $\to$ \X{x4:lda}. Derive the QDA score and compare interfaces $\to$ \X{x4:qda}. Bayes rule and 0--1 optimum $\to$ \sD{8}, \sD{13}. Generative vs discriminative, parameter counts, LDA posterior as a sigmoid $\to$ \xrow{Generative vs discriminative \shp{28}}, \X{x4:lda}.
+\item Derive the sigmoid and interpret coefficients $\to$ \sD{18}, \sheet{PC4.4 \shp{40}}, \xrow{Odds and coefficients \shp{28}}; compute $p$, odds, odds ratio, $x$-cutoff, odds-ratio CI $\to$ \X{x4:oddsnum}; read a regression table $\to$ \xrow{Odds and coefficients \shp{28}}. Convert a probability cutoff to a score cutoff $\to$ \sD{21}, \sheet{PC4.3 \shp{40}}. Explain calibration $\to$ \xrow{Calibration \shp{28}} and \sheet{l7 row Calibration \shp{18}}.
+\item Derive binary NLL, gradient and Hessian, convexity and uniqueness given existence $\to$ \sD{19}, \sD{20}, \sheet{PC4.1--4.2 \shp{39}}. Show the MLE fails on separable data $\to$ \X{x4:separable}. Add ridge, lasso, elastic net or class weights $\to$ \sD{22}, \sheet{l4 rows Separable data, Regularized logistic and Weighted logistic \shp{9,10}}.
+\item Write the categorical likelihood or softmax cross-entropy, its gradient, $K=2$ reduction $\to$ \xrow{Categorical likelihood \shp{28}} and \sheet{l4 row Multiclass \shp{10}}.
+\item Bound the Hessian, tangents and gradient Lipschitz constant $\to$ \X{x4:smooth}. Prove the GD rate, count iterations, choose a step or explain the scaling experiment $\to$ \X{x4:gd}, \xrow{Scaling experiment \shp{28}} and \sheet{mock I.12 \shp{42}}. Explain saturation $\to$ \xrow{Saturation \shp{28}}. Derive Newton and run IRLS (numeric run) $\to$ \X{x4:irls}. MCQ sigmoid / cross-entropy / scaling $\to$ \sheet{mock I.7, I.8, I.12 \shp{42}}.
+\end{itemize}
+\end{tight}

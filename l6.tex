@@ -46,7 +46,7 @@ LOOCV
 \dl{\D{d:loocv}\lk\pc{6B}} &
 $K=N$: train on all but one point, $N$ fits. OLS shortcut: $\hat R_{LOO}=\frac1n\sum_i\big(\frac{y_i-\hat y_i}{1-H_{ii}}\big)^2$. &
 \bul Nearly unbiased (trains on $N-1$), but high variance (the $N$ models are almost identical, so errors are correlated), expensive except for OLS.
-\bul Slide 56 says ``$K=1$'': typo, LOOCV is $K=N$. \src{s46--47}
+\bul The slide listing CV variants (PDF page 56, printed number 53) says LOOCV is ``$K=1$'': typo, LOOCV is $K=N$. \src{s53}
 \\
 Bootstrap
 \dl{\D{d:boot}} &

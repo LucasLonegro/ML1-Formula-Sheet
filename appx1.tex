@@ -70,7 +70,7 @@ A function $N:\R^d\to\R_+$ is a norm if for any $x,y\in\R^d$, $\alpha\in\R$: def
 \par 1.\ Show that $d_N(x,y)=N(x-y)$ is a distance function.
 \par 2.\ Are all properties of the norm necessary?
 \end{pcq}
-\q{1.} $d_N\ge0$, $=0$ iff $x=y$; symmetry $N(x-y)=N(-(y-x))=N(y-x)$; triangle $N((x-y)+(y-z))\le N(x-y)+N(y-z)$. \q{2.} Yes; absolute homogeneity gives the symmetry.
+\q{1.} $d_N\ge0$, $=0$ iff $x=y$; symmetry $N(x-y)=N(-(y-x))=N(y-x)$; triangle $N((x-y)+(y-z))\le N(x-y)+N(y-z)$. \q{2.} For $N$ to be a norm, yes. For $d_N$ to be a distance, no: definiteness and subadditivity are needed, but from homogeneity only symmetry $N(-v)=N(v)$ is used (e.g.\ $N=\sqrt{\|\cdot\|}$ is not a norm, yet $d_N$ is a distance).
 
 \pchead{2.3}{}
 \begin{pcq}

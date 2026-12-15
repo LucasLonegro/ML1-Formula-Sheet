@@ -1,0 +1,442 @@
+% !TEX root = ext_main.tex
+\topic{E7 Metrics, calibration and fairness}
+\section{Concept tables}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Evaluation and classification}
+Metric &
+Compare predictions with outcomes. Pointwise $M:\mathcal Y\times\mathcal Y\to\R$, e.g.\ $(y-\hat y)^2$ or $\ind\{y\ne\hat y\}$. Accuracy is one minus mean 0--1 loss. &
+\bul Fit with a training loss, tune models by the target metric on validation data, and report the metric on held-out test data. \sheet{l7, Loss vs metric \shp{16}} \src{L7 s4--6}
+\\
+Surrogate loss &
+A more regular approximation to the target loss. For margin $m=yf(x)$ with $y\in\{-1,1\}$, use hinge $\max(0,1-m)$ or logistic $\log(1+e^{-m})$ for 0--1 loss. &
+\bul Fit using the surrogate (e.g.\ with gradients or subgradients), then select by the target metric using CV or grid search. \sheet{l7, Loss vs metric \shp{16}} \src{L7 s12--13}
+\\
+Threshold and ROC &
+Accuracy and $F_1$ can peak at different thresholds. Select the threshold by the task metric or a constraint on an error rate. &
+\bul TPR and FPR condition on the true class. At fixed class-conditional score laws, changing class prevalence leaves the ROC curve and AUC unchanged. \sheet{l7, Threshold and ROC rows \shp{16ff}} \src{L7 s32, s35}
+\\
+PR reference points &
+$(\text{recall},\text{precision})=(1,1)$ for perfect classification. If a classifier predicts positive independently of $Y$ with probability $q>0$, the point is $(q,P(Y=1))$. &
+\bul A fair coin gives recall $0.5$ and precision equal to prevalence (also $0.5$ on balanced data). Always positive is the $q=1$ case. \bul Same predictor in ROC space: $TPR=FPR=q$, a point on the diagonal; varying $q$ traces the diagonal, AUC $=0.5$. A score with AUC $<0.5$ becomes $1-\mathrm{AUC}>0.5$ after reversing its sign. \sheet{l7, PR curve \shp{18}} \src{L7 s45}
+\\
+Oversampling &
+With fixed predictions, copying positives raises accuracy if $TPR>TNR$, lowers it if $TPR<TNR$, and preserves it when the rates agree. &
+\bul Increasing the positive weight moves overall accuracy towards $TPR$. \sD{35} \src{PC7.1 Q3}
+\\
+\grp{Calibration and regression}
+Proper scoring rule &
+The true probability minimizes expected loss under a proper scoring rule. For Brier it is the unique minimizer, so Brier is strictly proper. &
+\bul Use the conditional square decomposition to justify the claim. \sD{37} \bul Log loss is also strictly proper: at fixed $x$, $g(p)=-\eta\log p-(1-\eta)\log(1-p)$ has $g'(p)=-\eta/p+(1-\eta)/(1-p)=0\iff p=\eta$, and $g$ is strictly convex. \own \src{L7 s57; PC7.2}
+\\
+Post-hoc calibration &
+On validation data, Platt fits $p(s)=\sigma(as+b)$ to scores $s$. Isotonic regression fits a nondecreasing nonparametric map from scores to probabilities. &
+\bul Temperature scaling fits $T>0$ and applies the sigmoid or softmax to logits divided by $T$. $T>1$ softens probabilities. \sheet{l7, Calibration \shp{18}} \src{L7 s59}
+\\
+MAPE and variants &
+MAPE gives a mean absolute percentage error. For $y>0$, predicting $2y$ gives $100\%$ error and predicting $y/2$ gives $50\%$ for the same factor-of-two discrepancy. &
+\bul Undefined at $y=0$. For $y>0$, $\hat y\ge0$: an underestimate costs at most $100\%$, an overestimate is unbounded. Alternatives include symmetric MAPE (sMAPE), mean absolute scaled error (MASE), and root mean squared log error (RMSLE). \sheet{l7, Regression metrics \shp{18}} \src{L7 s64--65}
+\\
+Regression calibration &
+Estimate mean $\hat y_i$ and uncertainty, e.g.\ $\hat\sigma_i$. At each nominal level $1-\alpha$, about that fraction of targets should fall in their prediction intervals. &
+\bul Use quantile regression for interval endpoints or a Bayesian/probabilistic predictive distribution. \sheet{l7, Calibration \shp{18}} \src{L7 s78}
+\\
+\grp{Fairness vocabulary}
+Equality, equity, justice &
+Equality gives everyone the same treatment. Equity addresses differing needs for comparable outcomes. Justice evaluates decisions against ethical, legal or societal norms. &
+\bul The criterion depends on the decision context. \src{L7 s80}
+\\
+Sensitive group at prediction &
+A common rule uses $\hat Y=\ind\{f(X)\ge\tau\}$. A group-aware rule uses $\hat Y=\ind\{f(X,S)\ge\tau\}$ and can implement group-specific decisions. &
+\bul Using $S$ allows quotas or group-specific rules, but $S$ may be unavailable or illegal to use (in France, decisions may not be based on gender, race, \dots). \bul Omitting $S$ does not equalize invitation rates: the law of $X$ can differ across groups, so features act as proxies for $S$. \sheet{l7, Fairness setting \shp{18}} \src{L7 s88}
+\\
+Three criteria in words &
+Independence gives groups the same positive decision rate. Separation gives groups the same rates within each true class. &
+\bul Under sufficiency, group membership adds no information about $Y$ once $\hat Y$ is known. Predictive parity checks the positive decisions. Full sufficiency also checks the negative decisions. \sheet{l7, Three families \shp{19}} \src{L7 s99--100, s104}
+\\
+\bottomrule\end{tabularx}}
+
+{\small L7 uses $S$ for the sensitive attribute. PC7 uses $A$ for the group and $S$ for the score. \sheet{Notation and formulas}\par}
+
+\section{Worked problems and proofs}
+\begin{deriv}{x7:alwaysyes}{Compute the accuracy of the always-yes anomaly rule \own}
+\begin{setting}
+A series is observed at $x=1,\dots,12$. Every value is near $y\approx2$ except at $x=6$, where $y=8$ (the anomaly; the plot also draws a hollow ``normal'' marker at $(6,\approx2.3)$, joined to the anomaly by a dashed line). Task: predict whether $y\in[0,4]$. How good is the rule that always says yes? \src{L7 s17--18}
+\end{setting}
+\begin{result}
+12 observations, 11 in $[0,4]$: accuracy $=11/12\approx91.7\%$, yet anomaly recall $=0/1=0$. (If one also counts the hollow marker at $x=6$ as a 13th point: $12/13\approx92.3\%$.) Either way: high accuracy, useless detector.
+\end{result}
+\st1 ``Always yes'' is correct on the 11 values inside $[0,4]$ and wrong on the single value $y=8$.
+\st2 Accuracy $=11/12$. Taking ``anomaly'' as the positive class, $TP=0$, $FN=1$: recall $0$, and precision is undefined (no positive predictions). Accuracy is dominated by the large normal class, as in the fraud example of \sheet{l7, Accuracy paradox \shp{16}}.
+\end{deriv}
+
+\begin{deriv}{x7:matrices}{Compute overall accuracy and class recalls from two confusion matrices}
+\begin{setting}
+Rows are true labels and columns predicted labels, both in order $0,1$. Balanced case $C=\left(\begin{smallmatrix}444&46\\54&456\end{smallmatrix}\right)$, imbalanced case $C'=\left(\begin{smallmatrix}909&0\\82&9\end{smallmatrix}\right)$. \src{L7 s23--24}
+\end{setting}
+\begin{result}
+$C$: accuracy $90.0\%$, class-1 recall $89.4\%$. $C'$: accuracy $91.8\%$, class-1 recall $9.9\%$.
+\end{result}
+\st1 For $C$, row totals are $444+46=490$ and $54+456=510$. Accuracy is $(444+456)/1000=0.900$. The class recalls are $444/490\approx0.906$ and $456/510\approx0.894$.
+\st2 For $C'$, row totals are $909$ and $82+9=91$. Accuracy is $(909+9)/1000=0.918$. The class recalls are $909/909=1$ and $9/91\approx0.099$.
+\st3 In $C'$, class-1 precision is $9/(0+9)=1$. All nine alarms are correct, and 82 of the 91 positives are missed. Global accuracy gives the 909 negatives most of the weight.
+\end{deriv}
+
+\begin{deriv}{x7:cm8}{Build the confusion matrix from label lists and compute all rates \own}
+\begin{setting}
+$y_{\rm true}=(0,1,1,0,1,0,1,0)$, $y_{\rm pred}=(0,1,0,0,1,0,1,1)$, positive class $1$. \src{L7 s22}
+\end{setting}
+\begin{result}
+$TP=3$, $TN=3$, $FP=1$, $FN=1$; scikit-learn matrix (rows true, columns predicted, order $0,1$) $=\left(\begin{smallmatrix}3&1\\1&3\end{smallmatrix}\right)$. Acc $=0.75$, precision $=$ recall $=$ TNR $=F_1=0.75$, FPR $=0.25$, NPV $=0.75$, BA $=0.75$.
+\end{result}
+\st1 Pair the entries: $(0,0)$ TN, $(1,1)$ TP, $(1,0)$ FN, $(0,0)$ TN, $(1,1)$ TP, $(0,0)$ TN, $(1,1)$ TP, $(0,1)$ FP.
+\st2 Acc $=(3+3)/8$; precision $=3/(3+1)$; recall $=3/(3+1)$; FPR $=1/(1+3)$; TNR $=3/4$; NPV $=3/(3+1)$; $F_1=2\cdot3/(6+1+1)=0.75$.
+\st3 Only the predictions enter (no scores): a different threshold gives a different matrix. \sheet{l7, Confusion matrix \shp{16}}
+\end{deriv}
+
+\begin{deriv}{x7:multiclass}{Compute accuracy and one-vs-all precision/recall from a 4-class confusion matrix \own}
+\begin{setting}
+Rows true, columns predicted, classes $0..3$: $\left(\begin{smallmatrix}237&10&7&4\\5&209&7&9\\4&4&219&5\\8&7&9&256\end{smallmatrix}\right)$, $N=1000$. \src{L7 s29}
+\end{setting}
+\begin{result}
+Acc $=921/1000=0.921$. Recalls (diag/row sum) $0.919,\,0.909,\,0.944,\,0.914$; precisions (diag/column sum) $0.933,\,0.909,\,0.905,\,0.934$; macro recall $\approx0.921$, macro precision $\approx0.920$.
+\end{result}
+\st1 Trace $237+209+219+256=921$. Row sums $258,230,232,280$; column sums $254,230,242,274$.
+\st2 One-vs-all for class $c$: $TP_c=C_{cc}$, $FN_c=$ row sum $-C_{cc}$, $FP_c=$ column sum $-C_{cc}$, $TN_c=N-TP_c-FN_c-FP_c$. E.g.\ class 0: recall $237/258$, precision $237/254$.
+\st3 Macro average: mean of the per-class values (each class weight $1/K$, as in balanced accuracy).
+\end{deriv}
+
+\begin{deriv}{x7:f1bounds}{Show that $F_1$ is at most the arithmetic mean and is dragged to the smaller of $P,R$ \own}
+\begin{setting}
+Precision $P$, recall $R$ in $(0,1]$, $F_1=2PR/(P+R)$. \src{L7 s27--28}
+\end{setting}
+\begin{result}
+$\min(P,R)\le F_1\le\frac{P+R}2$ and $F_1\le2\min(P,R)$, equality in the first two iff $P=R$. Example: $P=1$, $R=0.1$: $F_1=0.2/1.1\approx0.18$ vs mean $0.55$.
+\end{result}
+\st1 $\frac{P+R}2-\frac{2PR}{P+R}=\frac{(P-R)^2}{2(P+R)}\ge0$.
+\st2 $\frac1{F_1}=\frac12(\frac1P+\frac1R)\le\frac1{\min(P,R)}$ gives $F_1\ge\min$; and $\frac1{F_1}\ge\frac1{2\min(P,R)}$ gives $F_1\le2\min(P,R)$.
+\st3 So one small component caps $F_1$ at twice its value: a ``safe'' model with tiny recall cannot score well. $F_1$ ignores $TN$ (\sD{35}).
+\end{deriv}
+
+\begin{deriv}{x7:prev}{Show that precision depends on prevalence while TPR, FPR (ROC) do not \own}
+\begin{setting}
+Fixed classifier with $TPR=0.9$, $FPR=0.1$; prevalence $\pi=P(Y=1)$. \src{L7 s35, s43--45}
+\end{setting}
+\begin{result}
+$PPV=\dfrac{TPR\,\pi}{TPR\,\pi+FPR(1-\pi)}$: $\pi=0.5\Rightarrow PPV=0.9$; $\pi=0.01\Rightarrow PPV=0.009/0.108\approx0.083$. The ROC point $(0.1,0.9)$ is the same in both cases.
+\end{result}
+\st1 TPR and FPR condition on $Y$, so they depend only on the score law within each class, not on $\pi$.
+\st2 Bayes: $P(Y=1\mid\hat Y=1)=P(\hat Y=1\mid Y=1)\pi/P(\hat Y=1)$ with $P(\hat Y=1)=TPR\,\pi+FPR(1-\pi)$.
+\st3 Rare positives: the many negatives times a small FPR swamp the true positives; hence PR curves (or TPR@FPR) on imbalanced data. Same formula as \sD{39}.
+\end{deriv}
+
+\begin{deriv}{x7:ba}{Compute accuracy and balanced accuracy, and check the oversampling identity \own}
+\begin{setting}
+8 negatives, 2 positives (as on L7 s50). The classifier gets $TN=6$, $FP=2$, $TP=1$, $FN=1$. \src{L7 s50; PC7.1}
+\end{setting}
+\begin{result}
+Acc $=0.7$, $TNR=0.75$, $TPR=0.5$, BA $=0.625$; copying each positive $k^*=4$ times gives accuracy $10/16=0.625=$ BA.
+\end{result}
+\st1 Acc $=\frac{8}{10}TNR+\frac2{10}TPR=0.8(0.75)+0.2(0.5)=0.7=(6+1)/10$.
+\st2 BA $=\frac12(0.75+0.5)=0.625$.
+\st3 $k^*N_+=N_-$ gives $k^*=4$: $\mathrm{Acc}_4=\frac{4\cdot1+6}{4\cdot2+8}=\frac{10}{16}$. Equivalent: weight $w=4$ on positives in weighted ERM. \sD{35}
+\end{deriv}
+
+\begin{deriv}{x7:rain}{Compare two rain forecasts with identical accuracy using the Brier score and log loss (proper scoring rules)}
+\begin{setting}
+Rain occurred on 8 of 10 days. Model A assigns $0.99$ every day, B assigns $0.80$ every day, and the decision is rain if $p>0.5$. \src{L7 s53--54, s57}
+\end{setting}
+\begin{result}
+Both models achieve $80\%$ accuracy. At the single forecast level, B matches the observed frequency of $80\%$ and A overstates it by 19 percentage points.
+\end{result}
+\st1 Both predict rain on all 10 days. Each gets the same 8 correct and 2 wrong, for $8/10=0.80$.
+\st2 Compare the common predicted probability with $8/10$ observed rain. The gaps are $0.99-0.80=0.19$ for A and $0.80-0.80=0$ for B.
+\st3 The Brier scores are $[8(0.01)^2+2(0.99)^2]/10=0.1961$ for A and $[8(0.20)^2+2(0.80)^2]/10=0.1600$ for B. \sheet{l7, Calibration and Brier score \shp{18}}
+\end{deriv}
+
+\begin{deriv}{x7:r2}{Show that total sum of squares splits into explained and residual sums \own}
+\begin{setting}
+In-sample OLS with an intercept. Let $\hat y$ be the fitted vector, $\bar y=n^{-1}\sum_i y_i$, and $e=y-\hat y$. \src{L7 s67--68}
+\end{setting}
+\begin{result}
+$SS_T=\sum_i(y_i-\bar y)^2=SS_R+SS_E$, with $SS_R=\sum_i(\hat y_i-\bar y)^2$ and $SS_E=\sum_i e_i^2$. For $SS_T>0$, $R^2=SS_R/SS_T=1-SS_E/SS_T$. \sheet{l7, Regression metrics \shp{18}}
+\end{result}
+\st1 Decompose $y-\bar y\bm 1=(\hat y-\bar y\bm 1)+e$.
+\st2 The OLS normal equations give $X\T e=0$. Both $\hat y$ and $\bm 1$ are in the column space of $X$ (the latter by the intercept), so $e\T(\hat y-\bar y\bm 1)=0$.
+\st3 Square the norm in step 1. The cross term vanishes, giving the identity. Divide by $SS_T$ to get the explained fraction.
+\end{deriv}
+
+\begin{deriv}{x7:adjr2}{When does adjusted \texorpdfstring{$R^2$}{R2} rise after adding predictors? \own}
+\begin{setting}
+Fit full-rank nested OLS models with intercept to the same $n$ observations, with $p_0$ and $p_1>p_0$ predictors excluding the intercept. Assume $SS_T>0$ and $n>p_1+1$. \src{L7 s69}
+\end{setting}
+\begin{result}
+Adjusted $R^2$ rises iff the residual mean square $SS_E/(n-p-1)$ falls. The reduction in $SS_E$ per added predictor must exceed the larger model's residual mean square.
+\end{result}
+\st1 In the sheet's formula substitute $1-R^2=SS_E/SS_T$. This gives $R^2_{\rm adj}=1-[SS_E/(n-p-1)]/[SS_T/(n-1)]$. \sheet{l7, Regression metrics \shp{18}}
+\st2 The denominator $SS_T/(n-1)$ is fixed and positive. Write $E_j$ for residual sum of squares in model $j$. Then $R^2_{{\rm adj},1}>R^2_{{\rm adj},0}$ iff $E_1/(n-p_1-1)<E_0/(n-p_0-1)$.
+\st3 Multiply by the positive degrees of freedom to get $(E_0-E_1)/(p_1-p_0)>E_1/(n-p_1-1)$. Unadjusted $R^2$ can rise with any reduction in $SS_E$, however small.
+\end{deriv}
+
+\begin{deriv}{x7:regnum}{Compute MAE, RMSE, MAPE and $R^2$, and show RMSE $\ge$ MAE \own}
+\begin{setting}
+$y=(3,5,2,10)$, $\hat y=(2,5,4,6)$ (predictions on a test set, not an OLS fit). \src{L7 s61--68}
+\end{setting}
+\begin{result}
+$e=y-\hat y=(1,0,-2,4)$. MAE $=7/4=1.75$; MSE $=21/4=5.25$, RMSE $=\sqrt{5.25}\approx2.29$; MAPE $=\frac{100}4(\frac13+0+1+0.4)\approx43.3\%$; $R^2=1-21/38\approx0.447$. Always RMSE $\ge$ MAE, equality iff all $|e_i|$ are equal.
+\end{result}
+\st1 $\bar y=5$; $SS_T=4+0+9+25=38$; $SS_E=1+0+4+16=21$.
+\st2 MAPE terms $|e_i/y_i|$: the overestimate $2\to4$ alone costs $100\%$, more than the larger absolute error $10\to6$ ($40\%$).
+\st3 Proof: $\big(\frac1n\sum|e_i|\big)^2\le\frac1n\sum e_i^2$ (Jensen, or Cauchy--Schwarz with $\bm1$); take square roots. A big RMSE$-$MAE gap signals a few large errors.
+\st4 Outside in-sample OLS with intercept, $SS_R+SS_E\ne SS_T$ in general and $R^2=1-SS_E/SS_T$ can be negative (worse than predicting $\bar y$).
+\end{deriv}
+
+\begin{deriv}{x7:auc}{Derive \texorpdfstring{$\mathrm{AUC}=\E[TPR(S_0)]$}{AUC = E[TPR(S0)]} from the ROC area}
+\begin{setting}
+$S_0\sim S\mid Y=0$ has CDF $F_0$ and density $f_0$. Write $\mathrm{ROC}(t)=(FPR(t),TPR(t))$ for continuous scores and start from $\mathrm{AUC}=\int_0^1 TPR\,d(FPR)$. \src{PC7.3 bonus, p.~4; L7 s42}
+\end{setting}
+\begin{result}
+The area is $\int_{-\infty}^{+\infty}TPR(t)f_0(t)\,dt=\E[TPR(S_0)]$. For the subsequent ranking identity and invariance, see \sD{38}.
+\end{result}
+\st1 $FPR(t)=1-F_0(t)$, so $d(FPR(t))=-f_0(t)\,dt$. The horizontal coordinate goes from $0$ to $1$ as $t$ runs from $+\infty$ to $-\infty$.
+\st2 Substitute along the ROC curve and reverse the limits:
+$\mathrm{AUC}=\int_{+\infty}^{-\infty}TPR(t)(-f_0(t))\,dt=\int_{-\infty}^{+\infty}TPR(t)f_0(t)\,dt$.
+\st3 The last integral averages $TPR(t)$ against the negative-score density, which is exactly $\E[TPR(S_0)]$.
+\end{deriv}
+
+\begin{deriv}{x7:aucpairs}{Draw the ROC curve from scores and compute the AUC by counting pairs \own}
+\begin{setting}
+Positive scores $0.9,0.8,0.4$; negative scores $0.7,0.3,0.2,0.1$; $\hat Y=\ind\{S\ge t\}$. \src{L7 s35--40; PC7.3}
+\end{setting}
+\begin{result}
+ROC points $(FPR,TPR)$: $(0,0),(0,\frac13),(0,\frac23),(\frac14,\frac23),(\frac14,1),(\frac12,1),(\frac34,1),(1,1)$. $\mathrm{AUC}=11/12\approx0.917$.
+\end{result}
+\st1 Lower $t$ through the sorted scores $0.9,0.8,0.7,0.4,0.3,0.2,0.1$: each positive moves the point up by $1/3$, each negative right by $1/4$.
+\st2 Area (step function): $\frac14\cdot\frac23+\frac34\cdot1=\frac16+\frac34=\frac{11}{12}$.
+\st3 Pair count: $3\times4=12$ (positive, negative) pairs; $0.9$ and $0.8$ beat all 4 negatives, $0.4$ beats 3: $11/12=P(S_1>S_0)$ (\sD{38}). Ties count $\frac12$.
+\st4 Any strictly increasing transform of the scores keeps the order, hence the same AUC.
+\end{deriv}
+
+\begin{deriv}{x7:interview}{Recover the two interview confusion matrices from the margins}
+\begin{setting}
+All candidates take a work sample. $Y=1$ means pass and $\hat Y=1$ means invited. Groups $a,b$ each have 100 candidates, with 20 and 60 passes and 24 and 52 invitations respectively. Later we learn that 16 invitees in $a$ and 48 in $b$ passed. \src{L7 s90--92}
+\end{setting}
+\begin{result}
+In order $(TP,FP,FN,TN)$, the counts are $(16,8,4,72)$ for $a$ and $(48,4,12,36)$ for $b$.
+\end{result}
+\st1 From the margins compute invitation rates $24/100$ and $52/100$, a 28-point gap. TPR, FPR and PPV also require the overlap between passes and invitations, namely $TP$.
+\st2 Subtract the overlap from invitations to get $FP$ and from passes to get $FN$. Subtract $FP$ from the count of candidates who failed to get $TN$.
+\st3 Group $a$: $FP=24-16=8$, $FN=20-16=4$, $TN=(100-20)-8=72$. Check $16+8+4+72=100$.
+\st4 Group $b$: $FP=52-48=4$, $FN=60-48=12$, $TN=(100-60)-4=36$. Check $48+4+12+36=100$. For the remaining rates and criteria see \sheet{l7, Fairness criteria \shp{18,19}}.
+\end{deriv}
+
+\begin{deriv}{x7:misses}{Explain why 4 and 12 missed applicants can satisfy equality of opportunity}
+\begin{setting}
+Interview counts from \X{x7:interview}. \src{L7 s92}
+\end{setting}
+\begin{result}
+Both groups miss $20\%$ of qualified applicants, so their TPRs agree.
+\end{result}
+\st1 Among applicants who passed, $FNR_a=4/20=0.20$ and $FNR_b=12/60=0.20$. Thus $TPR_a=TPR_b=1-0.20=0.80$.
+\st2 Group $b$ has three times as many qualified applicants ($60/20=3$). The equal miss fractions give three times as many misses ($12/4=3$).
+\end{deriv}
+
+\begin{deriv}{x7:average}{Can all three fairness criteria hold at pass rates of 20\% and 60\%?}
+\begin{setting}
+The firm observes work-sample results for invited and rejected applicants. Base rates are $0.20$ in group $a$ and $0.60$ in group $b$. \src{L7 s101}
+\end{setting}
+\begin{result}
+The two base rates would have to be equal under independence and sufficiency, so the three criteria cannot all hold.
+\end{result}
+\st1 Independence gives the same invitation fraction $r$ in both groups. Sufficiency gives the same pass fraction $u$ among invitees and the same pass fraction $v$ among rejected applicants in both groups.
+\st2 Each group's pass rate is $ru+(1-r)v$. If one stratum is empty, omit that stratum and use the pass rate in the other.
+\st3 The average must be the same in both groups, contradicting $0.20\ne0.60$.
+\end{deriv}
+
+\begin{deriv}{x7:ind-suff}{Prove that independence and sufficiency conflict when base rates differ}
+\begin{setting}
+$S\in\{a,b\}$ with both groups present, $Y,\hat Y\in\{0,1\}$. Suppose $\hat Y\perp S$ and $Y\perp S\mid\hat Y$. \src{L7 s102}
+\end{setting}
+\begin{result}
+$P(Y=1\mid S=g)=P(Y=1)$ for every group $g$, contradicting unequal base rates.
+\end{result}
+\st1 By total probability, $P(Y=1\mid S=g)=\sum_d P(Y=1\mid\hat Y=d,S=g)P(\hat Y=d\mid S=g)$, summing over the supported decisions.
+\st2 Sufficiency replaces the first factor by $P(Y=1\mid\hat Y=d)$. Independence replaces the second by $P(\hat Y=d)$ and ensures the same supported decisions in each group.
+\st3 The sum is now $P(Y=1)$ by total probability. Hence both groups have the same base rate.
+\end{deriv}
+
+\begin{deriv}{x7:ind-sep}{Prove that independence and separation conflict when base rates differ, unless $\hat Y\perp Y$ \own}
+\begin{setting}
+$S\in\{a,b\}$, $p_g=P(Y=1\mid S=g)$, $p_a\ne p_b$; separation gives common $TPR$, $FPR$. \src{L7 s99--100}
+\end{setting}
+\begin{result}
+Independence and separation together force $TPR=FPR$, i.e.\ $\hat Y\perp Y$ (a useless, random-like decision).
+\end{result}
+\st1 $P(\hat Y=1\mid S=g)=TPR\,p_g+FPR(1-p_g)=FPR+(TPR-FPR)p_g$.
+\st2 Independence equates this for $g=a,b$: $(TPR-FPR)(p_a-p_b)=0$, so $TPR=FPR$.
+\st3 Together with \X{x7:ind-suff} and \sD{39}: with different base rates, no two of independence, separation, sufficiency can hold together except in degenerate cases (independence $+$ sufficiency: never).
+\end{deriv}
+
+\begin{deriv}{x7:perfect}{Which fairness criteria does a perfect interview classifier satisfy?}
+\begin{setting}
+Invite exactly the applicants who pass, so $\hat Y=Y$. In groups $a,b$, respectively 20 and 60 of 100 applicants pass. \src{L7 s103}
+\end{setting}
+\begin{result}
+Equalized odds and predictive parity hold. Demographic parity fails because the invitation rates are $20\%$ and $60\%$.
+\end{result}
+\st1 In $a$, $(TP,FP,FN,TN)=(20,0,0,80)$. In $b$, $(TP,FP,FN,TN)=(60,0,0,40)$.
+\st2 In both groups $TPR=1$ and $FPR=0$, so equalized odds holds. Also $PPV=1$ and $NPV=1$, so predictive parity and full sufficiency hold.
+\st3 The invitation rate equals the pass rate in each group: $20/100$ versus $60/100$. Perfect decisions reproduce the base-rate difference.
+\end{deriv}
+
+\begin{deriv}{x7:fairnum}{Check all fairness criteria for given group counts (demographic parity without equal opportunity) \own}
+\begin{setting}
+Group $a$: 100 applicants, 50 pass, 40 invited, of whom 30 passed. Group $b$: 100 applicants, 20 pass, 40 invited, of whom 18 passed. \src{L7 s90--104 method}
+\end{setting}
+\begin{result}
+$(TP,FP,FN,TN)$: $a=(30,10,20,40)$, $b=(18,22,2,58)$. Invitation rate $0.40$ both: demographic parity holds. $TPR$ $0.60$ vs $0.90$: equality of opportunity (and equalized odds) fails. $FPR$ $0.20$ vs $0.275$. $PPV$ $0.75$ vs $0.45$, $NPV$ $40/60\approx0.67$ vs $58/60\approx0.97$: predictive parity fails.
+\end{result}
+\st1 $FP=$ invited $-TP$; $FN=$ passes $-TP$; $TN=$ (applicants $-$ passes) $-FP$. Check sums $=100$.
+\st2 Rates: $TPR=TP/\text{passes}$, $FPR=FP/\text{fails}$ ($10/50$, $22/80$), $PPV=TP/\text{invited}$, $NPV=TN/(TN+FN)$.
+\st3 Reading: equal invitation rates hide that only $60\%$ of qualified $a$ applicants are invited versus $90\%$ in $b$: demographic parity ignores $Y$.
+\end{deriv}
+
+\begin{deriv}{x7:mitigation}{At which stages can a learning pipeline address unfairness?}
+\begin{setting}
+Choose a fairness criterion first, e.g.\ equal recall across groups. \src{L7 s107, s115}
+\end{setting}
+\begin{result}
+Modify the training data, incorporate the criterion into learning, or adjust the deployed predictor.
+\end{result}
+\st1 Preprocess by relabeling, resampling, or learning a fair representation.
+\st2 During fitting, minimize risk with constraints or a penalty. Reduction methods solve a sequence of standard supervised learning problems.
+\st3 Postprocess by correcting a fitted classifier or its outputs, e.g.\ choose group thresholds at a common ROC point for equalized odds. \sD{38}
+\end{deriv}
+
+\begin{deriv}{x7:exact}{Write risk minimization and ERM under exact equality of opportunity}
+\begin{setting}
+Score $f(X,S)$, decision $\hat Y_f=\ind\{f(X,S)>0\}$, and $TPR_g(f)=P(\hat Y_f=1\mid Y=1,S=g)$. Both groups contain positives. \src{L7 s108, s110}
+\end{setting}
+\begin{result}
+$\displaystyle\min_{f\in\mathcal F} P(\hat Y_f\ne Y)\quad\text{subject to}\quad TPR_a(f)=TPR_b(f)$.
+\end{result}
+\st1 The objective is population classification error. Equal recall is the equality-of-opportunity constraint. It leaves the FPR unconstrained.
+\st2 For empirical risk minimization, replace the objective by $\hat L_{\rm train}(f)=n^{-1}\sum_i\ind\{\hat Y_i\ne Y_i\}$ and replace both recalls by their training-set estimates. Set $\varepsilon=0$ in \X{x7:relax}.
+\end{deriv}
+
+\begin{deriv}{x7:cost}{Show that exact equality of opportunity can limit accuracy to the constant baseline \own}
+\begin{setting}
+Let groups $a,b$ be equally likely, with $P(Y=1\mid S=a)=0.2$ and $P(Y=1\mid S=b)=0.6$. The features $X$ are independent of $Y$ given $S$. \src{L7 s109}
+\end{setting}
+\begin{result}
+For this distribution, every classifier based on $(X,S)$ with equal recall has accuracy at most $\max\{P(Y=0),P(Y=1)\}$.
+\end{result}
+\st1 Within a group the score and decision are independent of $Y$. Thus $TPR_g=FPR_g=P(\hat Y=1\mid S=g)$.
+\st2 Exact equality of opportunity makes both groups' positive decision probabilities equal to some $r$. Conditional on either label, the positive decision probability remains $r$ after averaging over the groups.
+\st3 Accuracy is $rP(Y=1)+(1-r)P(Y=0)$, a weighted average bounded by the larger class probability. The constant majority prediction attains the bound.
+\st4 Here the constant baseline is $P(Y=0)=(0.8+0.4)/2=0.6$. Predicting positive in $b$ and negative in $a$ reaches $(0.8+0.6)/2=0.7$ accuracy, with recalls $0$ and $1$.
+\end{deriv}
+
+\begin{deriv}{x7:relax}{Compute each empirical recall and write the relaxed fair ERM problem}
+\begin{setting}
+Training triples $(X_i,S_i,Y_i)$, $\hat Y_i=\ind\{f(X_i,S_i)>0\}$, and $\varepsilon\in[0,1]$. Each group has at least one training positive. \src{L7 s110}
+\end{setting}
+\begin{result}
+$\displaystyle\min_{f\in\mathcal F}\hat L_{\rm train}(f)
+\quad\text{subject to}\quad
+\big|\widehat{TPR}_{a,\rm train}(f)-\widehat{TPR}_{b,\rm train}(f)\big|\le\varepsilon$.
+\end{result}
+\st1 For each group $g$ count true positives and divide by all actual positives in $g$:
+$\displaystyle\widehat{TPR}_{g,\rm train}(f)=
+\frac{\sum_i\ind\{S_i=g,Y_i=1,\hat Y_i=1\}}
+{\sum_i\ind\{S_i=g,Y_i=1\}}$.
+\st2 Take the absolute difference. Of the rules meeting this bound on the training data, choose one of minimum training error.
+\st3 $\varepsilon=0$ requires equal empirical recall, and $\varepsilon=1$ permits all recall gaps. Raising $\varepsilon$ expands the feasible set, so its optimal training error can only fall or stay fixed.
+\end{deriv}
+
+\begin{deriv}{x7:penalty}{Fit models with a penalty on the training recall gap}
+\begin{setting}
+The score $f$ yields $\hat Y_i=\ind\{f(X_i,S_i)>0\}$. Compute empirical recalls as in \X{x7:relax}. \src{L7 s112}
+\end{setting}
+\begin{result}
+$\displaystyle f_\lambda\in\argmin_{f\in\mathcal F}
+\big\{\hat L_{\rm train}(f)+\lambda\hat D_{\rm train}(f)\big\}$,
+where $\hat D_{\rm train}(f)=|\widehat{TPR}_{a,\rm train}(f)-\widehat{TPR}_{b,\rm train}(f)|$ and $\lambda\ge0$.
+\end{result}
+\st1 Compute the training error and the nonnegative training gap for each candidate rule.
+\st2 Minimize their weighted sum for each candidate $\lambda$. At $\lambda=0$ this is unconstrained ERM. Larger $\lambda$ makes each unit of gap more costly in the training objective.
+\st3 Validate the fitted rules with the separate tolerance $\varepsilon$ using \X{x7:validate}.
+\end{deriv}
+
+\begin{deriv}{x7:validate}{Choose a training penalty weight by validation accuracy and a fairness tolerance}
+\begin{setting}
+Take a grid $\Lambda$ of penalty weights and an acceptable validation gap $\varepsilon$. Both validation groups have positives. \src{L7 s113--114}
+\end{setting}
+\begin{result}
+$\displaystyle\hat\lambda\in\argmax_{\lambda\in\Lambda:\ \hat D_{\rm val}(f_\lambda)\le\varepsilon}
+\widehat{\mathrm{Accuracy}}_{\rm val}(f_\lambda)$ when the feasible set is nonempty.
+\end{result}
+\st1 On training data, fit one $f_\lambda$ for each $\lambda\in\Lambda$ as in \X{x7:penalty}.
+\st2 On validation data, compute accuracy and $\hat D_{\rm val}=|\widehat{TPR}_{a,\rm val}-\widehat{TPR}_{b,\rm val}|$ for each fitted rule.
+\st3 Keep the models satisfying $\hat D_{\rm val}\le\varepsilon$. Choose the largest validation accuracy among those, or report that the grid has no feasible candidate.
+\st4 Evaluate the selected classifier once on held-out test data and report both its accuracy and recall gap.
+\end{deriv}
+
+\begin{deriv}{x7:grid}{Select the penalty weight for three recall-gap tolerances}
+\begin{setting}
+The first four columns are the validation results. The last is the absolute recall gap in percentage points. \src{L7 s114}
+\par\smallskip
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+$\lambda$ & Accuracy & $\widehat{TPR}_a$ & $\widehat{TPR}_b$ & Gap \\
+\midrule
+$0$ & $88\%$ & $72\%$ & $82\%$ & $|72-82|=10$ points \\
+$0.5$ & $87\%$ & $77\%$ & $81\%$ & $|77-81|=4$ points \\
+$2$ & $85\%$ & $79\%$ & $80\%$ & $|79-80|=1$ point \\
+\bottomrule
+\end{tabular}
+\end{setting}
+\begin{result}
+At $\varepsilon=0.05$ choose $\lambda=0.5$. At $\varepsilon=0.02$ choose $\lambda=2$. At $\varepsilon=0$ none qualify.
+\end{result}
+\st1 For $0.05$ (5 points), gaps of 4 and 1 qualify. Among them $87\%>85\%$, so select $\lambda=0.5$.
+\st2 For $0.02$ (2 points), only the gap of 1 qualifies, so select $\lambda=2$.
+\st3 For $0$, the smallest gap is still $0.01>0$. Report no feasible candidate in this grid.
+\end{deriv}
+
+\section{Corrections to the main sheet and to the PC7 correction}
+{\small
+\begin{itemize}
+\item \textbf{Main sheet, l7 row `Imbalanced data', third bullet (corrected in the current sheet).} The printed L7 s50 is \emph{not} a slip: for 8 negatives and 2 positives it gives $\mathrm{Acc}=\frac8{10}TNR+\frac2{10}TPR$ and $\mathrm{BA}=\frac12TNR+\frac12TPR$. General form: $\mathrm{Acc}=\frac{N_-}N TNR+\frac{N_+}N TPR$. Worked example: \X{x7:ba}. \src{L7 s50}
+\item \textbf{L7 s6 and s16 accuracy example.} The table lists (True, Predicted) $=(\checkmark,\checkmark),(\times,\checkmark),(\checkmark,\times)$ and the slide prints $\mathrm{Acc}=2/3\approx0.67$. Comparing labels row by row, only instance 1 matches, so the accuracy of that table is $1/3\approx0.33$; $2/3$ is obtained only if the ``Predicted'' column is read as ``prediction correct?''. In an exam, compare true and predicted labels and say which reading you use. \src{L7 s6, s16}
+\item \textbf{L7 s57 Brier baseline.} ``Random guessing on balanced data gives $BS\approx0.25$'' holds for the constant forecast $p=0.5$: $(0.5-y)^2=0.25$ for every $y\in\{0,1\}$, at any prevalence (main sheet's ``Always 0.5: 0.25'' is right). Random \emph{hard} guesses $p\in\{0,1\}$ by a fair coin give expected $BS=0.5$; $p\sim U[0,1]$ independent of $y$ gives $\E[(p-y)^2]=1/3$. \src{L7 s57}
+\item \textbf{L7 s45 random classifier.} ``Precision $\approx0.5$'' holds only at prevalence $0.5$; in general a coin-flip predictor has recall $0.5$ and precision $=P(Y=1)$ (PR reference points row). \src{L7 s45}
+\item \textbf{L7 s110, s112 recall gap.} Both the tolerance constraint and the penalty use the absolute gap $|\widehat{TPR}_a-\widehat{TPR}_b|$ (a signed gap would let a large negative gap pass). Use the same magnitude for validation and test (\X{x7:validate}). \src{L7 s110--114}
+\item \textbf{PC7.1 Q2 (printed solution).} The middle sum repeats $\ind_{y_i=1}\ind_{\hat y_i=1}$ twice; correct: $\ind_{\hat y_i=y_i}=\ind_{y_i=1}\ind_{\hat y_i=1}+\ind_{y_i=0}\ind_{\hat y_i=0}$, so $\mathrm{Acc}=\frac{TP+TN}N=\frac{TP+TN}{N_++N_-}$. The main sheet (\sD{35}, appx PC7.1) already has the correct form. \src{PC7.1 p.~1}
+\item \textbf{PC7.1 Q3 ``discuss''.} The printed answer only says $\mathrm{Acc}_k$ ``changes with $k$''. Precisely: $\frac{d}{dk}\frac{kTP+TN}{kN_++N_-}$ has the sign of $TP\,N_--TN\,N_+=N_+N_-(TPR-TNR)$, so $\mathrm{Acc}_k$ increases in $k$ iff $TPR>TNR$, and $\mathrm{Acc}_k\to TPR$ as $k\to\infty$. \src{PC7.1 p.~2}
+\item \textbf{PC7.3 Q1 threshold wording.} The classifier is $\hat Y=\ind\{S\ge t\}$ but the solution writes $TPR(t)=P(S>t\mid Y=1)$. For a continuous score $P(S=t)=0$, so both equal $1-F_1(t)$ (and $FPR(t)=1-F_0(t)$). With atoms (discrete scores) use $P(S\ge t\mid Y=y)=1-F_y(t^-)$. \src{PC7.3 p.~4}
+\item \textbf{PC7.3 Q4.} (i) Delete ``$\forall t$'': equalized odds is a property of the deployed rule, i.e.\ $TPR_a=TPR_{\tilde a}$ and $FPR_a=FPR_{\tilde a}$ at the thresholds actually used. Requiring it for every $t$ means the two groups have identical score laws given $Y$. (ii) An intersection of the two groups' ROC curves gives a common pair $(FPR,TPR)$ attained at group-specific thresholds $t_a,t_{\tilde a}$ (in general $t_a\ne t_{\tilde a}$). A single shared threshold works only if $TPR_a(t)=TPR_{\tilde a}(t)$ and $FPR_a(t)=FPR_{\tilde a}(t)$ at the same $t$. The endpoints $(0,0)$, $(1,1)$ are always common but trivial. \sD{38} \src{PC7.3 p.~4}
+\item \textbf{PC7.4 degenerate cases.} Assume $0<p_g<1$ in both groups. $TPR=0$: no true positives, so with $FPR>0$ every predicted positive is wrong ($PPV=0$ in both groups). $FPR=0$: no false positives, so with $TPR>0$ every predicted positive is right ($PPV=1$). If both are $0$ nobody is predicted positive and $PPV$ is undefined. The step ``simplifying and using $p_0\ne p_1$'' only cancels $TPR^2p_0p_1$; $p_0\ne p_1$ is used at the last step $TPR\cdot FPR\,(p_0-p_1)=0\Rightarrow TPR\cdot FPR=0$. \sD{39} \src{PC7.4 p.~5}
+\end{itemize}}
+
+\section{Question finder}
+{\small
+\begin{itemize}
+\item Metrics, surrogates, train/validation/test roles $\to$ \xrow{Evaluation and classification \shp{46}}, \xrow{Surrogate loss \shp{46}}, \sheet{l7, Loss vs metric \shp{16}}.
+\item Confusion matrices and accuracy on imbalanced data $\to$ \X{x7:alwaysyes}, \X{x7:matrices}, \X{x7:cm8}, \X{x7:multiclass}, \sheet{l7, Accuracy paradox \shp{16}}, \sheet{mock I.9, I.11 \shp{42}}, Corrections (s6).
+\item Indicators, precision, recall, specificity, $F_1$, TPR at fixed FPR $\to$ \X{x7:cm8}, \X{x7:f1bounds}, \sD{35}, \sheet{l7, Confusion matrix through Threshold \shp{16}}.
+\item Oversampling, weighting, balanced accuracy and balanced MSE $\to$ \xrow{Oversampling \shp{46}}, \X{x7:ba}, \sD{35}, \sD{36}, \sheet{PC7.1 \shp{42}}, \sheet{mock III.2 \shp{44}}, Corrections (s50, PC7.1).
+\item Threshold choice, ROC and PR baselines $\to$ \xrow{Threshold and ROC \shp{46}}, \xrow{PR reference points \shp{46}}, \X{x7:prev}, \sheet{l7, Threshold, ROC/AUC and PR curve \shp{17,18}}.
+\item AUC integral, ranking probability and invariance $\to$ \X{x7:auc}, \X{x7:aucpairs}, \sD{38}, \sheet{PC7.3 \shp{42}}, Corrections (PC7.3 Q1).
+\item Forecasts, reliability diagrams and calibrators $\to$ \X{x7:rain}, \xrow{Post-hoc calibration \shp{47}}, \sheet{l7, Calibration \shp{18}}.
+\item Brier score, log loss, proper scoring rules $\to$ \xrow{Proper scoring rule \shp{47}}, \X{x7:rain}, \sD{37}, \sheet{PC7.2 \shp{42}}, Corrections (s57).
+\item MAE, RMSE, MAPE, residuals and interval coverage $\to$ \X{x7:regnum}, \xrow{MAPE and variants \shp{47}}, \xrow{Regression calibration \shp{47}}, \sheet{l7, Regression metrics, Residual plots \shp{18}}.
+\item Sums of squares, $R^2$ and adjusted $R^2$ $\to$ \X{x7:r2}, \X{x7:adjr2}.
+\item Sensitive attributes, proxies and criteria $\to$ \xrow{Sensitive group at prediction \shp{47}}, \xrow{Three criteria in words \shp{47}}, \sheet{l7, Fairness \shp{18}}.
+\item Interview counts, rates and missed applicants $\to$ \X{x7:interview}, \X{x7:misses}, \X{x7:fairnum}, \sheet{l7, Fairness criteria \shp{18,19}}.
+\item Fairness compatibility and perfect prediction $\to$ \X{x7:average}, \X{x7:ind-suff}, \X{x7:ind-sep}, \X{x7:perfect}, \sD{39}, \sheet{PC7.4 \shp{42}}, Corrections.
+\item Equalized odds thresholds and mitigation $\to$ \sD{38}, \X{x7:mitigation}, Corrections (PC7.3 Q4).
+\item Exact, relaxed and penalized fair ERM $\to$ \X{x7:exact}, \X{x7:cost}, \X{x7:relax}, \X{x7:penalty}.
+\item Choose $\lambda$ at tolerance $\varepsilon$ $\to$ \X{x7:validate}, \X{x7:grid}.
+\end{itemize}
+}

@@ -1,0 +1,313 @@
+{
+ "high dimension ($d>n$)": [
+  "row:x5.tex:Examples with",
+  "row:l5.tex:Why OLS fails when",
+  "x1:minnorm",
+  "x5:minnorm"
+ ],
+ "high-dimensional data": [
+  "row:x5.tex:Examples with",
+  "row:l5.tex:Why OLS fails when"
+ ],
+ "data leakage": [
+  "row:l6.tex:-fold CV",
+  "row:l2.tex:Feature scaling",
+  "x6:cv",
+  "x6:tf"
+ ],
+ "leakage (preprocessing)": [
+  "row:l6.tex:-fold CV",
+  "row:l2.tex:Feature scaling",
+  "x6:tf"
+ ],
+ "preprocessing inside CV": [
+  "row:l6.tex:-fold CV",
+  "x6:cv",
+  "x6:tf"
+ ],
+ "Pipeline (scikit-learn)": [
+  "row:l6.tex:-fold CV"
+ ],
+ "scaler fitted on training data only": [
+  "row:l2.tex:Feature scaling",
+  "row:x5.tex:Standardization",
+  "x6:tf"
+ ],
+ "NPV": [
+  "row:back.tex:Classification metrics",
+  "x7:cm8"
+ ],
+ "negative predictive value": [
+  "row:back.tex:Classification metrics",
+  "x7:cm8"
+ ],
+ "macro average": [
+  "x7:multiclass"
+ ],
+ "macro recall / precision": [
+  "x7:multiclass"
+ ],
+ "per-class precision and recall": [
+  "x7:multiclass"
+ ],
+ "reliability diagram": [
+  "row:l7.tex:Calibration",
+  "x7:rain"
+ ],
+ "calibration curve": [
+  "row:l7.tex:Calibration"
+ ],
+ "optimistic training error": [
+  "row:l1.tex:Overfitting, train",
+  "row:l6.tex:Overfitting, underfitting",
+  "row:x6.tex:Three error regimes"
+ ],
+ "optimism of the validation score": [
+  "row:l6.tex:Train / validation / test",
+  "x6:cv",
+  "x6:tf"
+ ],
+ "optimism of the CV score": [
+  "row:l6.tex:Grid search, tuning",
+  "x6:cv"
+ ],
+ "selection bias (tuning)": [
+  "x6:cv",
+  "row:l6.tex:Grid search, tuning",
+  "row:l6.tex:Train / validation / test"
+ ],
+ "lasso diamond": [
+  "row:l5.tex:Penalty",
+  "row:x2.tex:Metric geometry"
+ ],
+ "ball geometry (ridge vs lasso)": [
+  "row:l5.tex:Penalty"
+ ],
+ "ridge vs lasso geometry": [
+  "row:l5.tex:Penalty",
+  "d:pencon"
+ ],
+ "$L_1$ ball": [
+  "row:x2.tex:Metric geometry",
+  "row:l5.tex:Penalty"
+ ],
+ "Gauss--Markov assumptions": [
+  "row:l1.tex:Statistical model, Gauss",
+  "d:gm",
+  "row:x1.tex:Random design"
+ ],
+ "BLUE": [
+  "d:gm",
+  "x1:gls",
+  "row:l1.tex:Statistical model, Gauss"
+ ],
+ "homoscedastic errors": [
+  "row:x1.tex:Random design",
+  "d:gm",
+  "x1:gls"
+ ],
+ "continuous features in trees": [
+  "row:x3.tex:Number of candidate splits",
+  "row:l3.tex:Gain of a split",
+  "row:l3.tex:Decision tree",
+  "x3:regsplit"
+ ],
+ "threshold split": [
+  "row:x3.tex:Number of candidate splits",
+  "row:l3.tex:Gain of a split",
+  "row:l3.tex:ID3 vs CART",
+  "row:x3.tex:Random splits"
+ ],
+ "numeric feature (trees)": [
+  "row:x3.tex:Number of candidate splits",
+  "row:l3.tex:Decision tree"
+ ],
+ "cosine distance": [
+  "row:x2.tex:Cosine similarity",
+  "row:l2.tex:Distance, norms"
+ ],
+ "unit sphere (cosine vs Euclidean ranking)": [
+  "row:x2.tex:Cosine similarity"
+ ],
+ "Euclidean ranking on the sphere": [
+  "row:x2.tex:Cosine similarity"
+ ],
+ "depth vs height of a tree": [
+  "d:treevc",
+  "row:x3.tex:Depth-"
+ ],
+ "height of a tree": [
+  "d:treevc"
+ ],
+ "Boolean function as a tree": [
+  "d:treevc",
+  "row:x3.tex:Instability and bagging",
+  "row:x3.tex:Depth-"
+ ],
+ "bootstrap": [
+  "row:l6.tex:Bootstrap",
+  "row:x6.tex:Bootstrap assessment",
+  "d:boot",
+  "row:l3.tex:Random forest",
+  "row:x3.tex:Instability and bagging"
+ ],
+ "out-of-bag (OOB)": [
+  "d:boot",
+  "row:l6.tex:Bootstrap",
+  "row:x6.tex:Bootstrap assessment"
+ ],
+ "bagging": [
+  "row:x3.tex:Instability and bagging",
+  "row:l3.tex:Random forest",
+  "x3:forest-var"
+ ],
+ "masking (least-squares classification)": [
+  "row:x4.tex:Least-squares failure figures"
+ ],
+ "outliers (least-squares classification)": [
+  "row:x4.tex:Least-squares failure figures",
+  "row:l4.tex:Why not least squares"
+ ],
+ "least squares for classification": [
+  "row:x4.tex:Least-squares class scores",
+  "row:x4.tex:Least-squares failure figures",
+  "row:l4.tex:Why not least squares",
+  "x4:three"
+ ],
+ "outliers (MAE vs RMSE)": [
+  "row:l7.tex:Regression metrics"
+ ],
+ "at least one (complement)": [
+  "x0:pmf-cdf",
+  "row:x0.tex:Binomial"
+ ],
+ "Poisson, at least one": [
+  "x0:pmf-cdf"
+ ],
+ "one-hot encoding": [
+  "row:x4.tex:Classification regions",
+  "row:x4.tex:Least-squares class scores",
+  "row:x2.tex:Binary or nominal feature"
+ ],
+ "Kolmogorov axioms": [
+  "row:x0.tex:Probability space"
+ ],
+ "LOTUS": [
+  "row:x0.tex:Expectation of a function"
+ ],
+ "parametric vs non-parametric": [
+  "row:x2.tex:Fixed neural network",
+  "row:l2.tex:Parametric vs non-parametric"
+ ],
+ "lazy learning": [
+  "row:x2.tex:Memory-based learning"
+ ],
+ "interpretability (trees)": [
+  "row:x3.tex:Reading a tree"
+ ],
+ "C4.5": [
+  "row:x3.tex:Binary entropy, gain ratio"
+ ],
+ "gain ratio": [
+  "row:x3.tex:Binary entropy, gain ratio"
+ ],
+ "generative vs discriminative": [
+  "row:x4.tex:Generative vs discriminative"
+ ],
+ "softmax": [
+  "row:x4.tex:Categorical likelihood",
+  "row:l4.tex:Multiclass"
+ ],
+ "temperature scaling": [
+  "row:x7.tex:Post-hoc calibration",
+  "row:l7.tex:Calibration"
+ ],
+ "Platt scaling": [
+  "row:x7.tex:Post-hoc calibration",
+  "row:l7.tex:Calibration"
+ ],
+ "isotonic regression": [
+  "row:x7.tex:Post-hoc calibration",
+  "row:l7.tex:Calibration"
+ ],
+ "regularization path": [
+  "row:x5.tex:Regularization path"
+ ],
+ "standardization": [
+  "row:x5.tex:Standardization",
+  "row:l5.tex:Feature scaling"
+ ],
+ "unpenalized intercept": [
+  "row:x5.tex:Unpenalized intercept"
+ ],
+ "patience (early stopping)": [
+  "row:x5.tex:Early stopping"
+ ],
+ "random search": [
+  "row:x6.tex:Tuning heuristics",
+  "row:l6.tex:Grid search, tuning"
+ ],
+ "Optuna": [
+  "row:x6.tex:Tuning frameworks"
+ ],
+ "law of total expectation": [
+  "d:tower",
+  "row:l3.tex:Conditional expectation, tower"
+ ],
+ "two-stage experiment": [
+  "d:tower",
+  "x0:joint"
+ ],
+ "design matrix": [
+  "row:x1.tex:Feature engineering",
+  "row:x1.tex:Basis-function examples",
+  "row:l1.tex:Intercept trick",
+  "row:l1.tex:Feature maps"
+ ],
+ "polynomial features": [
+  "row:x1.tex:Basis-function examples",
+  "row:l1.tex:Feature maps"
+ ],
+ "equivalent distances on C([0,1])": [
+  "x2:function-metrics",
+  "row:l2.tex:Distance, norms"
+ ],
+ "feature subsampling (random forest)": [
+  "row:l3.tex:Random forest",
+  "x3:forest-var"
+ ],
+ "decorrelation of trees": [
+  "x3:forest-var",
+  "row:l3.tex:Random forest"
+ ],
+ "pre-pruning (stopping rules)": [
+  "row:l3.tex:Decision tree",
+  "row:l3.tex:Pruning, choosing depth",
+  "row:x3.tex:Tree-size penalty"
+ ],
+ "stopping criteria (trees)": [
+  "row:l3.tex:Decision tree",
+  "row:l3.tex:Pruning, choosing depth"
+ ],
+ "max depth, min leaf size": [
+  "row:l3.tex:Pruning, choosing depth",
+  "row:l3.tex:Decision tree"
+ ],
+ "bias-complexity trade-off": [
+  "row:l3.tex:Approximation vs estimation",
+  "row:l6.tex:Overfitting, underfitting",
+  "x6:growth"
+ ],
+ "proxy variables (fairness)": [
+  "row:l7.tex:Fairness",
+  "row:x7.tex:Sensitive group at prediction"
+ ],
+ "removing the sensitive attribute": [
+  "row:l7.tex:Fairness",
+  "row:x7.tex:Sensitive group at prediction"
+ ],
+ "centred features (intercept)": [
+  "row:x5.tex:Unpenalized intercept",
+  "x1:simple"
+ ]
+}

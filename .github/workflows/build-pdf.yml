@@ -39,17 +39,28 @@ jobs:
           # commands, so the build stays hermetic and reproducible.
           args: -pdf -file-line-error -halt-on-error -interaction=nonstopmode
 
-      - name: Give the PDF a descriptive name
-        run: mv main.pdf ML1-exam-book.pdf
+      - name: Compile ext/ext_main.tex
+        uses: xu-cheng/latex-action@4.1.0
+        with:
+          working_directory: ext
+          root_file: ext_main.tex
+          args: -pdf -file-line-error -halt-on-error -interaction=nonstopmode
+
+      - name: Give the PDFs descriptive names
+        run: |
+          mv main.pdf ML1-exam-book.pdf
+          mv ext/ext_main.pdf ML1-exam-book-extension.pdf
 
       - name: Set build metadata
         run: echo "BUILD_DATE=$(date -u '+%Y-%m-%d')" >> "$GITHUB_ENV"
 
-      - name: Upload PDF artifact
+      - name: Upload PDF artifacts
         uses: actions/upload-artifact@v7
         with:
           name: ML1-exam-book
-          path: ML1-exam-book.pdf
+          path: |
+            ML1-exam-book.pdf
+            ML1-exam-book-extension.pdf
           if-no-files-found: error
 
       - name: Create release for this build
@@ -62,11 +73,13 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: "Build #${{ github.run_number }} — ${{ env.BUILD_DATE }}"
           body: |
-            Automatically built PDF for commit `${{ github.sha }}` (${{ env.BUILD_DATE }}).
+            Automatically built PDFs for commit `${{ github.sha }}` (${{ env.BUILD_DATE }}).
 
             Commit: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          files: ML1-exam-book.pdf
+          files: |
+            ML1-exam-book.pdf
+            ML1-exam-book-extension.pdf
           fail_on_unmatched_files: true
           # Mark this build as the latest release (drives releases/latest/download).
           make_latest: true

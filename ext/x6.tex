@@ -1,0 +1,367 @@
+% !TEX root = ext_main.tex
+\topic{E6 Generalization, validation and learning theory}
+\section{Concept tables}
+
+{\small L6 uses $N$, $R_{\mathrm{train}}$, $R_{\mathrm{test}}$ for PC6's $n$, $\hat R_n$, $R$. In the theory bounds, $R$ is population risk.}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Reading training and validation errors}
+Eye chart & Repeated practice on the same Snellen chart can reward memorization. & A fresh chart plays the role of independent test data. \src{L6 s6}\\
+Polynomial simulation & The validation MSEs in the main sheet use 120 independent observations from the same distribution. The dashed curve is the true conditional mean. \sheet{l6 row `Overfitting, underfitting' \shp{14}} & With 15 independent training samples of 32 observations each, degree 12 varies most visibly near the boundaries. What you see in the error-versus-degree plot (log scale, degrees 1--12): training MSE only decreases; validation MSE drops to its low near degree 3 ($0.061$) and then grows, reaching $1.153$ at degree 12. One simulation: an empirical illustration, not a theorem. \src{L6 s9--11}\\
+Three error regimes & Large train and test errors suggest underfitting. Small train and large test error suggest memorization. Small train and test errors indicate learning in this comparison. & In the darts analogy these correspond to high bias with low variance, low bias with high variance, and a good balance. The decomposition uses squared loss and finite second moments. \sheet{l3 row `Bias-variance-noise' \shp{7}} \src{L6 s13--15, 22}\\
+Diagnosing a poor fit & Poor training performance flags possible underfitting. Try a more flexible class or another algorithm. & Very flexible models can learn sample noise. Use held-out validation or resampling to detect overfitting. \src{L6 s22--24}\\
+\grp{Tuning and assessment}
+Parameters and hyperparameters & Fitted parameters include linear regression coefficients and the weights and biases of each neural-network layer. & Tuned settings include the kNN distance metric and the minimum samples per tree leaf. \sheet{l6 row `Parameters vs hyperparameters' \shp{14}} \src{L6 s26--27}\\
+Neural-network tuning & Candidate tuples are (layers, neurons, learning rate). $(3,512,0.1)$ scores $85\%$, $(3,1024,0.01)$ scores $80\%$, and $(5,256,0.1)$ scores $92\%$. & Optimize weights separately for each tuple. Choose $(5,256,0.1)$ because $92\%>85\%>80\%$. \src{L6 s33}\\
+Logistic fitting and scoring & Fit $\theta$ by minimizing $J(\theta)=-\frac1m\sum_{i=1}^m\big[y^{(i)}\log\sigma(\theta\T x^{(i)})+(1-y^{(i)})\log(1-\sigma(\theta\T x^{(i)}))\big]$, the mean negative Bernoulli log-likelihood. \sheet{l4 row `Likelihood $\to$ loss' \shp{9}} & On validation data, compare candidates by an application metric such as accuracy or log-likelihood. \sheet{l7 row `Loss vs metric' \shp{16}} \src{L6 s34}\\
+Limits of holdout & A small pool may leave too few observations for fitting or assessment. A single split can give a misleading estimate. & Average held-out scores across repeated holdout, $K$-fold CV (e.g. $K=2,10,N$), LOOCV, or bootstrap to stabilize estimates. Overlap can keep scores correlated. LOOCV is $K=N$ (one slide's ``$K=1$'' is a typo). \sheet{l6 resampling rows \shp{14ff}} \src{L6 s24, 37, 43, 53}\\
+Independent final test & An independent i.i.d. test set gives an unbiased estimate of the selected predictor's risk, conditional on the fitted predictor. & CV and bootstrap repeat assessment on held-out folds or out-of-bag observations in the development pool. Keep the final test separate. \sheet{l6 row `Train / validation / test' \shp{14}} \src{L6 s48--49}\\
+Meaning of ``fold'' & A fold is a livestock enclosure traditionally used for sheep. & The slide shows a dry-stone sheepfold, an old type of European livestock pen. \src{L6 s46}\\
+Bootstrap assessment & From $\{1,\ldots,8\}$, draws $(1,2,2,4,5,5,7,7)$, $(2,3,3,4,6,6,8,8)$, and $(1,1,3,5,6,6,7,8)$ leave out $\{3,6,8\}$, $\{1,5,7\}$, and $\{2,4\}$ respectively. & For $N=8$: $P(\text{a point is OOB})=(7/8)^8\approx0.344$, about $2.75$ OOB points expected (observed: 3, 3, 2). Repeated observations change the training-sample law. Out-of-bag error can be biased for the risk of a procedure trained on $N$ i.i.d. observations. \sD{34} \src{L6 s47}\\
+Continuous grid & Choose a search range and step size for each continuous hyperparameter. & Score the Cartesian product by CV. The optimum is over the sampled settings, and a finer grid increases the cost. \sheet{l6 row `Grid search, tuning' \shp{15}} \src{L6 s51}\\
+Learning equation & Learning $=$ training $+$ testing $+$ tuning. With bars in percentage points, problem 1 compares $10\pm1.25=[8.75,11.25]$ to $8.5\pm2.5=[6,11]$. & Problem 2 compares $5\pm0.25=[4.75,5.25]$ to $4\pm0.5=[3.5,4.5]$. The first pair overlaps and the second is disjoint. Significance depends on what the bars represent and how the estimates were obtained. \src{L6 s52} \own\\
+Counting a kNN grid & Including or excluding each of five features (summer temperature, harvest rainfall, winter rainfall, September temperature, age) yields $2^5=32$ subsets. & Six $k$'s, two distances (Euclidean, Manhattan), and two scalers (standard, min--max) give $32\cdot6\cdot2\cdot2=768$ configurations before adding other model types. If a valid fit requires at least one feature, use $31\cdot6\cdot2\cdot2=744$. \src{L6 s58}\\
+Tuning heuristics & Random search draws candidate combinations and keeps the best validation score among those tried. & Coordinate search (1) initializes all settings, (2) optimizes one setting with the others fixed, and (3) cycles through the settings. Either heuristic can miss the global optimum. \src{L6 s59}\\
+Tuning frameworks & Scikit-learn offers grid and random search. Optuna supports Bayesian optimization. Hyperopt supports flexible spaces and TPE. & Ray Tune supports distributed tuning. Keras Tuner targets deep learning. CV can score each configuration. \src{L6 s62}\\
+\grp{Interpreting the finite-class bound}
+Complex target $f$ & The finite-class bound on $|R(g)-\hat R_N(g)|$ is independent of the target $f$. & A complex $f$ may be poorly approximated by the class, yielding high training error and possibly high risk. Enlarging the class can lower training error and widen the guaranteed gap. \sD{30} \src{L6 s77}\\
+Data and confidence & For a fixed gap tolerance $\epsilon$, \sD{30} gives the sufficient size $N\ge \log(2M/\delta)/(2\epsilon^2)$. & A smaller failure probability $\delta$ raises confidence and requires more data at the same tolerance. A larger $M$ also raises the data requirement, but only through $\log M$. E.g.\ $M=88$, $\epsilon=0.1$, $\delta=0.05$: $N\ge\ln(3520)/0.02\approx408.3$, so $N=409$. \src{L6 s80}\\
+\bottomrule\end{tabularx}}
+
+\section{Generalization and cross-validation}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:nfl}{State and prove the No Free Lunch theorem for binary classification \own}
+\begin{setting}
+Fix any learner $A$ and $1\le n<|\mathcal X|/2$. Let $R_P(h)=P_{(X,Y)\sim P}(h(X)\ne Y)$. \src{L6 s16--19, 69}
+\end{setting}
+\begin{result}
+There exists a distribution $P$ on $\mathcal X\times\{0,1\}$ with a zero-risk labeling rule $f$ and $P_{S\sim P^n}\big(R_P(A(S))\ge 1/8\big)\ge 1/7$. For a randomized learner take probability over its independent randomness as well.
+\end{result}
+\st1 Put uniform input mass on $2n$ distinct points. For the averaging argument, draw their labels independently and fairly, forming a random rule $f$. For each fixed rule $f$, let $P_f$ give $Y=f(X)$, so $R_{P_f}(f)=0$.
+\st2 Condition on the training sample and the learner's randomness. At least $n$ support points were unseen. Each unseen label remains a fair coin, giving conditional misclassification probability $1/2$ at that point. Averaging over inputs, samples and rules gives $\E[R_{P_f}(A(S))]\ge (n/(2n))(1/2)=1/4$.
+\st3 With $q=P(R_{P_f}(A(S))\ge1/8)$ over all this randomness, $1/4\le\E[R_{P_f}(A(S))]\le(1-q)/8+q$, since risk is at most 1. Thus $q\ge1/7$. Averaging over $f$ gives at least one fixed rule with failure probability $\ge1/7$. Take $P=P_f$ for that rule.
+\st4 Example: two rules label $(x_1,x_2,x_3,x^*)$ as $(0,1,0,0)$ and $(0,1,0,1)$. \sheet{l6 row `No free lunch' \shp{14}} Sparsity is another modeling assumption. Trees can suit rule-based data and overfit noisy data. Linear models can miss nonlinear patterns. Compare these restrictions by validation in view of the available data.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:split}{Assign the 30 observations to fitting and assessment in three-fold CV}
+\begin{setting}
+Observations $1,\dots,30$ are split into three held-out groups $F_1,F_2,F_3$ of size 10 (listed in the steps). Question: in each iteration, which observations fit the model and which estimate performance? \src{L6 s40}
+\end{setting}
+\begin{result}
+Each iteration fits on $30-10=20$ observations and assesses on 10. Each observation is used twice for fitting and once for assessment. With fold losses $E_k$ averaged over the 10 held-out observations, the pooled score is $\frac{10}{30}(E_1+E_2+E_3)=\frac13(E_1+E_2+E_3)$.
+\end{result}
+\st1 Assess on $F_1=\{1,3,12,14,15,17,19,21,24,30\}$.\par
+\hspace*{1.5em}Fit on $F_2\cup F_3=\{2,4,5,6,7,8,9,10,11,13,16,18,20,22,23,25,26,27,28,29\}$.
+\st2 Assess on $F_2=\{2,4,7,10,11,18,22,23,25,27\}$.\par
+\hspace*{1.5em}Fit on $F_1\cup F_3=\{1,3,5,6,8,9,12,13,14,15,16,17,19,20,21,24,26,28,29,30\}$.
+\st3 Assess on $F_3=\{5,6,8,9,13,16,20,26,28,29\}$.\par
+\hspace*{1.5em}Fit on $F_1\cup F_2=\{1,2,3,4,7,10,11,12,14,15,17,18,19,21,22,23,24,25,27,30\}$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:cv}{Show what $K$-fold CV estimates in expectation \own}
+\begin{setting}
+$Z_i=(X_i,Y_i)\overset{\rm iid}{\sim}P$, $2\le K\le N$, and $K$ equal folds $F_k$ chosen independently of the observations. Fix the algorithm $A$ and hyperparameters in advance. Use integrable loss and keep all fitting inside the training portion of each fold. \src{L6 s41--42}
+\end{setting}
+\begin{result}
+For $m=N(1-1/K)$ and $S_m\sim P^m$, $\E[\hat R_{CV}]=\E_{S_m}[R(A(S_m))]$, where $R(h)=\E_{Z\sim P}\ell(h,Z)$ is fresh-observation risk. This is the expected risk at training size $m$. \sheet{l6 row `$K$-fold CV' \shp{14}}
+\end{result}
+\st1 Condition on the fold assignment. The observations $S^{(-k)}$ outside $F_k$ have law $P^m$ and are independent of each $Z_i$ inside $F_k$.
+\st2 Each scored term therefore has mean $\E[\ell(A(S^{(-k)}),Z_i)\mid (F_j)_j]=\E_{S_m}R(A(S_m))$. Linearity of expectation gives the same mean for the average over the $N$ terms.
+\st3 The target averages over training samples of size $m$. It can differ from the risk of the final fitted predictor on $N$ points. Overlapping training sets make fold losses dependent, so the estimate can fluctuate despite the expectation identity.
+\st4 Minimizing CV over configurations uses the same losses to choose and score the winner. For estimates $\hat R_j$ with fixed targets $r_j$, $\E\min_j\hat R_j\le\min_j\E\hat R_j=\min_jr_j\le\E r_{\hat j}$ for the selected index $\hat j$. Assess the selected predictor on independent data. \src{L6 s42; Cawley--Talbot}
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:loo}{Give the general LOOCV identity and the rank condition for the OLS shortcut}
+\begin{setting}
+Use the assumptions of \X{x6:cv} and put $K=N$. Write $S^{-i}$ for the sample with its $i$th observation removed. \src{L6 s43--44}
+\end{setting}
+\begin{result}
+$\hat R_{LOO}=\frac1N\sum_{i=1}^N\ell(A(S^{-i}),Z_i)$, and $\E[\hat R_{LOO}]=\E_{S_{N-1}\sim P^{N-1}}[R(A(S_{N-1}))]$. For the least-squares shortcut in \sD{33}, every row-deleted design $X_{-i}$ must have full column rank.
+\end{result}
+\st1 Each held-out loss uses a fit on $N-1$ observations independent of $Z_i$. Apply \X{x6:cv} with $m=N-1$. The expected risks at sizes $N-1$ and $N$ are close when the learner is sufficiently stable under one deletion.
+\st2 For OLS with full-column-rank $X$, the matrix determinant lemma gives $\det(X_{-i}\T X_{-i})=\det(X\T X)(1-H_{ii})$. Thus deletion preserves rank exactly when $H_{ii}<1$ (hat-matrix diagonals belong to $[0,1]$). This supplies the condition for the Sherman--Morrison step in \sD{33}.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:cvmean-num}{Compute expected train, test, 5-fold and LOOCV MSE of the sample mean; show $\mathrm{MSE}_{LOO}=(\frac n{n-1})^2\mathrm{MSE}_{\text{train}}$ \own}
+\begin{setting}
+$y_i=\mu+\varepsilon_i$, $\varepsilon_i$ i.i.d., $\E\varepsilon_i=0$, $\Var\varepsilon_i=\sigma^2$, $\hat\mu=\bar y$. Folds of size $m=n/K$; LOOCV is $K=n$, $m=1$. From \sD{32}: $\E\mathrm{MSE}_{\text{train}}=\sigma^2\frac{n-1}n$, $\E\mathrm{MSE}_{\text{test}}=\sigma^2(1+\frac1n)$, $\E\mathrm{MSE}_{CV}=\sigma^2(1+\frac1{n-m})$. Numbers: $\sigma^2=4$, $n=20$, $K=5$. \src{PC6.3 variant}
+\end{setting}
+\begin{result}
+$3.8$ (train) $<4.2$ (test) $<80/19\approx4.21$ (LOOCV) $<4.25$ (5-fold). On every sample, $\mathrm{MSE}_{LOO}=\big(\frac n{n-1}\big)^2\mathrm{MSE}_{\text{train}}$. Example $y=(2,4,4,5,10)$: $\mathrm{MSE}_{\text{train}}=7.2$, $\mathrm{MSE}_{LOO}=11.25$.
+\end{result}
+\st1 $m=4$, $n-m=16$: train $4\cdot\frac{19}{20}=3.8$; test $4\cdot\frac{21}{20}=4.2$; 5-fold $4\cdot\frac{17}{16}=4.25$; LOOCV $4(1+\frac1{19})=\frac{80}{19}$. Larger $K$ trains on more points, so CV moves toward the test value from above.
+\st2 $\hat\mu_{-i}=\frac{n\bar y-y_i}{n-1}$, so $y_i-\hat\mu_{-i}=\frac{(n-1)y_i-n\bar y+y_i}{n-1}=\frac n{n-1}(y_i-\bar y)$. Square and average. This is \sD{33} with $H_{ii}=\frac1n$, since $\frac1{1-1/n}=\frac n{n-1}$.
+\st3 Check: $\big(\frac n{n-1}\big)^2\sigma^2\frac{n-1}n=\sigma^2\frac n{n-1}=\sigma^2(1+\frac1{n-1})$, the CV formula with $m=1$.
+\st4 Example: $\bar y=5$, squared residuals $9,1,1,0,25$, $\mathrm{MSE}_{\text{train}}=36/5=7.2$, $\mathrm{MSE}_{LOO}=\frac{25}{16}\cdot7.2=11.25$. Direct check: without $y_5=10$ the mean is $3.75$, error $6.25=\frac54\cdot5$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:loo-num}{Compute the LOOCV error of a fitted line from one fit, and check one point by refitting \own}
+\begin{setting}
+Data $(x_i,y_i)$: $(0,1),(1,2),(2,2),(3,4)$. OLS line $y=\beta_0+\beta_1x$. Shortcut \sD{33}: $y_i-\hat y_{-i}=\frac{y_i-\hat y_i}{1-H_{ii}}$; for a line with intercept $H_{ii}=\frac1n+\frac{(x_i-\bar x)^2}{\sum_j(x_j-\bar x)^2}$.
+\end{setting}
+\begin{result}
+$\hat y=(0.9,1.8,2.7,3.6)$, residuals $(0.1,0.2,-0.7,0.4)$, $H_{ii}=(0.7,0.3,0.3,0.7)$, LOO residuals $(\frac13,\frac27,-1,\frac43)$. $\hat R_{LOO}\approx2.971/4\approx0.743$, against $\mathrm{MSE}_{\text{train}}=0.7/4=0.175$.
+\end{result}
+\st1 $\bar x=1.5$, $\bar y=2.25$, $S_{xx}=5$, $S_{xy}=(-1.5)(-1.25)+(-0.5)(-0.25)+(0.5)(-0.25)+(1.5)(1.75)=4.5$. So $\beta_1=0.9$, $\beta_0=2.25-1.35=0.9$.
+\st2 $H_{ii}=0.25+\frac{2.25}5=0.7$ at $x=0,3$ and $0.25+\frac{0.25}5=0.3$ at $x=1,2$. Check: $\sum_iH_{ii}=2=p$ (two coefficients).
+\st3 Divide: $0.1/0.3$, $0.2/0.7$, $-0.7/0.7$, $0.4/0.3$. Squares $0.111,0.082,1,1.778$; mean $\approx0.743$.
+\st4 Refit without $(3,4)$: on $(0,1),(1,2),(2,2)$, $\beta_1=1/2$, $\beta_0=7/6$, prediction at 3 is $8/3$, error $4-8/3=4/3$, as the shortcut says.
+\st5 The two end points have leverage $0.7$, so their residuals are multiplied by $1/0.3\approx3.3$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:choose-k}{Explain the bias and variance trade-off when choosing $K$}
+\begin{setting}
+Compare estimates of a fixed procedure's performance relative to training on the whole development pool. \src{L6 s41--45}
+\end{setting}
+\begin{result}
+When expected risk falls with training size, a small training split tends to be pessimistic. LOOCV has a small training-size difference, but its estimate can have high variance. Five or ten folds often balance training-size bias, variability and cost. \sheet{l6 rows `$K$-fold CV', `LOOCV' \shp{14}}
+\end{result}
+\st1 If the holdout fit uses the fewest observations, intermediate $K$ uses more and LOOCV uses the most ($N-1$). The corresponding risk targets then move down toward full-data risk. The direction uses the decreasing risk assumption.
+\st2 LOOCV fits share $N-2$ observations per pair. Their validation losses can be strongly dependent, so averaging $N$ of them need not give low variance. Moderate $K$ can lower variance and uses fewer fits.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:testsize}{How many test points guarantee a given accuracy, and what interval does a test error give? \own}
+\begin{setting}
+A predictor $\hat h$ fixed before looking at $N$ i.i.d.\ test points, loss in $[0,1]$, test error $\hat R_{\text{test}}$. Hoeffding (\sD{29}): $P(|\hat R_{\text{test}}-R(\hat h)|\ge\epsilon)\le2e^{-2N\epsilon^2}$. For $M$ candidates scored on the same validation set, union bound (\sD{30}).
+\end{setting}
+\begin{result}
+Size: $N\ge\frac{\ln(2/\delta)}{2\epsilon^2}$. Interval w.p.\ $\ge1-\delta$: $\hat R_{\text{test}}\pm\sqrt{\frac{\ln(2/\delta)}{2N}}$. For $M$ candidates: replace $\delta$ by $\delta/M$, i.e.\ $\sqrt{\frac{\ln(2M/\delta)}{2N}}$ for all simultaneously.
+\end{result}
+\st1 $\epsilon=0.02$, $\delta=0.05$: $N\ge\ln40/(2\cdot0.0004)\approx4611.1$, so $N=4612$. Halving $\epsilon$ quadruples $N$.
+\st2 Test error $0.10$ on $N=1000$, $\delta=0.05$: half-width $\sqrt{\ln40/2000}\approx0.043$, interval $[0.057,0.143]$.
+\st3 768 kNN configurations, $N_{\text{val}}=1000$, $\delta=0.05$: all validation errors within $\sqrt{\ln(30720)/2000}\approx0.072$ of their risks. The bound is valid for the selected one, but its validation score is still the minimum of noisy scores (optimistic): report a separate test error.
+\st4 Comparing two methods: use $\delta/2$ for each interval (union bound). Disjoint intervals: the difference holds w.p.\ $\ge1-\delta$. Overlapping intervals: inconclusive, not proof of equality. Learning-equation table: Problem 2 ($[3.5,4.5]$ vs $[4.75,5.25]$) favours the new method; Problem 1 ($[6,11]$ vs $[8.75,11.25]$) is inconclusive, provided the bars are such intervals.
+\st5 Hoeffding needs $\hat h$ independent of the test points: a test set used for choosing loses this \sheet{mock II.16 \shp{43}}.
+\end{deriv}
+
+\section{PAC learning and VC dimension}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:pac}{Define realizable PAC learnability and sample complexity}
+\begin{setting}
+$\mathcal H\subseteq\{0,1\}^{\mathcal X}$, $X\sim\mathcal D$, $Y=f(X)$ and $R_f(h)=P_{X\sim\mathcal D}(h(X)\ne f(X))$. Realizability means $\exists h^*\in\mathcal H$ with $R_f(h^*)=0$. \src{L6 s65--67}
+\end{setting}
+\begin{result}
+$\mathcal H$ is PAC learnable if there exist a learner $A$ and a function $N_{\mathcal H}:(0,1)^2\to\mathbb N$ such that for every $\epsilon,\delta\in(0,1)$, every input law $\mathcal D$ and every $f$ satisfying realizability for that law, every $N\ge N_{\mathcal H}(\epsilon,\delta)$ obeys
+\[
+P_{S}\big(R_f(A(S))\le\epsilon\big)\ge 1-\delta,
+\qquad S=((X_i,f(X_i)))_{i=1}^N,\quad X_i\overset{\rm iid}{\sim}\mathcal D.
+\]
+\end{result}
+\st1 The sample complexity $N_{\mathcal H}(\epsilon,\delta)$ is a sufficient sample size uniform over the allowed problems. Smaller $\epsilon$ demands more accuracy and smaller $\delta$ demands higher confidence. A richer class may need more data.
+\st2 Finite $\mathcal H$ ($|\mathcal H|=M$) is PAC learnable by ERM, with $N_{\mathcal H}(\epsilon,\delta)\le\lceil\ln(M/\delta)/\epsilon\rceil$ (\X{x6:pac-finite}).
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:pac-finite}{How many examples suffice for ERM to PAC-learn a finite class? \own}
+\begin{setting}
+$|\mathcal H|=M$, realizable: some $h^*\in\mathcal H$ has $R(h^*)=0$, so ERM returns $\hat h$ with $\hat R_N(\hat h)=0$. Zero-one loss.
+\end{setting}
+\begin{result}
+$P(R(\hat h)>\epsilon)\le Me^{-\epsilon N}$, so $N\ge\frac{\ln(M/\delta)}{\epsilon}$ suffices. Via the two-sided uniform bound (\sD{30}, also valid without realizability): $N\ge\frac{\ln(2M/\delta)}{2\epsilon^2}$. Example $M=88$, $\epsilon=0.1$, $\delta=0.05$: $75$ versus $409$.
+\end{result}
+\st1 Call $h$ bad if $R(h)>\epsilon$. ERM can return a bad $h$ only if it has zero training error. For one fixed bad $h$: $P(\hat R_N(h)=0)=(1-R(h))^N\le(1-\epsilon)^N\le e^{-\epsilon N}$.
+\st2 Union bound over at most $M$ bad hypotheses: $P(R(\hat h)>\epsilon)\le Me^{-\epsilon N}\le\delta\iff N\ge\ln(M/\delta)/\epsilon$.
+\st3 Uniform route: w.p.\ $\ge1-\delta$, $|R(h)-\hat R_N(h)|\le\sqrt{\ln(2M/\delta)/(2N)}$ for all $h$; with $\hat R_N(\hat h)=0$, $R(\hat h)\le\epsilon$ once $N\ge\ln(2M/\delta)/(2\epsilon^2)$. Rate $1/\epsilon^2$ instead of $1/\epsilon$.
+\st4 $\ln(88/0.05)/0.1\approx74.7\to75$; $\ln(3520)/0.02\approx408.3\to409$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:grid-count}{Explain why the 88 parameter triples of the grid class give only 57 distinct classifiers \own}
+\begin{setting}
+$\mathcal X=\{0,\dots,9\}^2$, $f_{a,b,c}(x)=\ind\{ax_1+bx_2\ge c\}$, $(a,b)\in\{-1,0,1\}^2\setminus\{(0,0)\}$, $c\in\{-5,\dots,5\}$; bound $\epsilon_{n,\delta/m}=\sqrt{\frac1{2n}\ln\frac{2m}\delta}$ with $n=50$, $\delta=0.05$. \src{PC6.1 Q6}
+\end{setting}
+\begin{result}
+$8\cdot11=88$ triples; 18 give the constant 1, 15 give the constant 0, the other 55 are distinct and non-constant: $m=55+2=57$. Either $m=88$ (upper bound, $\epsilon\approx0.286$) or $m=57$ ($\epsilon\approx0.278$) is valid.
+\end{result}
+\st1 $(a,b)\in\{(1,0),(0,1),(1,1)\}$: the score is $\ge0$ on the grid, so each $c\le0$ (6 values) gives the constant 1: $3\cdot6=18$ triples.
+\st2 $(a,b)\in\{(-1,0),(0,-1),(-1,-1)\}$: the score is $\le0$, so each $c\ge1$ (5 values) gives the constant 0: 15 triples.
+\st3 The remaining $88-33=55$ triples are non-constant. In one direction the score takes every integer in its range, so two thresholds differ at a point with score equal to the larger one; across directions they differ too (check by enumerating the 100 points). Count $55+1+1=57$.
+\st4 $\ln(2\cdot88/0.05)=\ln3520\approx8.17$, $\ln2280\approx7.73$; divide by $2n=100$ and take roots. Overcounting $m$ costs only a $\log$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:threshold}{Give a PAC learner for thresholds on $\R$ and bound its sample size}
+\begin{setting}
+$\mathcal H=\{h_a(x)=\ind\{x>a\}:a\in\R\}$ and $Y=\ind\{X>a^*\}$ a.s. for some $a^*$. Draw $N$ i.i.d. labeled examples. \src{L6 s68}
+\end{setting}
+\begin{result}
+Choose $\hat a$ as the largest observed negative input and output $h_{\hat a}$. With no negatives, output the constant 1 (equivalently $\hat a=-\infty$). The failure probability is at most $(1-\epsilon)^N\le e^{-N\epsilon}$, so $N\ge \lceil\epsilon^{-1}\log(1/\delta)\rceil$ suffices for every input distribution. E.g.\ $\epsilon=0.01$, $\delta=0.05$: $N\ge100\ln20\approx299.6$, so $N=300$.
+\end{result}
+\st1 Almost surely $\hat a\le a^*$, and errors are on $(\hat a,a^*]$. Write $F(t)=P(X\le t)$ and $p=F(a^*)$. The risk is $p-F(\hat a)$ with $F(-\infty)=0$. If $p\le\epsilon$, it is already at most $\epsilon$.
+\st2 For $p>\epsilon$, let $q$ be the lower $(p-\epsilon)$-quantile of $X$. Then $q\le a^*$ and $F(q^-)\le p-\epsilon\le F(q)$. The upper negative tail $[q,a^*]$ has mass $p-F(q^-)\ge\epsilon$, including when $q$ is an atom.
+\st3 A training point in that tail gives $\hat a\ge q$, hence risk $\le p-F(q)\le\epsilon$. Failure requires all $N$ independent inputs to miss a set of mass at least $\epsilon$, yielding the stated bound.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:interval}{Give a PAC learner for intervals on $\R$ and bound its sample size \own}
+\begin{setting}
+$\mathcal H=\{h_{a,b}(x)=\ind\{a\le x\le b\}\}$, realizable: $Y=h_{a^*,b^*}(X)$. $N$ i.i.d.\ examples. Same quantile device as \X{x6:threshold}.
+\end{setting}
+\begin{result}
+Output the smallest interval $[\hat a,\hat b]$ containing all positive training inputs (predict 0 everywhere if there are none). $P(R>\epsilon)\le2(1-\epsilon/2)^N\le2e^{-N\epsilon/2}$, so $N\ge\frac2\epsilon\ln\frac2\delta$ suffices. E.g.\ $\epsilon=0.1$, $\delta=0.05$: $N\ge73.8$, so $74$.
+\end{result}
+\st1 Positives lie in $[a^*,b^*]$, so $[\hat a,\hat b]\subseteq[a^*,b^*]$: no false positives. Errors are the positives in $[a^*,\hat a)$ and $(\hat b,b^*]$ (all of $[a^*,b^*]$ if no positive was seen). If $P(a^*\le X\le b^*)\le\epsilon$, the risk is already $\le\epsilon$.
+\st2 Otherwise let $l$ be the smallest $t$ with $P(a^*\le X\le t)\ge\epsilon/2$; then $P([a^*,l])\ge\epsilon/2\ge P([a^*,l))$. A training point in $[a^*,l]$ is positive, so $\hat a\le l$ and the left error is $\le\epsilon/2$. Symmetrically $r$ on the right.
+\st3 Failure requires missing $[a^*,l]$ or $[r,b^*]$, each of mass $\ge\epsilon/2$: probability $\le2(1-\epsilon/2)^N$ by the union bound. Set $2e^{-N\epsilon/2}\le\delta$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:all-labels}{Explain why all binary functions on $\mathbb N$ are not PAC learnable}
+\begin{setting}
+$\mathcal H=\{h:\mathbb N\to\{0,1\}\}$. Fix any learner and sample size $N$. \src{L6 s69}
+\end{setting}
+\begin{result}
+For some distribution realized by $\mathcal H$, the learner has risk $\ge1/8$ with probability $\ge1/7$. No sample size can satisfy the PAC guarantee for $\epsilon<1/8$ and $\delta<1/7$.
+\end{result}
+\st1 Use a uniform distribution on $2N$ distinct natural numbers. The observed points account for at most half the mass, and each binary labeling of the unseen points extends the observed labels to a member of $\mathcal H$.
+\st2 Apply the averaging argument in \X{x6:nfl}. Its adverse deterministic labeling belongs to $\mathcal H$ and can be chosen for each $N$, contradicting the requirement of one sample-size threshold valid for all realizable distributions.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:infinite-vc}{Show that infinite VC dimension rules out PAC learnability}
+\begin{setting}
+$\mathcal H$ is a binary class with infinite VC dimension and the loss is zero-one. \src{L6 s87--88}
+\end{setting}
+\begin{result}
+Every learner and sample size $m$ admit a realizable distribution with $P(R(\hat h)\ge1/8)\ge1/7$. Thus finite VC dimension is necessary for PAC learnability in this setting.
+\end{result}
+\st1 For any $m$, choose a shattered set $C$ of size $2m$ and place uniform input mass on $C$. A sample of size $m$ leaves at least $m$ support points unseen.
+\st2 The argument of \X{x6:nfl} uses only the $2m$ support points, so it supplies a bad labeling of $C$. Shattering supplies a member of $\mathcal H$ realizing that labeling on $C$, giving zero risk for the same distribution.
+\st3 Choose $\epsilon<1/8$ and $\delta<1/7$. For every $m$ the realizable distribution from step 2 violates the guarantee of \X{x6:pac}.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:ftsl}{Explain the scope of the Fundamental Theorem of Statistical Learning}
+\begin{setting}
+Binary classification with zero-one loss and the usual measurability assumptions. \sheet{l6 row `Fundamental theorem' \shp{16}} \src{L6 s89--90}
+\end{setting}
+\begin{result}
+Finite VC dimension guarantees success of \emph{every} ERM rule in the realizable PAC setting, regardless of ties. Some regression settings have analogous results for absolute or squared loss. In more general learning tasks, learnability can coexist with failure of uniform convergence or of ERM.
+\end{result}
+\st1 A uniform deviation guarantee holds simultaneously for the entire class. On that event any empirical minimizer has the same minimum empirical risk, so the risk comparison in \sD{30} applies to each of them. Use \sD{31} for the finite-VC deviation.
+\st2 The converse follows from \X{x6:infinite-vc}. Outside the theorem's binary setting, other learning rules can succeed even when ERM fails.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:vc-more}{Compute the VC dimension and growth function of signed thresholds, intervals, axis-aligned rectangles and finite classes \own}
+\begin{setting}
+Method (\sD{31}): $d_{VC}\ge m$ by exhibiting one shattered $m$-set; $d_{VC}<m+1$ by showing every $(m+1)$-set has a labeling the class cannot produce. $\Pi(n)$: count labelings of $n$ sorted points.
+\end{setting}
+\begin{result}
+Thresholds $\ind\{x>a\}$: $d=1$, $\Pi(n)=n+1$. Signed thresholds ($\ind\{x>a\}$ or $\ind\{x\le a\}$): $d=2$, $\Pi(n)=2n$ ($n\ge1$). Intervals: $d=2$, $\Pi(n)=1+n+\binom n2$ (Sauer is tight). Axis-aligned rectangles in $\R^2$: $d=4$. Finite class: $d\le\log_2M$.
+\end{result}
+\st1 Signed thresholds: on $x_1<x_2$, the constants by an extreme $a$, $(0,1)$ by $\ind\{x>a\}$ and $(1,0)$ by $\ind\{x\le a\}$ with $x_1\le a<x_2$. On $x_1<x_2<x_3$, $(1,0,1)$ is not monotone: impossible. Count: $n+1$ increasing and $n+1$ decreasing labelings share all-0 and all-1, so $2n$.
+\st2 Thresholds: one labeling per cut position, $n+1$. Intervals: all-0 plus one contiguous block of 1's (start $\le$ end): $1+\frac{n(n+1)}2=1+n+\binom n2$. For $n=3$: $7=2^3-1$ (only $(1,0,1)$ missing).
+\st3 Rectangles: $(0,1),(0,-1),(1,0),(-1,0)$ are shattered (the bounding box of any chosen subset excludes the others, each point being the unique extreme in its direction). For 5 points, label 1 a leftmost, rightmost, lowest and highest point and 0 a fifth: any rectangle containing the four contains all points.
+\st4 Shattering $d$ points needs $2^d$ distinct functions, so $2^d\le M$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:growth}{Explain how the growth function enters a VC bound (and why the slide's shortcut is only heuristic)}
+\begin{setting}
+Binary $\mathcal H$, zero-one loss, $N$ i.i.d.\ observations, $d=\operatorname{VCdim}(\mathcal H)<\infty$. Finite-class bound (\sD{30}): for $|\mathcal H|=M$ and the data-chosen $g\in\mathcal H$, $P(|R_{\text{train}}(g)-R_{\text{test}}(g)|>\epsilon)\le2Me^{-2\epsilon^2N}$. Growth function: $\Pi_{\mathcal H}(N)=\max_{|S|=N}|\{(h(x))_{x\in S}:h\in\mathcal H\}|$, the largest number of distinct labelings of $N$ inputs; $\Pi_{\mathcal H}(N)=2^N$ for $N\le d$. Sauer: $\Pi_{\mathcal H}(N)\le\sum_{i=0}^d\binom Ni\le(eN/d)^d$ for $N\ge d\ge1$ (the slide states it for $N>d+1$; it holds from $N\ge d$). \src{L6 s90--94; PC6.2 Q4}
+\end{setting}
+\begin{result}
+\textbf{Lecture's answer (the expected exam answer):} replace $M$ by $\Pi_{\mathcal H}(N)$:
+$P(|R_{\text{train}}(g)-R_{\text{test}}(g)|>\epsilon)\le2\Pi_{\mathcal H}(N)e^{-2\epsilon^2N}=\delta$, so $\epsilon=\sqrt{\frac1{2N}\log\frac{2\Pi_{\mathcal H}(N)}{\delta}}\le\sqrt{\frac1{2N}\log\frac{2(eN/d)^d}{\delta}}$ and, w.p.\ $\ge1-\delta$,
+\[
+R_{\text{train}}(g)-\sqrt{\tfrac1{2N}\log\tfrac{2(eN/d)^d}{\delta}}\;\le\;R_{\text{test}}(g)\;\le\;R_{\text{train}}(g)+\sqrt{\tfrac1{2N}\log\tfrac{2(eN/d)^d}{\delta}}.
+\]
+$\log\Pi$ grows like $d\log N$ (polynomial count), so $\epsilon\approx\sqrt{d\log N/N}\to0$: larger $N$ tightens, larger $d$ loosens. Example $d=3$ (lines), $N=10^4$, $\delta=0.05$: $\epsilon\approx0.039$.\\
+\textbf{Rigorous version (PC6):} $P(\sup_{h}|R(h)-\hat R_N(h)|>\epsilon)\le8\Pi_{\mathcal H}(2N)e^{-N\epsilon^2/32}$ (\X{x6:sym}); with $\Pi_{\mathcal H}(2N)\le(2eN/d)^d$, w.p.\ $\ge1-\delta$ for all $h$: $|R(h)-\hat R_N(h)|\le\sqrt{\frac{32}N\big(d\log\frac{2eN}d+\log\frac8\delta\big)}$. Same example: $\approx0.332$ (worse constants, same $\sqrt{d\log N/N}$ rate and same reading).
+\end{result}
+\st0 Caveat \own: the slide's substitution is a heuristic, not a theorem. Why, and a counterexample:
+\st1 The union bound over $M$ hypotheses needs a finite list of events fixed before the data. Two hypotheses with equal predictions on the training sample still have different population risks, so the $\Pi_{\mathcal H}(N)$ training labelings do not index finitely many events $\{|R_{\text{train}}(h)-R_{\text{test}}(h)|>\epsilon\}$.
+\st2 For example, take $N=20$, $X$ uniform on 200 points, $Y=0$, and classifiers predicting 1 outside a set of at most 18 points. This class has VC dimension 18: every labeling is possible on 18 points, and the all-zero labeling fails on 19. Select 18 distinct observed inputs, or all distinct inputs if fewer, as the zero set. At most two observations then receive label 1 in training, while at least 182 support points receive label 1. Thus $R-\hat R_N\ge 182/200-2/20=0.81$ for this learned classifier on every sample. At $\epsilon=0.75$ the proposed tail bound is at most $2\cdot 2^{20}e^{-2\cdot20\cdot 0.75^2}\approx0.000355<1$, a contradiction.
+\st3 In PC6, symmetrization compares two empirical risks. Equal predictions on the combined sample determine both, so a conditional union bound can use $\Pi_{\mathcal H}(2N)$ (\X{x6:sym}). Sauer then controls the count by $d$. In the applicable range, more data tighten the bound and larger $d$ loosens it.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:sauer}{Prove Sauer's lemma by induction on the sample size and VC bound}
+\begin{setting}
+Let $\mathcal F$ be a binary function class with $\operatorname{VCdim}(\mathcal F)\le d$. Write $\mathcal F_{\mid S}$ for the restrictions to $S$ and $\Pi_{\mathcal F}(n)=\max_{|S|=n}|\mathcal F_{\mid S}|$. Set $\binom ni=0$ for $i<0$ or $i>n$. \src{PC6.2 Q2}
+\end{setting}
+\begin{result}
+$\Pi_{\mathcal F}(n)\le\sum_{i=0}^d\binom ni$. For the equality when $n\le d_{VC}$ and the further bound $(en/d_{VC})^{d_{VC}}$ when $n\ge d_{VC}\ge1$, see \sD{31}.
+\end{result}
+\st1 Induct on $n+d$ for all classes of VC dimension at most $d$. For $n=0$, there is at most one empty restriction. For $d=0$, there is at most one restriction because two differing labels at any point would shatter it. Both right-hand sides are 1.
+\st2 Fix $S$ of size $n$, choose $x\in S$, and set $T=S\setminus\{x\}$. Define $A_b=\{f|_T:f\in\mathcal F,\ f(x)=b\}$ for $b=0,1$. Counting each trace with its last label gives
+\[
+|\mathcal F_{\mid S}|=|A_0|+|A_1|=|A_0\cup A_1|+|A_0\cap A_1|.
+\]
+\st3 The union is $\mathcal F_{\mid T}$. Induction with $(n-1,d)$ bounds its size by $\sum_{i=0}^d\binom{n-1}{i}$.
+\st4 If $A_0\cap A_1$ shattered a $d$-point $U\subseteq T$, any labeling on $U$ would have a restriction on $T$ in both $A_0$ and $A_1$. Each such restriction extends to both labels at $x$, so $\mathcal F$ would shatter $U\cup\{x\}$, a contradiction. Induction with $(n-1,d-1)$ therefore bounds the intersection by $\sum_{i=0}^{d-1}\binom{n-1}{i}$ (and the empty intersection satisfies the bound directly).
+\st5 Add the bounds and shift the index in the second sum. Pascal's identity gives $\sum_{i=0}^d[\binom{n-1}{i}+\binom{n-1}{i-1}]=\sum_{i=0}^d\binom ni$. Maximize over $S$ to conclude.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:sym}{Prove the VC inequality by symmetrization and a labeling count}
+\begin{setting}
+Let $D=(Z_i)_{i=1}^n$ and $D'=(Z_i')_{i=1}^n$ be independent i.i.d. samples from the same law, with $Z_i=(X_i,Y_i)$ and zero-one loss $\ell(f,Z_i)$. Write $\hat R_n,\hat R_n'$ for the two empirical risks. Assume the usual measurability conditions for the suprema and the witness selection. \src{PC6.2 bonus}
+\end{setting}
+\begin{result}
+$P\big(\sup_f|R(f)-\hat R_n(f)|>\epsilon\big)\le 8\Pi_{\mathcal F}(2n)\exp(-n\epsilon^2/32)$ for every $\epsilon>0$. Plug in Sauer as in \sD{31}.
+\end{result}
+\st1 Let $B=\{\sup_f|R(f)-\hat R_n(f)|>\epsilon\}$. For $D$ in $B$, choose $f_D$ with deviation $>\epsilon$. Conditional on $D$, the independent sample gives $\E[\hat R_n'(f_D)\mid D]=R(f_D)$ and $\Var(\hat R_n'(f_D)\mid D)=R(f_D)(1-R(f_D))/n\le1/(4n)$.
+\st2 For $n\epsilon^2\ge2$, Chebyshev gives $P(|\hat R_n'(f_D)-R(f_D)|\ge\epsilon/2\mid D)\le1/(n\epsilon^2)\le1/2$. On its complement, $|\hat R_n'(f_D)-\hat R_n(f_D)|>\epsilon/2$ by the triangle inequality. Integrating over $D$ yields
+\[
+P(B)\le 2P\big(\sup_f|\hat R_n(f)-\hat R_n'(f)|>\epsilon/2\big).
+\]
+\st3 Introduce independent fair signs $\xi_i\in\{-1,1\}$, independent of the data. Swap $Z_i$ and $Z_i'$ if $\xi_i=-1$. Exchangeability preserves the joint sample law, simultaneously for all $f$. The swapped difference is $n^{-1}\sum_i\xi_i a_i(f)$, where $a_i(f)=\ell(f,Z_i)-\ell(f,Z_i')$.
+\st4 Fix $D,D'$. The signed terms for any one vector $a(f)$ are independent, centered and in $[-1,1]$. Two-sided Hoeffding at $\epsilon/2$ bounds the conditional probability of an absolute mean above $\epsilon/2$ by $2\exp(-2n(\epsilon/2)^2/4)=2e^{-n\epsilon^2/8}$.
+\st5 At most $\Pi_{\mathcal F}(2n)$ prediction vectors occur on the combined inputs (repeats add no choices). With fixed labels each determines the entire vector $a(f)$. Union bound over these vectors and average over $D,D'$ to bound the probability on the right of step 2 by $2\Pi_{\mathcal F}(2n)e^{-n\epsilon^2/8}$.
+\st6 Combine with step 2 to get $4\Pi_{\mathcal F}(2n)e^{-n\epsilon^2/8}\le8\Pi_{\mathcal F}(2n)e^{-n\epsilon^2/32}$. If $n\epsilon^2<2$, the claimed right-hand side is at least $8e^{-1/16}>1$ for a nonempty class, so the inequality also holds there.
+\end{deriv}
+
+\section{Quick true/false}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x6:tf}{True or false? Justify in one line (validation and bounds) \own}
+\begin{setting}
+Typical multiple-choice or true/false claims on this chapter, with the justification to write.
+\end{setting}
+\begin{result}
+True: 5, 8, 9a, 13. False: 1, 2, 3, 4, 6, 7, 9b, 10, 11, 12.
+\end{result}
+\st1 ``Smallest training error generalizes best.'' F: nested classes, degree 12 has train $0.025$ but validation $1.153$.
+\st2 ``Pick $\lambda$ minimizing test error and report it.'' F: optimistic; choose on validation or CV, test once \sheet{mock I.6, II.16 \shp{42}}.
+\st3 ``$K$-fold CV is unbiased for the final model on $N$ points.'' F: for training size $N(1-1/K)$, slightly pessimistic (\X{x6:cv}).
+\st4 ``LOOCV always has lower variance than 10-fold.'' F: its $N$ fits nearly coincide, errors correlated (\X{x6:choose-k}).
+\st5 ``A bootstrap sample holds about $63.2\%$ distinct points.'' T: $1-(1-1/N)^N\to1-e^{-1}$ (\sD{34}).
+\st6 ``$2e^{-2\epsilon^2N}$ bounds the gap of the ERM-chosen $\hat h$.'' F: valid only for $h$ fixed in advance; pay $M$ (\sD{30}).
+\st7 ``Doubling $M$ doubles the needed $N$.'' F: $N\propto\ln(2M/\delta)$, adds $\ln2/(2\epsilon^2)$.
+\st8 ``Halving $\epsilon$ needs four times the data.'' T: $N\propto1/\epsilon^2$.
+\st9 ``(a) One shattered 3-set gives $d_{VC}\ge3$.'' T. ``(b) One non-shattered 4-set gives $d_{VC}<4$.'' F: every 4-set must fail.
+\st{10} ``An infinite-VC binary class can be PAC learnable.'' F under zero-one loss (\X{x6:infinite-vc}).
+\st{11} ``The finite-class bound depends on the target $f$.'' F: only on $N,M,\delta$; $f$ affects training error.
+\st{12} ``Scaling all data before CV is harmless.'' F: validation folds leak into the scaler; fit preprocessing inside each fold \sheet{mock II.14, II.18 \shp{43}}.
+\st{13} ``A larger $\delta$ gives a tighter bound.'' T, at lower confidence $1-\delta$.
+\end{deriv}
+
+\section{Question finder}
+\begin{tight}\begin{itemize}
+\item Explain why training error misleads, diagnose the three regimes or interpret the polynomial plots $\to$ \xrow{Reading training and validation errors \shp{39}}, \sheet{l6 row `Overfitting, underfitting' \shp{14}}, \sheet{l3 row `Bias-variance-noise' \shp{7}}. When is overfitting worst ($n$ small, $d$ large) $\to$ \sheet{mock I.3 \shp{42}}.
+\item State or prove No Free Lunch and explain model assumptions $\to$ \X{x6:nfl}, \sheet{l6 row `No free lunch' \shp{14}}.
+\item Distinguish parameters, hyperparameters, training loss and validation metric; how to choose $\lambda$ $\to$ \xrow{Parameters and hyperparameters \shp{39}}, \xrow{Neural-network tuning \shp{39}}, \xrow{Logistic fitting and scoring \shp{39}}, \sheet{l6 rows `Parameters vs hyperparameters', `Train / validation / test' \shp{14}}, \sheet{l7 row `Loss vs metric' \shp{16}}, \sheet{mock I.6 \shp{42}}.
+\item Why never tune or report on test data, train error reported as test error, scaler leakage $\to$ \sheet{mock II.14--II.18 \shp{43}}, \X{x6:cv} step 4, \X{x6:testsize}.
+\item Choose holdout, repeated holdout, CV or bootstrap, or explain OOB bias and compute the OOB fraction $\to$ \xrow{Limits of holdout \shp{39}}, \xrow{Independent final test \shp{39}}, \xrow{Bootstrap assessment \shp{39}}, \sheet{l6 resampling rows \shp{14ff}}, \sD{34}.
+\item Partition 30 points into three folds, compare training sizes, prove unbiasedness or explain selection bias $\to$ \X{x6:split}, \X{x6:cv}, \X{x6:choose-k}.
+\item Expected train, test and CV MSE for the sample mean (formulas, numbers, LOOCV identity) $\to$ \sD{32}, \sheet{PC6.3 \shp{41}}, \X{x6:cvmean-num}.
+\item State the LOOCV target, assumptions and rank condition $\to$ \X{x6:loo}. Derive the shortcut $\to$ \sD{33}, \sheet{PC6B}. Compute LOOCV from leverages $\to$ \X{x6:loo-num}.
+\item Build or count a grid, compare tuning heuristics $\to$ \xrow{Continuous grid \shp{40}}, \xrow{Counting a kNN grid \shp{40}}, \xrow{Tuning heuristics \shp{40}}, \xrow{Tuning frameworks \shp{40}}, \sheet{l6 row `Grid search, tuning' \shp{15}}. Read error bars, test-set size, confidence interval of a test error $\to$ \X{x6:testsize}.
+\item Derive the fixed-hypothesis or finite-class bound, solve for tolerance or for $N$, bound ERM excess risk $\to$ \sD{29}, \sD{30}, \sheet{PC6.1 \shp{41}}. Why 57 grid classifiers $\to$ \X{x6:grid-count}. Interpret $N,\delta,M$ and target complexity $\to$ \xrow{Interpreting the finite-class bound \shp{40}}.
+\item Prove Chernoff from Markov $\to$ \X{x0:chernoff}.
+\item Define PAC and sample complexity, finite-class sample size, learn a threshold or an interval, or show arbitrary functions or an infinite-VC class cannot be learned $\to$ \X{x6:pac}, \X{x6:pac-finite}, \X{x6:threshold}, \X{x6:interval}, \X{x6:all-labels}, \X{x6:infinite-vc}.
+\item Compute VC dimension or growth function (thresholds, signed thresholds, intervals, half-planes, rectangles, finite classes, trees) or explain ERM and the fundamental theorem $\to$ \sD{31}, \X{x6:vc-more}, \sheet{l6 row `Shattering, VC dimension' \shp{15}}, \sD{17}, \X{x6:ftsl}.
+\item Prove Sauer, count labelings, or derive and interpret the VC bound $\to$ \X{x6:sauer}, \X{x6:sym}, \X{x6:growth}, \sD{31}, \sheet{PC6.2 \shp{41}}.
+\item True/false with one-line justification $\to$ \X{x6:tf}.
+\end{itemize}\end{tight}

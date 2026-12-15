@@ -1,0 +1,431 @@
+% !TEX root = ext_main.tex
+\topic{E2 k-NN, density estimation and distances}
+\section{Concept tables}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Parametric models and density estimation}
+Fixed neural network &
+$f_w(x)=W_2\sigma(W_1x+b_1)+b_2$, with fixed activation and fixed layer sizes. &
+\bul The model is parametric because the weights and biases form a vector of fixed dimension as $n$ grows, even with millions of entries or a nonlinear input map. \src{L2 s8--9}
+\\
+Gaussian mixture &
+$p(x)=\sum_{k=1}^K w_k\,\mathcal N(x\mid\mu_k,\sigma_k^2)$, where $w_k\ge0$, $\sum_k w_k=1$. &
+\bul $w_k$ is the component probability, $\mu_k$ its mean, and $\sigma_k^2$ its variance. Estimate $p$ from $x_1,\ldots,x_n$. \src{L2 s12--13}
+\\
+Histogram density &
+For disjoint bins $B_j$ of width $h$, set $Y_j=\#\{i:x_i\in B_j\}$ and $\hat p_j=Y_j/n$.
+Then $\hat p(x)=\sum_j(\hat p_j/h)\ind\{x\in B_j\}$. &
+\bul $\hat p_j$ is bin mass and $\hat p_j/h$ is density. The estimate is piecewise constant and can jump at bin boundaries. \src{L2 s13}
+\\
+Single Gaussian fit &
+$\hat p(x)=\mathcal N(x\mid\hat\mu,\hat\sigma^2)$ with $\hat\mu=\frac1n\sum_ix_i$ and $\hat\sigma^2=\frac1{n-1}\sum_i(x_i-\hat\mu)^2$ for $n>1$. &
+\bul Uses the sample variance in the lecture fit. A single Gaussian cannot capture multiple modes. The plotted fit has $\hat\mu=0.44$, $\hat\sigma=2.55$. \src{L2 s14, s18}
+\\
+KDE kernels and bandwidth
+\dl{\sheet{l2 row Kernel density estimate \shp{4}}} &
+Gaussian $K(u)=(2\pi)^{-1/2}e^{-u^2/2}$.
+Uniform $K(u)=\tfrac12\ind\{|u|\le1\}$. &
+\bul For $h>0$, substitution $u=(x-x_i)/h$ gives integral $1$ for each nonnegative bump $h^{-1}K((x-x_i)/h)$. Their mean is a density.
+\bul Choose $h$ by a rule of thumb or cross-validation. \src{L2 s16--17}
+\\
+$k$-NN density volume
+\dl{\sheet{l2 row Kernel density estimate \shp{4}}} &
+$r_{(k)}(x)$ is the $k$-th smallest $\|x-x_i\|_2$.
+$B_k(x)=\{z:\|z-x\|_2\le r_{(k)}(x)\}$.
+$V_k(x)=v_d r_{(k)}(x)^d$, where $v_d$ is the unit ball volume. &
+\bul $B_k(x)$ contains $k$ points without ties. $V_k=2r_{(k)}$ in 1D and $\pi r_{(k)}^2$ in 2D.
+\bul KDE uses one scale $h$ everywhere. Fixed $k$ gives smaller balls in dense regions and larger ones in sparse regions. Increasing either $h$ or $k$ increases smoothing. \src{L2 s20--23}
+\\
+\grp{$k$-NN prediction and feature choices}
+Memory-based learning &
+Retain the training cases and compare each query with the stored cases at prediction time. &
+\bul Training may be little more than storing examples. Choose the distance and smoothing parameters. New examples are easy to add. \src{L2 s25, s62}
+\\
+Choosing $k$
+\dl{\sheet{l2 row $k$ as complexity knob \shp{4}}} &
+Let $k$ grow with $n$. In practice, cross-validate over a range typically satisfying $k\le\sqrt n$. &
+\bul The finite-sample search range is a rule of thumb. The limiting conditions are in \X{x2:consistency}. \src{L2 s31--32, s57}
+\\
+Multiclass vote &
+For classes $0,\ldots,J$, predict $\argmax_{0\le j\le J}\sum_{i\in N_k(x)}\ind\{y_i=j\}$, with a fixed rule for vote ties. &
+\bul Each predicted class has a decision region (possibly empty), giving $J+1$ regions. \src{L2 s36}
+\\
+Boundaries and Bayes risk
+\dl{\sD{13}} &
+A boundary shows where labels change. The data distribution determines how often the classifier errs, the minimum possible error and whether $k$-NN attains it asymptotically. &
+\bul The Bayes rule uses the unknown $\eta(x)=P(Y=1\mid X=x)$, so it serves as a theoretical benchmark. \src{L2 s43, s47--48}
+\\
+Weighted neighbours
+\dl{\sheet{l2 row $k$-NN regression \shp{4}}} &
+When distances vary widely inside the neighbourhood, use positive weights that give closer neighbours more influence in the average or vote. &
+\bul These weights change the vote among the selected neighbours. Feature weights in $d_a$ change which neighbours are selected. \src{L2 s58, s60}
+\\
+Min--max scaling
+\dl{\sheet{l2 row Feature scaling \shp{5}}} &
+For a nonconstant coordinate $j$, use $(x_j-m_j)/(M_j-m_j)$ with training extrema $m_j,M_j$. &
+\bul Maps the training range to $[0,1]$. Preserve meaningful scale when it carries information. For nominal features use the mismatch distance below. \src{L2 s59}
+\\
+Feature weighting $d_a$ &
+$d_a(x,x')=\sqrt{\sum_{j=1}^d a_j(x_j-x'_j)^2}$ for $a_j\ge0$. &
+\bul Irrelevant features add noise and correlated features can count the same information repeatedly. Select features, combine them with PCA, or assign higher weights to informative features.
+\bul This is Euclidean distance after scaling each coordinate by $\sqrt{a_j}$. Positive weights give a metric on $\R^d$. Zero weights can identify distinct vectors. \src{L2 s60}
+\\
+Query cost and remedies
+\dl{\sheet{l2 row Broadcasting \shp{5}}} &
+Brute-force search scans all $n$ training examples. Speedups include indexing (e.g.\ k-d trees), approximate distances and removing redundant examples (condensing). &
+\bul Sort each distance row to select its nearest entries. For queries drawn from the training set, exclude the query's own index, including when several entries have distance zero. The all-pairs distance matrix uses $O(n^2)$ storage for $n$ points. \src{L2 s62--63, s69--70}
+\\
+\grp{Geometries, similarities and categorical data}
+Metric geometry
+\dl{\sheet{l2 row Distance, norms \shp{4,5}}} &
+In $\R^2$, $L_1$, $L_2$ and $L_\infty$ balls are respectively diamonds, discs and axis-aligned squares. &
+\bul Each metric can rank neighbours differently and change a prediction. \src{L2 s77--78}
+\\
+Discerning similarity &
+A similarity $s(x,y)$ is symmetric, with larger values for closer objects. It is discerning if $s(x,y)\le s_\infty$ with equality iff $x=y$. &
+\bul Similarity scores may be signed. For $d=s_\infty-s$, the triangle inequality is equivalent to $s(x,z)\ge s(x,y)+s(y,z)-s_\infty$.
+\bul The slide's ``triangle inequality'' $s(x,z)\ge s(x,y)+s(y,z)$ drops the $-s_\infty$: with $x=y=z$ it forces $s_\infty\le0$, so it is only usable when $s_\infty=0$ (see \X{x2:axioms}). \src{L2 s79--80}
+\\
+Similarity to semi-metric &
+$d(x,y)=s_\infty-s(x,y)$ from a discerning similarity is nonnegative, symmetric and zero exactly on the diagonal. &
+\bul The triangle inequality requires the extra condition above. Conversely, $s=s_\infty-d$ for a metric $d$ is discerning and can take negative values. \src{L2 s80}
+\\
+Cosine similarity
+\dl{\sheet{l2 row Distance, norms \shp{4,5}}} &
+For $x,y\in S^{d-1}$, $s(x,y)=\langle x,y\rangle\in[-1,1]$ and $d(x,y)=1-\langle x,y\rangle$. &
+\bul Cauchy--Schwarz gives $s(x,y)\le1$. Equality requires positively collinear unit vectors, hence $x=y$.
+\bul For $x=(1,0)$, $y=(1,1)/\sqrt2$ and $z=(0,1)$, $d(x,z)=1$ while $d(x,y)+d(y,z)=2-\sqrt2$.
+\bul On the sphere $\|x-y\|_2^2=2-2\langle x,y\rangle$, so $d=\tfrac12\|x-y\|_2^2$: a squared metric (hence no triangle inequality), but $\sqrt{2d}$ is the Euclidean metric and both rank neighbours identically. \own \src{L2 s81}
+\\
+Binary or nominal feature &
+$d_H(x,y)=1-\ind\{x=y\}$. &
+\bul Equal to the $L_\infty$ distance between the one-hot encodings. For several categorical coordinates, sum the mismatch indicators. \src{L2 s59, s82}
+\\
+Set Hamming and Jaccard &
+For finite sets $x,y\subseteq E$, $d_H(x,y)=|(x\setminus y)\cup(y\setminus x)|$.
+Jaccard similarity is $|x\cap y|/|x\cup y|$ for nonempty union. &
+\bul Hamming counts mismatches across element-membership indicators. Jaccard measures the fraction of the union shared by both sets. \src{L2 s83}
+\\
+\bottomrule\end{tabularx}}
+
+\section{Worked problems and proofs}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:density}{Estimate a 1D density at a point by histogram, KDE and $k$-NN \own}
+\begin{setting}
+Data $1,\,2,\,2.5,\,4,\,7$ ($n=5$), query $x=3.2$. Histogram bins $[0,2),[2,4),[4,6),[6,8)$ ($h=2$). Uniform and Gaussian KDE with $h=1$. $k$-NN density with $k=2,3$. \src{L2 s13--23}
+\end{setting}
+\begin{result}
+Histogram $0.2$; uniform KDE $0.2$; Gaussian KDE $\approx0.166$; $k$-NN $0.25$ for both $k=2$ and $k=3$. The $k$-NN estimate is not a probability density (infinite integral).
+\end{result}
+\st1 Histogram: $3.2\in[2,4)$, which holds $2,2.5$, so $\hat p_j=2/5$ and $\hat p(3.2)=\hat p_j/h=0.4/2=0.2$.
+\st2 Distances to the query: $2.2,\,1.2,\,0.7,\,0.8,\,3.8$. Uniform KDE: $\hat p=\frac1{nh}\sum_i\frac12\ind\{|x-x_i|\le h\}=\frac{\#\{i:|x-x_i|\le h\}}{2nh}$. Two points ($2.5$, $4$) are within $1$: $\hat p=2/10=0.2$.
+\st3 Gaussian KDE: $\varphi(u)=e^{-u^2/2}/\sqrt{2\pi}$ at the distances: $0.0355,\,0.1942,\,0.3123,\,0.2897,\,0.0003$; sum $0.8320$; $\hat p=0.8320/5\approx0.166$.
+\st4 $k$-NN: sorted distances $0.7,0.8,1.2,2.2,3.8$. $k=2$: $r_{(2)}=0.8$, $V=2r=1.6$, $\hat p=2/(5\cdot1.6)=0.25$. $k=3$: $r_{(3)}=1.2$, $V=2.4$, $\hat p=3/(5\cdot2.4)=0.25$. In 2D use $V=\pi r_{(k)}^2$.
+\st5 For $x>7$ the $k$-th neighbour is the $k$-th largest point $x_{[k]}$, so $\hat p_k(x)=k/(2n(x-x_{[k]}))\sim k/(2nx)$: the integral over $\R$ diverges. KDE with a density kernel integrates to $1$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:regression}{Compute the $k$-NN regression predictions for $k=1,2,3,6$}
+\begin{setting}
+A query point in $\R^2$ and 15 training points with real labels. Sorted by increasing Euclidean distance from the query, the six nearest labels are $1.0,1.5,1.3,0.7,1.8,2.0$. Predict $\hat y=\frac1k\sum_{i\in N_k}y_i$. \src{L2 s28}
+\end{setting}
+\begin{result}
+The predictions are $1.0$, $1.25$, $1.27$ and $1.38$, respectively (rounded as needed).
+\end{result}
+\st1 For $k=1$, use the closest label, $1.0$.
+\st2 For $k=2$, average $(1.0+1.5)/2=2.5/2=1.25$.
+\st3 For $k=3$, average $(2.5+1.3)/3=3.8/3\approx1.27$.
+\st4 For $k=6$, average $(3.8+0.7+1.8+2.0)/6=8.3/6\approx1.38$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:classify}{Classify a query by $k$-NN vote for several $k$, with distance weights; compute 1-NN training and leave-one-out errors \own}
+\begin{setting}
+1D training data $x_i=1,\,2.2,\,3,\,5,\,6,\,8,\,9.5$ with labels $+1,+1,-1,+1,-1,-1,-1$. Query $q=4.4$. Vote $\hat y=+1$ iff $\sum_{i\in N_k}y_i\ge0$; weighted vote: sign of $\sum_{i\in N_k}w_iy_i$, $w_i=1/|q-x_i|$. \src{L2 s35--36, s58}
+\end{setting}
+\begin{result}
+$k=1{:}\ +1$; $k=3{:}\ -1$; $k=5{:}\ +1$; $k=7{:}\ -1$ (global majority). Weighted $k=3$: $+1$. 1-NN training error $0$; 1-NN leave-one-out error $4/7$.
+\end{result}
+\st1 Sorted distances (label): $5{:}\,0.6\,(+)$, $3{:}\,1.4\,(-)$, $6{:}\,1.6\,(-)$, $2.2{:}\,2.2\,(+)$, $1{:}\,3.4\,(+)$, $8{:}\,3.6\,(-)$, $9.5{:}\,5.1\,(-)$.
+\st2 Label sums: $k=1$: $+1$; $k=3$: $1-1-1=-1$; $k=5$: $-1+1+1=+1$; $k=7$: $3-4=-1$. The answer oscillates with $k$; odd $k$ avoids binary ties.
+\st3 Weighted $k=3$: $+$ weight $1/0.6=1.667$, $-$ weight $1/1.4+1/1.6=0.714+0.625=1.339$, so $+1$. Weighted average label $(1.667-1.339)/3.006\approx0.109>0$. The same formula $\sum w_iy_i/\sum w_i$ gives weighted regression.
+\st4 Training error of 1-NN: each training point is its own neighbour at distance $0$, so $0$ (true for distinct inputs; a duplicated input with two labels forces errors). It measures memorisation, not generalisation.
+\st5 Leave-one-out 1-NN (exclude the point itself): $1\to2.2\,(+)$ correct; $2.2\to3\,(-)$ wrong; $3\to2.2\,(+)$ wrong; $5\to6\,(-)$ wrong; $6\to5\,(+)$ wrong; $8\to9.5\,(-)$ correct; $9.5\to8\,(-)$ correct. Error $4/7$.
+\st6 Multiclass ($y\in\{0,\ldots,J\}$): count each class in $N_k$ and take the argmax. Ties need a rule (e.g.\ $k=5$ labels $0,2,2,1,0$: tie $0$ vs $2$; take the class of the nearest tied neighbour or the smallest index).
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:scaling}{Show that rescaling features or changing the metric can change the nearest neighbour \own}
+\begin{setting}
+Features income (thousand euros) and height (m); training ranges income $[20,100]$, height $[1.5,1.9]$. Query $q=(50,1.70)$, candidates $A=(52,1.90)$, $B=(55,1.71)$. Second case: $q=(0,0)$, $P=(3,0)$, $Q=(2,2)$. \src{L2 s59--60, s77--78}
+\end{setting}
+\begin{result}
+Unscaled Euclidean picks $A$; after min--max scaling, $B$. For the second case $L_1$ picks $P$, while $L_2$ and $L_\infty$ pick $Q$.
+\end{result}
+\st1 Unscaled: $d(q,A)=\sqrt{2^2+0.2^2}=2.010$, $d(q,B)=\sqrt{5^2+0.01^2}=5.000$: income differences dominate, height is ignored.
+\st2 Min--max: divide differences by the ranges $80$ and $0.4$. $A$: $(0.025,0.5)$, distance $0.5006$; $B$: $(0.0625,0.025)$, distance $0.0673$. Now $B$ is nearest. This is $d_a$ with $a_j=1/(M_j-m_j)^2$.
+\st3 $L_1$: $P$ at $3$, $Q$ at $4$. $L_2$: $3$ vs.\ $2\sqrt2\approx2.83$. $L_\infty$: $3$ vs.\ $2$. A $1$-NN prediction can thus depend on the metric.
+\end{deriv}
+
+\needspace{15\baselineskip}
+\begin{deriv}{x2:cover-hart}{State and derive the Cover--Hart fixed-$k$ risk formula \own}
+\begin{setting}
+I.i.d.\ training pairs in $\R^d\times\{-1,1\}$, independent test pair $(X,Y)$ from the same law, Euclidean neighbours with uniform distance tie-breaking independent of labels, and $k\ge1$ fixed and odd. $R(\hat f_{n,k})$ averages over train and test randomness, and $m(x)=\min\{\eta(x),1-\eta(x)\}$, with $R(f^*)=\E[m(X)]$. \src{L2 s45--51}
+\end{setting}
+\begin{result}
+For $J\mid X\sim\operatorname{Bin}(k,\eta(X))$ and $B\mid X\sim\operatorname{Bin}(k,m(X))$,
+\begin{align*}
+\lim_{n\to\infty}R(\hat f_{n,k})
+  &=\E\!\left[\eta(X)P(J<k/2\mid X)+(1-\eta(X))P(J>k/2\mid X)\right]\\
+  &=R(f^*)+\E\!\left[|2\eta(X)-1|P(B>k/2\mid X)\right].
+\end{align*}
+The tails use masses $P(J=j\mid X)=\binom{k}{j}\eta(X)^j(1-\eta(X))^{k-j}$.
+\textbf{Qualification.} The lecture's ``for fixed $k$ it never matches $f^*$'' and the sheet's ``fixed $k$: not consistent'' mean \emph{not universally} consistent. The excess term vanishes iff $\eta(X)\in\{0,\tfrac12,1\}$ a.s.\ (e.g.\ noiseless labels, $\eta\in\{0,1\}$): then fixed-$k$ NN does reach $R(f^*)$ for that law. It is $>0$ as soon as $P(0<m(X)<\tfrac12)>0$. Numbers: \X{x2:ch-num}.
+\end{result}
+\st1 Given the features and the selected indices, the $k$ neighbour labels are independent with positive-class probabilities $\eta(X_i)$. The locality and weighting bound in \X{x2:consistency} give $\E[\sum_{i\in N_k(X)}|\eta(X_i)-\eta(X)|]\to0$ for fixed $k$ by the approximation argument in \X{x2:stone}, step 1 (the sum is $k$ times the weighted average).
+\st2 Couple each selected label indicator and a Bernoulli$(\eta(X))$ variable using the same uniform draw, independently across neighbours. Their mismatch probability is $|\eta(X_i)-\eta(X)|$. By the union bound, the limiting vote can use $k$ independent Bernoulli$(\eta(X))$ labels. It votes negative for $J<k/2$ and positive for $J>k/2$. Multiply by the corresponding independent test-label error probabilities.
+\st3 The Bayes decision has conditional error $m(X)$. Voting for the other class increases it by $1-2m(X)=|2\eta(X)-1|$. For $\eta(X)\ne1/2$ this happens when a majority of the $k$ labels is from the less probable class, giving the second line. At $\eta(X)=1/2$ both decisions have equal risk.
+\st4 For $k=1$, the limit is $2\E[\eta(X)(1-\eta(X))]=2\E[m(X)(1-m(X))]\le2R(f^*)(1-R(f^*))$ by concavity. The excess vanishes when $\eta(X)$ is almost surely in $\{0,1/2,1\}$ and is positive when $0<m(X)<1/2$ with positive probability.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:ch-num}{Compute the Bayes risk and the asymptotic 1-NN and 3-NN risks for a given $\eta$ \own}
+\begin{setting}
+$X\sim U[0,1]$, $\eta(x)=0.9$ for $x<\tfrac12$ and $\eta(x)=0.2$ for $x\ge\tfrac12$. Use the formulas of \X{x2:cover-hart}. \src{L2 s47, s51}
+\end{setting}
+\begin{result}
+$R(f^*)=0.15$; $\lim R(\hat f_{n,1})=0.25$; $\lim R(\hat f_{n,3})=0.1924$ ($k=5$: $0.1708$). Check: $0.25\le2R^*(1-R^*)=0.255$.
+\end{result}
+\st1 $m=0.1$ on the left half and $0.2$ on the right half, so $R^*=\tfrac12(0.1+0.2)=0.15$.
+\st2 $k=1$: $2\eta(1-\eta)=0.18$ and $0.32$; average $0.25$.
+\st3 $k=3$: $P(B\ge2)=3m^2(1-m)+m^3$: $0.028$ for $m=0.1$, $0.104$ for $m=0.2$. Times $|2\eta-1|=0.8,\,0.6$: $0.0224$, $0.0624$. Excess $\tfrac12(0.0224+0.0624)=0.0424$, limit $0.1924$.
+\st4 Contrast: if $\eta\in\{0,1\}$ (noiseless), $R^*=0$ and every fixed-$k$ limit is $0$; where $\eta=\tfrac12$ the excess is $0$ too. ``Fixed $k$ never reaches the Bayes risk'' is false for such laws.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:wap}{Define a WAP classifier and show that $k$-NN is one}
+\begin{setting}
+Binary labels $Y_i\in\{-1,1\}$. Weights $w_{n,i}(x)=w_{n,i}(x,X_1,\ldots,X_n)$ use the features and may use independent randomness for ties. \src{L2 s53, s56}
+\end{setting}
+\begin{result}
+A weighted average plug-in (WAP) classifier estimates $\hat\eta_n(x)=\sum_{i=1}^n w_{n,i}(x)\ind\{Y_i=1\}$ with $w_{n,i}\ge0$, $\sum_i w_{n,i}=1$, and predicts $2\ind\{\hat\eta_n(x)\ge1/2\}-1$.
+For $k$-NN, $w_{n,i}(x)=\frac1k\ind\{i\in N_k(x)\}$.
+\end{result}
+\st1 Exactly $k$ indices are selected, so the weights sum to one. The estimate is the fraction of positive neighbours.
+\st2 Because $\ind\{Y_i=1\}=(Y_i+1)/2$, thresholding the fraction at $1/2$ is equivalent to $\sum_{i\in N_k(x)}Y_i\ge0$. Vote ties go to $+1$. \sheet{l2 row $k$-NN classification \shp{4}}
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:stone}{State Stone's WAP theorem and explain why the conditions suffice \own}
+\begin{setting}
+I.i.d.\ training pairs and independent test pair $(X,Y)$ as in \X{x2:cover-hart}. Weights are as in \X{x2:wap}. All expectations include the sample and any independent tie randomness. \src{L2 s54--55}
+\end{setting}
+\begin{result}
+Stone's theorem (1977). If the following hold for every feature law $\nu$, then $P(\hat f_n(X)\ne Y)\to R(f^*)$ for every joint law.
+\begin{enumerate}[label=\textnormal{(\alph*)}]
+\item \textbf{Controlled weighting.} Some $c>0$, independent of $n$ and $g$, satisfies $\E[\sum_i w_{n,i}(X)g(X_i)]\le c\,\E[g(X)]$ for every nonnegative measurable $g$ with $\E[g(X)]<\infty$. Rare regions receive controlled average weight.
+\item \textbf{Locality.} For every $a>0$, $\E[\sum_i w_{n,i}(X)\ind\{\|X_i-X\|_2>a\}]\to0$. Weight on points outside any fixed radius vanishes.
+\item \textbf{Averaging.} $\E[\max_i w_{n,i}(X)]\to0$. Individual labels have vanishing influence.
+\end{enumerate}
+\end{result}
+\st1 For $0\le\eta\le1$, approximate $\eta$ in $L^1(\nu)$ by a uniformly continuous $g:\R^d\to[0,1]$ (continuous functions of compact support are dense in $L^1$ of a Borel probability on $\R^d$, then clip to $[0,1]$). By (a) and the triangle inequality,
+\[
+\E\sum_i w_{n,i}(X)|\eta(X_i)-\eta(X)|
+\le (c+1)\E|\eta(X)-g(X)|+\E\sum_i w_{n,i}(X)|g(X_i)-g(X)|.
+\]
+For $\|X_i-X\|_2\le a$, the last difference is bounded by the modulus of continuity of $g$ at $a$. The rest has vanishing weight by (b). Let $a\downarrow0$ and choose $g$ with arbitrarily small approximation error. The left side tends to zero.
+\st2 Given the features and weights, the conditional mean of $\hat\eta_n(X)$ is $\sum_iw_{n,i}(X)\eta(X_i)$. Its conditional variance is at most $\tfrac14\sum_i w_{n,i}(X)^2\le\tfrac14\max_i w_{n,i}(X)$ by conditional independence. By (c) and Cauchy--Schwarz the mean absolute deviation from that mean tends to zero. Step 1 bounds the mean's error, so $\E|\hat\eta_n(X)-\eta(X)|\to0$.
+\st3 When the plug-in and Bayes decisions differ, $\hat\eta_n(X)$ and $\eta(X)$ lie on opposite sides of the threshold (allow equality). The conditional excess $|2\eta(X)-1|$ is then at most $2|\hat\eta_n(X)-\eta(X)|$. Take expectations to conclude.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:consistency}{State the exact $k_n$-NN consistency theorem and apply Stone's conditions \own}
+\begin{setting}
+Use the Euclidean, i.i.d.\ training and independent test setting of \X{x2:cover-hart}. Break distance ties uniformly with label-independent randomness. Use the binary vote of \X{x2:wap}. \src{L2 s52--57}
+\end{setting}
+\begin{result}
+For every law of $(X,Y)$, if $k_n\to\infty$ and $k_n/n\to0$, then
+$P(\hat f_{n,k_n}(X)\ne Y)\to R(f^*)$. \sheet{l2 row Consistency (Stone) \shp{4}}
+\end{result}
+\st1 Condition (a) of \X{x2:stone} follows from Stone's Euclidean neighbour lemma: for i.i.d.\ features and uniform distance ties, $\E[\frac1{k_n}\sum_{i\in N_{k_n}(X)}g(X_i)]\le C_d\E[g(X)]$, with $C_d$ depending only on dimension. This bound holds for every $1\le k_n\le n$.
+\st2 For almost every $x$ and each fixed $a>0$, $p_a(x)=P(\|X_i-x\|_2\le a)>0$ because $x$ lies in the support. Conditional on $X=x$, the sample fraction inside the ball tends to $p_a(x)$ by the law of large numbers. Since $k_n/n\to0$, the ball eventually contains at least $k_n$ points almost surely. The weight outside is then zero, and bounded convergence gives (b). This step also holds for fixed $k$.
+\st3 For (c), $\max_i w_{n,i}(X)=1/k_n\to0$. All three conditions apply, establishing universal consistency.
+\st4 Which condition fails otherwise? Fixed $k$: (a), (b) hold but (c) fails ($\max_iw_{n,i}=1/k\not\to0$): the vote keeps label noise, see \X{x2:cover-hart}. $k_n=n$: (a) (with $c=1$) and (c) hold but (b) fails unless $X$ is a.s.\ constant, because the weight outside radius $a$ is the fraction of far points, $\to P(\|X'-X\|_2>a)$; the rule predicts the global majority. Likewise $k_n/n\to c>0$ breaks (b) for every law without atoms, as balls of small radius hold less than a fraction $c$ of the points. \own
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:sets}{Compute Hamming and Jaccard for sets and a mismatch distance for categorical records \own}
+\begin{setting}
+$E=\{a,\ldots,f\}$, $x=\{a,b,c\}$, $y=\{b,c,d,e\}$. Categorical records $u=(\text{red},\text{small},\text{yes})$, $v=(\text{blue},\text{small},\text{no})$. \src{L2 s59, s82--83}
+\end{setting}
+\begin{result}
+$d_H(x,y)=3$; Jaccard similarity $2/5$, Jaccard distance $3/5$; mismatch distance $d(u,v)=2$.
+\end{result}
+\st1 $x\setminus y=\{a\}$, $y\setminus x=\{d,e\}$, so $d_H=3$. Indicator vectors over $(a,\ldots,f)$: $(1,1,1,0,0,0)$, $(0,1,1,1,1,0)$ differ in $3$ coordinates ($=L_1$ distance $=$ squared $L_2$).
+\st2 $x\cap y=\{b,c\}$, $x\cup y=\{a,b,c,d,e\}$: Jaccard $2/5$. Distance $1-J=|x\triangle y|/|x\cup y|=3/5$, a Hamming distance normalised by the union (also a metric; standard, not proved in the course).
+\st3 Normalisation matters: $\{a\}$ vs.\ $\{a,b\}$ and $\{a,\ldots,e\}$ vs.\ $\{a,\ldots,f\}$ both have $d_H=1$, but Jaccard distances $1/2$ and $1/6$.
+\st4 Records: one mismatch per differing coordinate (colour $1$, size $0$, answer $1$), total $2$. Per coordinate this is the $L_\infty$ distance of one-hot encodings (their $L_1$ distance would be $2$ per mismatch).
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:edit}{Compute the edit distance from \texttt{house} to \texttt{spouse} by dynamic programming \own}
+\begin{setting}
+$\operatorname{lev}(a,b)$ is the minimum number of unit-cost insertions, deletions and substitutions to turn string $a$ into $b$. Prefixes are $a_{1:i},b_{1:j}$ with length zero denoting the empty string. \src{L2 s84--87}
+\end{setting}
+\begin{result}
+Set $A_{i,j}=\operatorname{lev}(a_{1:i},b_{1:j})$, $A_{i,0}=i$, $A_{0,j}=j$. Then
+\[
+A_{i,j}=\min\{A_{i-1,j}+1,\ A_{i,j-1}+1,\ A_{i-1,j-1}+\ind\{a_i\ne b_j\}\}.
+\]
+Read $A_{|a|,|b|}$ after filling the table. The answer for \texttt{house} and \texttt{spouse} is $2$.
+\end{result}
+\st1 Initialise row and column zero by counting insertions into or deletions to the empty string. For the other cells, the last alignment column deletes $a_i$, inserts $b_j$ or pairs $a_i$ with $b_j$. An edit script yields such an alignment by tracking surviving original characters in order, pairing each with its final character and using gaps for deletions and insertions. Each alignment gives a script of its cost, so minimising these three final-column costs gives the optimum.
+\st2 If $a_i=b_j$, use the diagonal directly. It costs at most either alternative, since appending or removing one character changes an edit distance by at most one. For the slide's suffix recursion, compare first characters. Remove both when equal, or add one and minimise over $\operatorname{lev}(\operatorname{tail}(a),b)$, $\operatorname{lev}(a,\operatorname{tail}(b))$ and $\operatorname{lev}(\operatorname{tail}(a),\operatorname{tail}(b))$. Empty-string cases cost the other string's length.
+\st3 Fill the prefix table row by row from left to right. For example $A_{1,2}=1+\min(2,1,1)=2$ (\texttt{h} vs.\ \texttt{sp}), and $A_{2,3}=A_{1,2}=2$ (matching \texttt{o}). The final \texttt{e} matches so $A_{5,6}=A_{4,5}=2$.
+\[
+\begin{array}{c|rrrrrrr}
+ & \varnothing & s & p & o & u & s & e\\\hline
+\varnothing &0&1&2&3&4&5&6\\
+h&1&1&2&3&4&5&6\\
+o&2&2&2&2&3&4&5\\
+u&3&3&3&3&2&3&4\\
+s&4&3&4&4&3&2&3\\
+e&5&4&4&5&4&3&\mathbf{2}
+\end{array}
+\]
+\st4 Trace minimising predecessors back from $(5,6)$. Match \texttt{ouse}, replace \texttt{h} by \texttt{p}, and insert \texttt{s} in front. Similarly, \texttt{man} to \texttt{men} takes one substitution, and \texttt{order} to \texttt{express order} takes eight insertions (including the space). The strings differ in length by eight in the latter case, so fewer edits are impossible.
+\st5 The table takes $O(|a||b|)$ time and space for nonempty strings. Naive suffix recursion can take exponential time because it recomputes overlapping subproblems.
+\st6 Another check: \texttt{kitten}$\to$\texttt{sitting} is $3$ (substitute k$\to$s and e$\to$i, insert g); the last row of its table is $6,6,5,4,3,3,2,3$.
+\st7 $\operatorname{lev}$ is a metric on strings. It is $0$ iff $a=b$; symmetric (reverse a script: insertion$\leftrightarrow$deletion, substitution reversed, same cost); triangle inequality by concatenating optimal $a\to b$ and $b\to c$ scripts. Bounds: $||a|-|b||\le\operatorname{lev}(a,b)\le\max(|a|,|b|)$. \own
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:partial}{When can partial Euclidean distances eliminate a candidate?}
+\begin{setting}
+Keep the best $k$ fully evaluated candidates for query $x$ and let $\rho$ be their current $k$-th distance. Before finding $k$ candidates, take $\rho=\infty$. \src{L2 s89}
+\end{setting}
+\begin{result}
+Drop $x'$ as soon as $\sum_{j=1}^r(x_j-x'_j)^2>\rho^2$ for any $r\le d$.
+\end{result}
+\st1 Accumulate the squared coordinate differences. Each new term is nonnegative, so each partial sum lower bounds the full squared distance.
+\st2 Stop if the bound exceeds $\rho^2$ because at least $k$ candidates already beat $x'$. Otherwise finish the distance and update the best $k$ if needed.
+\st3 The pruning rule preserves the result. Its speed depends on whether the skipped coordinates outweigh the extra comparisons.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:prototype}{Describe prototype-tree search and explain why it is approximate}
+\begin{setting}
+Store examples at the leaves of a tree or DAG, and a prototype at each internal node, for instance the mean of the examples in its descendant leaves. \src{L2 s90}
+\end{setting}
+\begin{result}
+At each node, follow the nearest child's prototype. Search only the reached leaf. The true nearest point can lie in a different leaf.
+\end{result}
+\st1 From the root, compare distances from the query to each child's prototype. Descend to the closest child and repeat until reaching a leaf.
+\st2 Compare the query with the examples stored in that leaf. A prototype distance does not lower-bound the distance to every descendant point, so choosing a branch can discard the true nearest point.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:kdtree}{Build a balanced k-d tree for the given points \own}
+\begin{setting}
+Each k-d tree node has fields \texttt{depth}, \texttt{axis}, \texttt{value}, \texttt{left}, \texttt{right}, \texttt{point}.
+Points (schematic coordinates that reproduce the lecture's picture and its search in \X{x2:kdsearch}): \src{L2 s91--108}
+\[
+\begin{array}{c|rrrrrrrrr}
+ &a&b&c&d&e&f&g&h&i\\\hline
+x&-9&-3&6&-8&-1&14&-4&5&3\\
+y&-14&-12&-14&-6&-2&-5&1&2&7
+\end{array}
+\]
+\end{setting}
+\begin{result}
+Use balanced axis-aligned splits down to singleton leaves. The maximum depth is $\lceil\log_2 n\rceil$ with the root at depth zero. The structure supports lookups, range queries and exact nearest-neighbour search.
+\end{result}
+\st1 At depth $\ell$, return a leaf with its point if the input list has one entry. Otherwise take an axis $j$ with largest spread $\max_i x_{i,j}-\min_i x_{i,j}$ (alternative: cycle through the axes).
+\st2 Sort by coordinate $j$. Split the full records into the first $\lfloor n/2\rfloor$ (group $G_1$) and the remaining $\lceil n/2\rceil$ (group $G_2$). Set $m=(\max_{G_1}x_j+\min_{G_2}x_j)/2$. Either side may take the extra point and still give a balanced split. Equal coordinates may be assigned by sorted rank, so the two closed cells can share their split boundary.
+\st3 Store $(\ell,j,m)$, make both subtrees recursively at $\ell+1$, and leave the internal node's point field empty. At depth $\ell$ each subtree holds at most $\lceil n/2^\ell\rceil$ points, so at depth $\lceil\log_2 n\rceil$ there can be only leaves. The larger group attains that depth.
+\st4 The lecture's \texttt{middle} rule asks $|G_1|=|G_2|$ or $|G_1|=|G_2|-1$ (extra point on the upper side). The lecture's own example does not follow it at $s_1$ and $s_4$ (extra point on the lower side) but does at $s_2$. Either choice keeps the tree balanced; state which one you use. The root spreads are $23$ in $x$ and $21$ in $y$, so split by $x$ at $s_1=(-1+3)/2=1$. At $s_4$ both spreads are $7$, so choose $y$.
+\[
+\begin{array}{c|c|c|c|c}
+\text{split}&\text{axis}&\text{value}&\text{lower group}&\text{upper group}\\\hline
+s_1& x & 1 & a,b,d,e,g & c,f,h,i\\
+s_2& y &(-12-6)/2=-9 & a,b & d,e,g\\
+s_3& x &(-9-3)/2=-6 & a & b\\
+s_4& y &(-2+1)/2=-1/2 & d,e & g\\
+s_5& x &(-8-1)/2=-9/2 & d & e\\
+s_6& y &(-5+2)/2=-3/2 & c,f & h,i\\
+s_7& y &(-14-5)/2=-19/2 & c & f\\
+s_8& y &(2+7)/2=9/2 & h & i
+\end{array}
+\]
+\st5 Resulting tree (left child = lower side, right child = upper side; the lecture's final picture):
+\[
+\begin{array}{l}
+s_1\,(x{=}1)\colon\ \text{left } s_2,\ \text{right } s_6\\
+s_2\,(y{=}{-9})\colon\ \text{left } s_3,\ \text{right } s_4\qquad s_6\,(y{=}{-\tfrac32})\colon\ \text{left } s_7,\ \text{right } s_8\\
+s_3\,(x{=}{-6})\colon\ a\mid b\qquad s_4\,(y{=}{-\tfrac12})\colon\ s_5\mid g\qquad s_5\,(x{=}{-\tfrac92})\colon\ d\mid e\\
+s_7\,(y{=}{-\tfrac{19}2})\colon\ c\mid f\qquad s_8\,(y{=}\tfrac92)\colon\ h\mid i
+\end{array}
+\]
+Leaves $d,e$ sit at depth $4=\lceil\log_2 9\rceil$; all others at depth $3$. What the picture shows: the square is cut by a vertical line $s_1$; the left part is cut horizontally by $s_2$ (below: $a,b$ separated by vertical $s_3$; above: horizontal $s_4$ with $g$ on top and $d,e$ below, separated by vertical $s_5$); the right part is cut horizontally by $s_6$, then $s_7$ separates $c$ (bottom) from $f$ and $s_8$ separates $h$ from $i$ (top).
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:kdsearch}{Find the exact nearest neighbour in a k-d tree and justify the pruning \own}
+\begin{setting}
+Use the tree and points in \X{x2:kdtree} and query $q=(0,0)$, which lies in $g$'s cell just left of $s_1$ and just above $s_4$. Maintain the current best point and its Euclidean distance $\rho$. \src{L2 s109--122}
+\end{setting}
+\begin{result}
+Follow the query's side to initialise the best point. On return visit a sibling only if its cell can meet the current search ball. Here the evaluated leaves are, in order, $g,e,f,h$; pruned: $d$, $\{a,b\}$, $c$, $i$. The nearest is $e=(-1,-2)$ at distance $\sqrt5$.
+\end{result}
+\st1 Follow splits from the root to the query's leaf. Evaluate its point and initialise $\rho$. On backtracking, if the distance $b$ from the query to a sibling's cell exceeds $\rho$, prune it. For the box formed by the ancestor splits, sum the squared distances to each coordinate interval (zero inside) to obtain $b^2$. The distance to the splitting plane alone is a cheaper lower bound.
+\st2 Otherwise recursively explore the sibling, checking its children in either order against the updated $\rho$. For any point $p$ in a cell, $\|p-q\|_2\ge b$, so pruning can discard no nearer point. Keep equality cases if all tied neighbours are required.
+\st3 Descend through $s_1$ (left), $s_2$ (above) and $s_4$ (above) to $g$, with squared distance $16+1=17$. The sibling below $s_4$ has $b^2=1/4$. Search its closer side at $s_5$ to find $e$, with squared distance $1+4=5$, and shrink $\rho$ to $\sqrt5$. Prune $d$ since $b^2\ge(9/2)^2=81/4$. Prune the group $\{a,b\}$ below $s_2$ since $b^2\ge9^2=81$.
+\st4 At the root, the sibling has $b^2=1\le5$. Its lower cell at $s_6$ has $b^2=1+9/4=13/4\le5$. Visit $f$, whose squared distance is $196+25=221$, and prune $c$ since $b^2\ge(19/2)^2=361/4$.
+Its upper cell at $s_6$ has $b^2=1\le5$. Visit $h$, whose squared distance is $25+4=29$, and prune $i$ since $b^2\ge(9/2)^2=81/4$. The best remains $e$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:axioms}{Which distance axioms are redundant, and are all norm properties needed for $d_N(x,y)=N(x-y)$ to be a distance? \own}
+\begin{setting}
+Distance axioms (PC2.1): (N) $d\ge0$, (S) symmetry, (D) $d(x,y)=0\iff x=y$, (T) triangle inequality. Norm (PC2.2): definiteness, subadditivity, absolute homogeneity $N(\alpha x)=|\alpha|N(x)$. \src{PC2.1--2.2 Q2; L2 s74, s79--80}
+\end{setting}
+\begin{result}
+(N) follows from (S), (D), (T). For $d_N$ to be a distance it suffices that $N(v)=0\iff v=0$, $N(-v)=N(v)$ and $N(u+v)\le N(u)+N(v)$: of homogeneity only $\alpha=-1$ is used. The PC answer ``yes, all properties are necessary'' holds for $N$ to be a \emph{norm}, not for $d_N$ to be a \emph{distance}: $N(v)=\sqrt{\|v\|}$ gives a distance that comes from no norm. Squared Euclidean distance is not a distance.
+\end{result}
+\st1 $0=d(x,x)\le d(x,y)+d(y,x)=2d(x,y)$ by (D), (T), (S). So listing (N) separately (lecture: ``positive definite'') is harmless but redundant.
+\st2 Sufficiency: (D) from definiteness, (S) from $N(x-y)=N(-(y-x))=N(y-x)$, (T) from subadditivity with $u=x-y$, $v=y-z$ (as in \sheet{PC2.2 Q1 \shp{38}}); then (N) by step 1.
+\st3 $N=\sqrt{\|\cdot\|}$: definite and even; subadditive since $\sqrt{a+b}\le\sqrt a+\sqrt b$ (square both sides) and $\sqrt{\cdot}$ is increasing. Not homogeneous: $N(2v)=\sqrt2N(v)$. What homogeneity adds is scaling, $d_N(\alpha x,\alpha y)=|\alpha|d_N(x,y)$.
+\st4 None of the three needed properties can be dropped. Not even: $N(v)=\max(v,0)+2\max(-v,0)$ on $\R$ gives $d(1,0)=1\ne d(0,1)=2$. Not subadditive: $N(v)=v^2$ gives $d(0,2)=4>d(0,1)+d(1,2)=2$ (so $\|x-y\|_2^2$ is not a distance). Not definite: $N(v)=|v_1|$ on $\R^2$ gives $d((0,0),(0,1))=0$ (a pseudometric).
+\st5 Similarity $s$ with $d=s_\infty-s$: (T) reads $s_\infty-s(x,z)\le2s_\infty-s(x,y)-s(y,z)$, i.e.\ $s(x,z)\ge s(x,y)+s(y,z)-s_\infty$. The slide's version without $-s_\infty$ implies it (as $s_\infty\ge0$) but with $x=y=z$ forces $s_\infty\le0$, so it only fits $s_\infty=0$ (e.g.\ $s=-d$). Use the corrected form; cosine similarity fails it (E2 row \emph{Cosine similarity}).
+\st6 The constants in \sD{7} are sharp: $\|x\|_\infty=\|x\|_2=\|x\|_1$ at $x=e_1$; $\|x\|_1=\sqrt d\|x\|_2$ and $\|x\|_2=\sqrt d\|x\|_\infty$ at $x=(1,\ldots,1)$. (The PC2.1 Q3 correction's first line has a typo; the correct chain is in \sD{7}.)
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x2:function-metrics}{Check the distance axioms on $C([0,1])$. Does $d_1$-convergence imply $d_\infty$-convergence?}
+\begin{setting}
+For $f,g\in C([0,1],\R)$, let $d_1(f,g)=\int_0^1|f(t)-g(t)|\,dt$ and $d_\infty(f,g)=\sup_{t\in[0,1]}|f(t)-g(t)|$. \src{PC2.3 Q1--2}
+\end{setting}
+\begin{result}
+Both are distances. Convergence in $d_\infty$ implies convergence in $d_1$. The reverse implication fails. \sheet{PC2.3 \shp{38}} \sD{7}
+\end{result}
+\st1 Both are finite (continuity on a compact interval), nonnegative and symmetric by absolute value.
+\st2 If $f=g$, both distances are zero. If $|f(t_0)-g(t_0)|>0$, the supremum is positive. By continuity, $|f-g|$ stays bounded below by some $\epsilon>0$ on an interval of positive length around $t_0$ within $[0,1]$, including when $t_0$ is an endpoint. This makes the integral positive.
+\st3 For the triangle inequality, apply the pointwise absolute-value triangle inequality, then integrate or use $\sup(u+v)\le\sup u+\sup v$. \sheet{PC2.3 Q1 \shp{38}}
+\st4 Since $[0,1]$ has length one, $d_1(f,g)\le d_\infty(f,g)$. The $f_n(t)=t^n$, $g=0$ computation in \sD{7} and \sheet{PC2.3 Q2 \shp{38}} gives convergence in $d_1$ alone. Equivalence would force the same convergent sequences.
+\end{deriv}
+
+\section{Question finder}
+{\small\begin{itemize}
+\item Fixed polynomial or network architecture, 1-NN, KDE: parametric or not $\to$ \sheet{l2 row Parametric vs non-parametric \shp{4}}, \xrow{Parametric models and density estimation \shp{13}}. Memory-based / lazy learning $\to$ \xrow{Memory-based learning \shp{14}}.
+\item Mixture, histogram, Gaussian fit, KDE, $k$-NN density: definitions $\to$ \xrow{Parametric models and density estimation \shp{13}}, \sheet{l2 row Kernel density estimate \shp{4}}. Compute them at a point, or show the $k$-NN estimate is not a density $\to$ \X{x2:density}. Effect of $h$ or $k$ $\to$ \xrow{KDE kernels and bandwidth \shp{14}}, \xrow{$k$-NN density volume \shp{14}}.
+\item $k$-NN regression with numbers $\to$ \X{x2:regression}. Classification votes for several $k$, weighted vote, multiclass ties, 1-NN training / leave-one-out error $\to$ \X{x2:classify}, \xrow{Multiclass vote \shp{14}}, \sheet{l2 row $k$-NN classification \shp{4}}.
+\item Scaling, feature weights, metric choice changes the neighbour $\to$ \X{x2:scaling}, \xrow{Min--max scaling \shp{14}}, \xrow{Feature weighting $d_a$ \shp{14}}, \sheet{l2 row Feature scaling \shp{5}}.
+\item Choose $k$, extremes $k=1$, $k=n$, complexity $\to$ \xrow{Choosing $k$ \shp{14}}, \sheet{l2 row $k$ as complexity knob \shp{4}}. MSE $=$ bias$^2+$variance, shrunk mean, $k$-NN conditional / unconditional bias and variance $\to$ \sD{5}, \sD{6}, \sheet{PC2.4--2.5 \shp{38}}.
+\item Bayes rule and 0--1 risk $\to$ \sD{13}, \sheet{l2 row Bayes classifier, 0-1 risk \shp{4}}, \sheet{mock III.3 Q4 \shp{44}}. Overlapping classes and error (mock I.10), what boundaries do not tell $\to$ \xrow{Boundaries and Bayes risk \shp{14}}.
+\item Fixed-$k$ asymptotic risk (Cover--Hart), when fixed $k$ is still optimal $\to$ \X{x2:cover-hart}; with numbers $\to$ \X{x2:ch-num}. WAP weights $\to$ \X{x2:wap}. Stone's conditions and why they suffice $\to$ \X{x2:stone}. $k_n$ conditions, which condition fails for fixed $k$ or $k_n=n$ $\to$ \X{x2:consistency}.
+\item Metric axioms, $L_1$/$L_\infty$ are distances, norm equivalence $\to$ \sD{7}, \sheet{PC2.1--2.2 \shp{38}}. Redundant axiom, which norm properties $d_N$ needs, sharp constants, squared distance, similarity triangle inequality $\to$ \X{x2:axioms}. $\sup$ vs.\ integral distance on $C([0,1])$ $\to$ \X{x2:function-metrics}, \sheet{PC2.3 \shp{38}}.
+\item Metric balls, similarity $\to$ semi-metric, cosine distance $\to$ \xrow{Metric geometry \shp{14}}, \xrow{Similarity to semi-metric \shp{15}}, \xrow{Cosine similarity \shp{15}}. Hamming / Jaccard / categorical mismatch with numbers $\to$ \X{x2:sets}.
+\item Edit distance: compute, recurrence, prefix table, complexity, metric property $\to$ \X{x2:edit}.
+\item Speed-ups: cost $O(knd)$, condensing, partial distances, prototype trees $\to$ \xrow{Query cost and remedies \shp{14}}, \X{x2:partial}, \X{x2:prototype}. Build a k-d tree / search it with pruning $\to$ \X{x2:kdtree}, \X{x2:kdsearch}. Pairwise distances by broadcasting, shape errors (mock II.13) $\to$ \sheet{l2 row Broadcasting \shp{5}}, \sheet{mock II \shp{43}}.
+\end{itemize}}

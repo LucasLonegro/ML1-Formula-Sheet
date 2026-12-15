@@ -1,0 +1,242 @@
+% !TEX root = ext_main.tex
+\topic{E0 Probability and statistics foundations}
+\section{Concept tables}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Probability spaces and laws}
+Probability space &
+In $(\Omega,\mathcal A,P)$, $\Omega$ is the set of possible outcomes and $\mathcal A$ is a $\sigma$-algebra of events (subsets of $\Omega$). It contains $\Omega$ and is closed under complements and countable unions. &
+\bul A probability measure satisfies $P(A)\in[0,1]$ for $A\in\mathcal A$, $P(\Omega)=1$, and $P(\bigcup_{i\ge1}A_i)=\sum_{i\ge1}P(A_i)$ for pairwise disjoint events $A_i$ (Kolmogorov axioms).
+\bul For two tosses, $\Omega=\{HH,HT,TH,TT\}$ and $\{HH\}$ is the event of two heads. \src{L3 s9--11}\\
+Random variable &
+A random variable is a measurable function $X:\Omega\to\mathcal T$. For each event $S$ in the target $\sigma$-algebra on $\mathcal T$, its pre-image $X^{-1}(S)=\{\omega\in\Omega:X(\omega)\in S\}$ belongs to $\mathcal A$. &
+\bul A binary class label $Y\in\{0,1\}$ is discrete. A waiting time $T\ge0$ can be continuous. \src{L3 s13--16}\\
+Induced law
+\dl{\X{x0:coin-law}} &
+$P_X(S)=P(X\in S)=P(X^{-1}(S))$ and $P_X(\mathcal T)=1$. &
+\bul If several outcomes map to one value, add their probabilities to get the mass at that value. \src{L3 s15--17}\\
+PMF, CDF and PDF
+\dl{\X{x0:pmf-cdf}} &
+For discrete $X$, the probability mass function is $p_X(x)=P(X=x)$, with $p_X(x)\ge0$ and $\sum_{x\in\mathcal T}p_X(x)=1$. &
+\bul The cumulative distribution function $F_X(x)=P(X\le x)$ works for any real-valued $X$.
+\bul A density $p_X$ is nonnegative and integrates to $1$. Then $F_X(x)=\int_{-\infty}^x p_X(t)\,dt$, $P(X=x)=0$, and $P(a\le X\le b)=F_X(b)-F_X(a)$ for $a\le b$. \src{L3 s20--22; PC3 p.~1}\\
+\grp{Common distributions}
+\story{Means and variances below are standard results not printed on the slides; they are derived in \X{x0:moments}.}
+Bernoulli
+\dl{\X{x0:moments}} &
+$P(X=1)=p$, $P(X=0)=1-p$, $0\le p\le1$. &
+\bul One trial with two possible outcomes, coded $1$ for success and $0$ for failure.
+\bul $\E X=p$, $\Var X=p(1-p)$. \src{L3 s21}\\
+Binomial &
+$P(X=k)=\binom nk p^k(1-p)^{n-k}$, $k=0,\ldots,n$. &
+\bul Number of successes in $n$ independent trials with common success probability $p$: a sum of $n$ independent Bernoulli$(p)$ variables.
+\bul $\E X=np$, $\Var X=np(1-p)$, $P(X\ge1)=1-(1-p)^n$. \src{L3 s21}\\
+Poisson &
+$P(X=k)=e^{-\lambda}\lambda^k/k!$, $k=0,1,\ldots$, $\lambda>0$. &
+\bul Models counts over a fixed interval, such as emails received per day.
+\bul $\E X=\Var X=\lambda$. \src{L3 s21}\\
+Uniform on $[a,b]$ &
+$F_X(x)=\frac{x-a}{b-a}$ for $a\le x\le b$, with $a<b$. It is $0$ below $a$ and $1$ above $b$. &
+\bul Constant density $1/(b-a)$ on the interval, zero outside.
+\bul $\E X=\frac{a+b}2$, $\Var X=\frac{(b-a)^2}{12}$. \src{L3 s22}\\
+Normal &
+$X\sim\mathcal N(\mu,\sigma^2)$, $\sigma>0$.
+$F_X(x)=\int_{-\infty}^x\frac{e^{-(t-\mu)^2/(2\sigma^2)}}{\sqrt{2\pi\sigma^2}}\,dt$. &
+\bul Support $\R$, mean $\mu$, variance $\sigma^2$. \src{L3 s22}\\
+Exponential &
+$F_X(x)=\int_0^x\lambda e^{-\lambda t}\,dt=1-e^{-\lambda x}$ for $x\ge0$, with $\lambda>0$. It is $0$ for $x<0$. &
+\bul Models waiting times, such as time to the next bus.
+\bul Density $\lambda e^{-\lambda x}$ on $x\ge0$; $P(X>x)=e^{-\lambda x}$; $\E X=1/\lambda$, $\Var X=1/\lambda^2$. \src{L3 s22}\\
+\grp{Joint probabilities and Bayes' theorem}
+Joint table from data
+\dl{\X{x0:joint}} &
+$p_{X,Y}(x_i,y_j)=P(X=x_i,Y=y_j)$. From $N$ observed pairs, $\hat p_{X,Y}(x_i,y_j)=n_{ij}/N$, where $n_{ij}$ is the count in that cell. &
+\bul The entries are nonnegative and sum to $1$. With $X$ in columns and $Y$ in rows, column totals give $p(x_i)$ and row totals give $p(y_j)$. Divide a cell by the positive total for the value conditioned on. \src{L3 s24--26}\\
+Marginalisation and factorisation
+\dl{\sheet{L3a Sum, product, conditional \shp{5}}} &
+For jointly continuous variables, $p(x)=\int_{\mathcal Y}p(x,y)\,dy$. Repeated sums or integrals remove several variables. &
+\bul Either order gives the joint. The reverse order is $p(x,y)=p(x\mid y)p(y)$. The product rule applies to masses and densities, with conditionals defined where the conditioning marginal is positive. \src{L3 s28--29}\\
+Bayes terms
+\dl{\sD{8}} &
+\bul The \textbf{prior} $p(x)$ describes $X$ before observing $Y=y$.
+\bul The \textbf{likelihood} $p(y\mid x)$ gives the mass or density of the observed $y$ under each $x$. For fixed $x$ it is a distribution over $y$; as a function of $x$ it need not sum to $1$. &
+\bul The \textbf{posterior} $p(x\mid y)$ is the updated distribution of $X$ given $y$.
+\bul The \textbf{evidence} $p(y)$ is the marginal mass or density of the observation and normalises the posterior. \src{L3 s30}\\
+Independence, covariance
+\dl{\X{x0:indep}} &
+$X\perp Y$ iff $p(x,y)=p(x)p(y)$ for all $x,y$, equivalently $p(y\mid x)=p(y)$ wherever $p(x)>0$. $\operatorname{Cov}(X,Y)=\E[XY]-\E X\,\E Y$. &
+\bul $\Var(X+Y)=\Var X+\Var Y+2\operatorname{Cov}(X,Y)$.
+\bul Independent $\Rightarrow$ $\operatorname{Cov}=0$, $\E[XY]=\E X\E Y$; the converse is false. \src{L3 s37--38}\\
+\bottomrule\end{tabularx}}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Population and sample statistics}
+Summary statistics &
+A statistic is a deterministic function of a random variable. Summary statistics such as the mean and variance give numerical descriptions of its law. &
+\bul For $X\sim U(\{2,4,6,8,10\})$, each value has mass $1/5$.
+\bul $\E X=(2+4+6+8+10)/5=6$.
+\bul $\E[X^2]=(4+16+36+64+100)/5=44$, so $\Var X=44-6^2=8$. \src{L3 s36--39}\\
+Expectation of a function
+\dl{\sheet{L3a Expectation, variance \shp{5}}} &
+For integrable $f(X)$, LOTUS gives $\E[f(X)]=\sum_x f(x)p_X(x)$ for a PMF or $\int_{\mathcal X}f(x)p_X(x)\,dx$ for a density. &
+\bul For a continuous mean use $f(x)=x$.
+\bul $\E[aX+bY]=a\E X+b\E Y$ for integrable $X,Y$, whether dependent or independent. \src{L3 s37}\\
+König--Huygens
+\dl{\sheet{L3a Expectation, variance \shp{5}}} &
+With $\mu=\E X$ and $\E[X^2]<\infty$, expand $\Var X=\E[X^2-2\mu X+\mu^2]$. &
+\bul Since $\mu$ is constant, $\E[-2\mu X]=-2\mu^2$ and $\E[\mu^2]=\mu^2$. Thus $\Var X=\E[X^2]-\mu^2$. The squared mean removes the contribution of the mean level from the second moment. \src{L3 s38--39}\\
+Sample mean and variance
+\dl{\X{x0:sample}} &
+$\bar x=\frac1n\sum_{i=1}^n x_i$, \quad $s^2=\frac1{n-1}\sum_{i=1}^n(x_i-\bar x)^2$ for the variance ($n\ge2$). &
+\bul Use $\bar x$ for $n\ge1$ and $s^2$ for $n\ge2$. For independent draws from the same law, they estimate its mean and variance when those moments exist.
+\bul Both are unbiased; $\Var\bar X=\sigma^2/n$. \src{L3 s42--43}\\
+Conditional expectation of a function
+\dl{\sD{9}} &
+For discrete $Y$, $\E[g(Y)\mid X=x]=\sum_y g(y)p_{Y\mid X}(y\mid x)$ when $p_X(x)>0$. &
+\bul With a conditional density, use $\int_{\mathcal Y}g(y)p_{Y\mid X}(y\mid x)\,dy$. Both formulas assume the conditional expectation exists. \src{PC3 p.~1; L3 s37, 40}\\
+Variance of a Bernoulli sum by direct moments
+\dl{\sD{10}} &
+For independent $Y\sim\operatorname{Ber}(q)$ and $\varepsilon\sim\operatorname{Ber}(p)$, let $X=Y+\varepsilon$. Then $p_X(0)=(1-q)(1-p)$, $p_X(1)=(1-q)p+q(1-p)$, and $p_X(2)=qp$, by independence and summing disjoint cases. &
+\bul $\E X=p_X(1)+2qp=p+q$.
+\bul $\E[X^2]=p_X(1)+4qp=p+q+2pq$.
+\bul $\Var X=p+q+2pq-(p+q)^2=p(1-p)+q(1-q)$. \src{PC3.3 Q3}\\
+\bottomrule\end{tabularx}}
+
+\section{Worked problems and proofs}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:coin-law}{Find the distribution of the number of US coins in two draws with replacement}
+\begin{setting}
+Draw twice independently from the same bag, replacing the first coin. Each draw gives a US coin ($\text{\$}$) with probability $0.3$ and a UK coin ($\text{\pounds}$) with probability $0.7$. Let $X$ count the US coins. \src{L3 s17}
+\end{setting}
+\begin{result}
+$P(X=0)=0.49$, $P(X=1)=0.42$, $P(X=2)=0.09$.
+\end{result}
+\st1 The four ordered outcomes are $(\text{\$},\text{\$})$, $(\text{\$},\text{\pounds})$, $(\text{\pounds},\text{\$})$ and $(\text{\pounds},\text{\pounds})$. Their $X$ values are $2,1,1,0$, respectively.
+\st2 By independence, $P(X=2)=0.3\cdot0.3=0.09$ and $P(X=0)=0.7\cdot0.7=0.49$.
+\st3 Adding the masses of the two disjoint outcomes with $X=1$ gives $P(X=1)=0.3\cdot0.7+0.7\cdot0.3=0.21+0.21=0.42$.
+\st4 The masses sum to $0.49+0.42+0.09=1$. This is the Binomial$(2,0.3)$ law: $\binom2k0.3^k0.7^{2-k}$. With $n$ draws, $X\sim$ Binomial$(n,0.3)$.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:pmf-cdf}{Normalise a PMF and compute probabilities from a PMF or a CDF \own}
+\begin{setting}
+(a) $p_X(k)=ck$ for $k\in\{1,2,3,4\}$, zero elsewhere. (b) $X\sim$ Poisson$(3)$. (c) $X\sim$ Uniform$[0,10]$. (d) $X\sim$ Exponential$(\lambda=2)$. (e) $X\sim$ Binomial$(3,0.7)$. \src{L3 s20--22}
+\end{setting}
+\begin{result}
+(a) $c=1/10$, $\E X=3$. (b) $P(X=0)=e^{-3}\approx0.0498$, $P(X=2)=\frac92e^{-3}\approx0.2240$, $P(X\ge1)\approx0.9502$. (c) $P(X\le3)=0.3$. (d) $P(1\le X\le2)=e^{-2}-e^{-4}\approx0.1170$. (e) $P(X\ge1)=1-0.3^3=0.973$.
+\end{result}
+\st1 (a) Normalisation: $c(1+2+3+4)=10c=1$, so $c=1/10$. Then $\E X=\sum_kk\,p_X(k)=(1+4+9+16)/10=3$.
+\st2 (b) Plug into $e^{-\lambda}\lambda^k/k!$: $k=0$ gives $e^{-3}$, $k=2$ gives $e^{-3}\cdot9/2$. Complement: $P(X\ge1)=1-e^{-3}$.
+\st3 (c) $F_X(3)=(3-0)/(10-0)=0.3$.
+\st4 (d) For a density, $P(a\le X\le b)=F_X(b)-F_X(a)=(1-e^{-2\cdot2})-(1-e^{-2\cdot1})=e^{-2}-e^{-4}=0.1353-0.0183$. Endpoints do not matter because $P(X=x)=0$.
+\st5 (e) ``At least one'' is the complement of ``none'': $1-P(X=0)=1-(1-0.7)^3=1-0.027$.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:moments}{Compute the mean and variance of the Bernoulli, binomial, Poisson, uniform and exponential laws \own}
+\begin{setting}
+Laws as in the Common distributions group. Use $\Var X=\E[X^2]-(\E X)^2$ (König--Huygens) and, for independent variables, $\Var(\sum_iX_i)=\sum_i\Var X_i$ (\X{x0:indep}). \src{L3 s21--22, 37--39}
+\end{setting}
+\begin{result}
+Bernoulli $p$: $p$, $p(1-p)$. \ Binomial $(n,p)$: $np$, $np(1-p)$. \ Poisson $\lambda$: $\lambda$, $\lambda$. \ Uniform $[a,b]$: $\frac{a+b}2$, $\frac{(b-a)^2}{12}$. \ Exponential $\lambda$: $\frac1\lambda$, $\frac1{\lambda^2}$. \ Example: $20$ free throws with success $0.7$: mean $14$, variance $4.2$.
+\end{result}
+\st1 Bernoulli: $X^2=X$ on $\{0,1\}$, so $\E X=\E X^2=p$ and $\Var X=p-p^2=p(1-p)$.
+\st2 Binomial: $X=\sum_{i=1}^nB_i$ with independent $B_i\sim$ Bernoulli$(p)$. Linearity gives $\E X=np$; independence gives $\Var X=np(1-p)$.
+\st3 Poisson: $\E X=\sum_{k\ge1}k\,e^{-\lambda}\frac{\lambda^k}{k!}=\lambda\sum_{k\ge1}e^{-\lambda}\frac{\lambda^{k-1}}{(k-1)!}=\lambda$. In the same way $\E[X(X-1)]=\lambda^2$, so $\E X^2=\lambda^2+\lambda$ and $\Var X=\lambda$.
+\st4 Uniform: $\E X=\int_a^b\frac{x}{b-a}dx=\frac{b^2-a^2}{2(b-a)}=\frac{a+b}2$; $\E X^2=\frac{b^3-a^3}{3(b-a)}=\frac{a^2+ab+b^2}3$; $\Var X=\frac{4(a^2+ab+b^2)-3(a+b)^2}{12}=\frac{(b-a)^2}{12}$.
+\st5 Exponential: by parts, $\E X=\int_0^\infty x\lambda e^{-\lambda x}dx=\int_0^\infty e^{-\lambda x}dx=\frac1\lambda$ and $\E X^2=\int_0^\infty2xe^{-\lambda x}dx=\frac2{\lambda^2}$, so $\Var X=\frac1{\lambda^2}$.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:joint}{From a table of counts, estimate the joint, marginal and conditional laws, test independence, and find the Bayes predictors \own}
+\begin{setting}
+$N=20$ observed pairs, $X\in\{0,1,2\}$ in columns, $Y\in\{0,1\}$ in rows. Counts $n_{ij}$: row $Y=0$: $4,3,1$ (total $8$); row $Y=1$: $2,3,7$ (total $12$). Column totals $6,6,8$. Treat the estimated table as the true joint law. \src{L3 s24--30, 40--41; PC3 p.~1}
+\end{setting}
+\begin{result}
+$\hat p(x)=(0.3,0.3,0.4)$, $\hat p(y)=(0.4,0.6)$. $P(Y=1\mid X=2)=7/8$, $P(X=2\mid Y=1)=7/12$. Not independent: $\hat p(0,0)=0.2\ne0.3\cdot0.4=0.12$. $\E[Y\mid X=x]=(1/3,\,1/2,\,7/8)$; tower gives $\E Y=0.6$. $\E[X\mid Y=0]=5/8$, $\E[X\mid Y=1]=17/12$. Bayes classifier for $Y$: $0$ at $x=0$, either at $x=1$, $1$ at $x=2$; Bayes risk $0.30$.
+\end{result}
+\st1 Joint: divide each count by $N$: row $Y=0$: $0.20,0.15,0.05$; row $Y=1$: $0.10,0.15,0.35$. Entries are $\ge0$ and sum to $1$.
+\st2 Sum rule: column sums give $\hat p(x)=6/20,6/20,8/20$; row sums give $\hat p(y)=8/20,12/20$.
+\st3 Conditional: divide a cell by the total of the value conditioned on: $P(Y=1\mid X=2)=0.35/0.4=7/8$; $P(X=2\mid Y=1)=0.35/0.6=7/12$. Bayes check: $P(X=2\mid Y=1)=P(Y=1\mid X=2)P(X=2)/P(Y=1)=0.875\cdot0.4/0.6=7/12$.
+\st4 Independence needs $p(x,y)=p(x)p(y)$ in every cell; one failing cell suffices to reject it.
+\st5 $\E[Y\mid X=x]=P(Y=1\mid X=x)=2/6,\,3/6,\,7/8$. Tower: $\frac13\cdot0.3+\frac12\cdot0.3+\frac78\cdot0.4=0.1+0.15+0.35=0.6=\E Y$. $\E[X\mid Y=0]=(0\cdot4+1\cdot3+2\cdot1)/8$, $\E[X\mid Y=1]=(0\cdot2+1\cdot3+2\cdot7)/12$.
+\st6 Squared loss: $f^*(x)=\E[Y\mid X=x]$ (\sD{12}). 0--1 loss: predict the class with the larger $P(Y=c\mid X=x)$ (\sD{13}). Its risk is $\sum_x\hat p(x)\min_c P(Y=c\mid X=x)=0.3\cdot\frac13+0.3\cdot\frac12+0.4\cdot\frac18=0.1+0.15+0.05=0.30$.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:indep}{Show $\Var(aX+b)=a^2\Var X$; for independent $X,Y$ show $\E[XY]=\E X\E Y$ and $\Var(X+Y)=\Var X+\Var Y$; is the converse true? \own}
+\begin{setting}
+Discrete square-integrable $X,Y$, $\mu_X=\E X$, $\mu_Y=\E Y$, constants $a,b$. Independence: $p(x,y)=p(x)p(y)$. \src{L3 s37--38}
+\end{setting}
+\begin{result}
+$\Var(aX+b)=a^2\Var X$. $\Var(X+Y)=\Var X+\Var Y+2\operatorname{Cov}(X,Y)$, and $\operatorname{Cov}=0$ under independence. Converse false: $X$ uniform on $\{-1,0,1\}$, $Y=X^2$ has $\operatorname{Cov}(X,Y)=0$ but is dependent.
+\end{result}
+\st1 $\E[aX+b]=a\mu_X+b$, so $aX+b-\E[aX+b]=a(X-\mu_X)$ and $\Var(aX+b)=\E[a^2(X-\mu_X)^2]=a^2\Var X$. The shift $b$ drops out.
+\st2 $\E[XY]=\sum_x\sum_yxy\,p(x)p(y)=\big(\sum_xx\,p(x)\big)\big(\sum_yy\,p(y)\big)=\mu_X\mu_Y$.
+\st3 $\Var(X+Y)=\E[((X-\mu_X)+(Y-\mu_Y))^2]=\Var X+\Var Y+2\E[(X-\mu_X)(Y-\mu_Y)]$, and $\E[(X-\mu_X)(Y-\mu_Y)]=\E[XY]-\mu_X\mu_Y=\operatorname{Cov}(X,Y)$, which is $0$ by step 2.
+\st4 Counterexample: $\E X=0$ and $\E[XY]=\E X^3=0$, so $\operatorname{Cov}=0$. But $P(X=0,Y=1)=0\ne P(X=0)P(Y=1)=\frac13\cdot\frac23=\frac29$.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:sample}{Show that $\bar X$ and $s^2$ are unbiased and $\Var\bar X=\sigma^2/n$; why divide by $n-1$? \own}
+\begin{setting}
+$X_1,\ldots,X_n$ i.i.d., mean $\mu$, variance $\sigma^2<\infty$, $n\ge2$. $\bar X=\frac1n\sum_iX_i$, $s^2=\frac1{n-1}\sum_i(X_i-\bar X)^2$. Example data $2,4,4,5,10$. \src{L3 s42--43}
+\end{setting}
+\begin{result}
+$\E\bar X=\mu$, $\Var\bar X=\sigma^2/n$, $\E s^2=\sigma^2$. Dividing by $n$ gives mean $\frac{n-1}n\sigma^2$ (biased low), because $\bar X$ is fitted to the same data. Example: $\bar x=5$, $s^2=36/4=9$ (with $1/n$: $7.2$).
+\end{result}
+\st1 Linearity: $\E\bar X=\frac1n\sum_i\mu=\mu$. Independence and scaling: $\Var\bar X=\frac1{n^2}\sum_i\sigma^2=\frac{\sigma^2}n$.
+\st2 Expand: $\sum_i(X_i-\bar X)^2=\sum_iX_i^2-2\bar X\sum_iX_i+n\bar X^2=\sum_iX_i^2-n\bar X^2$.
+\st3 König--Huygens: $\E X_i^2=\sigma^2+\mu^2$ and $\E\bar X^2=\Var\bar X+\mu^2=\frac{\sigma^2}n+\mu^2$. So $\E\sum_i(X_i-\bar X)^2=n(\sigma^2+\mu^2)-(\sigma^2+n\mu^2)=(n-1)\sigma^2$.
+\st4 Divide by $n-1$: $\E s^2=\sigma^2$. Same computation as the training MSE of the mean in \sD{32}.
+\st5 Example: deviations $-3,-1,-1,0,5$, squares sum to $9+1+1+0+25=36$.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:monty}{Compute the probability of winning by staying or switching in Monty Hall}
+\begin{setting}
+One of three doors hides a uniformly placed treasure and each of the other doors hides a goat. Choose a door without information about the placement. The host knows the placement and always opens a different door that hides a goat. Switching means taking the remaining unopened door. Compare the win probabilities of the two strategies. \src{L3 s31--34}
+\end{setting}
+\begin{result}
+Staying wins with probability $1/3$. Switching wins with probability $2/3$. Bayes check (pick door 1, host opens door 3): $P(T_1\mid H_3)=1/3$, $P(T_2\mid H_3)=2/3$. If instead the host opens one of the two other doors at random and it happens to show a goat, switching wins with probability $1/2$.
+\end{result}
+\st1 Let $C$ be the event that the initial choice is correct. The treasure is uniform, so $P(C)=1/3$ and $P(C^c)=1-1/3=2/3$.
+\st2 Staying wins exactly on $C$, so $P(\text{stay wins})=1/3$.
+\st3 If $C$ occurs, switching takes a goat, so $P(\text{switch wins}\mid C)=0$. If $C^c$ occurs, the host must leave the treasure door closed, so $P(\text{switch wins}\mid C^c)=1$.
+\st4 By total probability, $P(\text{switch wins})=0\cdot(1/3)+1\cdot(2/3)=2/3$. Thus always switching gives the higher win probability.
+\st5 Bayes \own: let $T_i$ = treasure behind door $i$ and $H_3$ = host opens door 3; when both other doors hide goats the host picks one uniformly. Likelihoods $P(H_3\mid T_1)=\frac12$, $P(H_3\mid T_2)=1$, $P(H_3\mid T_3)=0$. Evidence $P(H_3)=\frac13(\frac12+1+0)=\frac12$. Posteriors $P(T_1\mid H_3)=\frac{(1/2)(1/3)}{1/2}=\frac13$, $P(T_2\mid H_3)=\frac{1\cdot(1/3)}{1/2}=\frac23$.
+\st6 Ignorant host \own: he opens door 3 with probability $\frac12$ whatever the placement, and it shows a goat unless $T_3$. Then $P(H_3,\text{goat}\mid T_1)=P(H_3,\text{goat}\mid T_2)=\frac12$, $P(H_3,\text{goat}\mid T_3)=0$, so the posteriors of doors 1 and 2 are both $\frac12$. The $2/3$ needs a host who knows and avoids the treasure.
+\end{deriv}
+
+\needspace{9\baselineskip}
+\begin{deriv}{x0:chernoff}{Prove Markov's inequality and deduce the Chernoff bound \own}
+\begin{setting}
+Markov: $P(Z\ge b)\le\E Z/b$ for $Z\ge0$ and $b>0$. Chernoff: $X$ real-valued, $t,a>0$. \src{L6 s71--72}
+\end{setting}
+\begin{result}
+$P(X\ge a)\le e^{-ta}\E[e^{tX}]$ for every $t,a>0$, with a finite right-hand side when $\E[e^{tX}]<\infty$. Best bound: $\inf_{t>0}e^{-ta}\E[e^{tX}]$; for $X\sim\mathcal N(0,1)$ this is $e^{-a^2/2}$ (at $t=a$).
+\end{result}
+\st1 Markov: since $Z\ge0$, $Z\ge b\,\ind\{Z\ge b\}$ pointwise. Take expectations: $\E Z\ge b\,P(Z\ge b)$, then divide by $b>0$.
+\st2 Since $t>0$, $x\mapsto e^{tx}$ is strictly increasing, so $\{X\ge a\}=\{e^{tX}\ge e^{ta}\}$.
+\st3 Apply Markov to the positive variable $Z=e^{tX}$ at the positive threshold $b=e^{ta}$ to get $P(e^{tX}\ge e^{ta})\le\E[e^{tX}]/e^{ta}=e^{-ta}\E[e^{tX}]$.
+\st4 The bound holds for every $t>0$, so take the infimum. Gaussian example: $\E e^{tX}=e^{t^2/2}$, exponent $t^2/2-ta$ is minimal at $t=a$, value $-a^2/2$. The bound decays exponentially in $a^2$, whereas Markov (for a nonnegative variable) only decays like $1/a$. Use with Hoeffding in \sD{29}.
+\end{deriv}
+
+\section{Question finder}
+{\small\begin{itemize}[nosep,leftmargin=*]
+\item State Kolmogorov's axioms, give $\Omega$ and an event, or find the pre-image of an event $\to$ \xrow{Probability space \shp{3}}, \xrow{Random variable \shp{3}} and \xrow{Induced law \shp{3}}. Find a count distribution from ordered outcomes $\to$ \X{x0:coin-law}.
+\item Define or normalise a PMF, read a CDF, $P(a\le X\le b)$ for a density, ``at least one'' $\to$ \xrow{PMF, CDF and PDF \shp{3}}, \xrow{Binomial \shp{3}}, \X{x0:pmf-cdf}.
+\item Choose a common distribution, give or derive its mean and variance $\to$ \xrow{Common distributions \shp{3}}, \X{x0:moments}.
+\item Estimate a joint table from counts, marginalise, condition, test independence $\to$ \xrow{Joint table from data \shp{3}}, \X{x0:joint}. Sum and product rules $\to$ \xrow{Marginalisation and factorisation \shp{4}}, \sheet{L3a Sum, product, conditional \shp{5}}.
+\item Identify prior, likelihood, posterior, evidence; ``is the likelihood a distribution over $x$?'' $\to$ \xrow{Bayes terms \shp{4}}. Derive Bayes, total probability, odds form, medical test $\to$ \sD{8}, \sheet{PC3.1 \shp{38}}.
+\item Monty Hall: stay vs switch, Bayes posterior, ignorant host $\to$ \X{x0:monty}.
+\item Population moments of a small law, LOTUS, König--Huygens $\to$ \xrow{Summary statistics \shp{4}}, \xrow{Expectation of a function \shp{4}}, \xrow{König--Huygens \shp{4}}.
+\item Prove $\Var(aX+b)=a^2\Var X$, $\E[XY]=\E X\E Y$, $\Var(X+Y)$ with covariance; uncorrelated vs independent $\to$ \xrow{Independence, covariance \shp{4}}, \X{x0:indep}, \sheet{L3a Expectation, variance \shp{5}}.
+\item Compute $\bar x$, $s^2$; show unbiasedness, $\Var\bar X=\sigma^2/n$, why $n-1$ $\to$ \X{x0:sample}, \sD{32}.
+\item Compute $\E[g(Y)\mid X=x]$ or $\E[Y\mid X=x]$ from a table $\to$ \xrow{Conditional expectation of a function \shp{4}}, \X{x0:joint}. Prove the tower or pull-through identity $\to$ \sD{9}, \sheet{PC3.2 \shp{38}}.
+\item Law of total variance, $X=Y+\varepsilon$ Bernoulli $\to$ \sD{10}, \sheet{PC3.3 \shp{39}}; direct check $\to$ \xrow{Variance of a Bernoulli sum by direct moments \shp{4}}.
+\item Best constant for squared loss, random guess $C$ $\to$ \sD{11}, \sheet{PC3.4 \shp{39}}.
+\item Mock exam III.3 Q1 ``explain why the tower property holds'' $\to$ \sD{9}, \sheet{mock III.3 \shp{44}}. Q2a--c pointwise minimiser $f^*(x)=\E[Y\mid X=x]$ (add and subtract, cross term $0$) and Q3 overall minimiser via tower $\to$ \sD{12}. Q4a--c 0--1 loss as $\E[\ind\{f(X)\ne Y\}]$, Bayes classifier $\arg\max_cP(Y=c\mid X=x)$ $\to$ \sD{13}. Numerical Bayes predictors and Bayes risk from a table $\to$ \X{x0:joint}.
+\item Prove Markov, deduce Chernoff, optimise over $t$ $\to$ \X{x0:chernoff}. Apply it to a bounded loss or solve for $\epsilon$ $\to$ \sD{29}.
+\end{itemize}}

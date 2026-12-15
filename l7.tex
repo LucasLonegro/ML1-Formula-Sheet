@@ -92,7 +92,7 @@ Imbalanced data, balanced accuracy
 Oversample minority / weight it in ERM $\frac1n\sum_iw_i\ell(y_i,f(x_i))$; $\text{BA}=\frac12(TPR+TNR)$. &
 \bul Weight $k$ = copy $k$ times; $k=N_-/N_+$: accuracy becomes BA.
 \bul TPR, TNR unchanged by duplication (both numerator and denominator scale).
-\bul Slide 50 ``Acc = TNR + TPR'' is a slip: $\text{Acc}=\frac{N_-}NTNR+\frac{N_+}NTPR$. \src{s48--51}
+\bul Slide 50 (8 negatives, 2 positives): $\text{Acc}=\frac8{10}TNR+\frac2{10}TPR$, BA $=\frac12TNR+\frac12TPR$. In general $\text{Acc}=\frac{N_-}NTNR+\frac{N_+}NTPR$. \src{s48--51}
 \\
 Balanced MSE (regression)
 \dl{\D{d:bmse}\lk\ex{III.2}{}} &

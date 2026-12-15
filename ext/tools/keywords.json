@@ -1,0 +1,1112 @@
+{
+ "x0:coin-law": [
+  "probability distribution",
+  "binomial distribution",
+  "sampling with replacement",
+  "probability mass function"
+ ],
+ "x0:pmf-cdf": [
+  "probability mass function",
+  "PMF",
+  "cumulative distribution function",
+  "CDF",
+  "normalising constant",
+  "Poisson distribution"
+ ],
+ "x0:moments": [
+  "mean",
+  "variance",
+  "Bernoulli distribution",
+  "binomial distribution",
+  "Poisson distribution",
+  "uniform distribution",
+  "exponential distribution",
+  "moments"
+ ],
+ "x0:joint": [
+  "joint distribution",
+  "marginal distribution",
+  "conditional distribution",
+  "independence",
+  "contingency table",
+  "Bayes classifier",
+  "conditional expectation",
+  "tower property"
+ ],
+ "x0:indep": [
+  "variance",
+  "covariance",
+  "independence",
+  "uncorrelated vs independent",
+  "variance of a sum",
+  "linearity of expectation"
+ ],
+ "x0:sample": [
+  "sample mean",
+  "sample variance",
+  "unbiased estimator",
+  "Bessel's correction",
+  "variance of the sample mean"
+ ],
+ "x0:monty": [
+  "Monty Hall",
+  "Bayes' theorem",
+  "conditional probability"
+ ],
+ "x0:chernoff": [
+  "Markov's inequality",
+  "Chernoff bound",
+  "concentration inequality",
+  "moment generating function",
+  "tail bound"
+ ],
+ "x1:perceptron": [
+  "perceptron",
+  "perceptron update rule",
+  "XOR",
+  "linear separability",
+  "linear classifier"
+ ],
+ "x1:simple": [
+  "simple linear regression",
+  "least squares",
+  "intercept",
+  "residuals",
+  "variance of OLS coefficients"
+ ],
+ "x1:ten-points": [
+  "least squares",
+  "linear regression",
+  "polynomial interpolation",
+  "RSS",
+  "TSS",
+  "coefficient of determination",
+  "R^2",
+  "overfitting"
+ ],
+ "x1:polynomial-criterion": [
+  "polynomial regression",
+  "curve fitting",
+  "training error",
+  "interpolation",
+  "overfitting"
+ ],
+ "x1:polynomial-data": [
+  "polynomial regression",
+  "model degree",
+  "overfitting",
+  "training error",
+  "test error",
+  "model selection"
+ ],
+ "x1:median": [
+  "squared loss",
+  "absolute loss",
+  "median",
+  "mean",
+  "best constant predictor",
+  "loss function"
+ ],
+ "x1:rss": [
+  "hat matrix",
+  "projection matrix",
+  "RSS",
+  "residuals",
+  "noise variance estimate",
+  "trace",
+  "eigenvalues"
+ ],
+ "x1:minnorm": [
+  "overparameterization",
+  "minimum-norm solution",
+  "Moore–Penrose pseudoinverse",
+  "least squares",
+  "interpolation",
+  "kernel of X"
+ ],
+ "x1:gls": [
+  "generalized least squares",
+  "GLS",
+  "BLUE",
+  "Gauss–Markov theorem",
+  "Aitken estimator",
+  "heteroscedasticity"
+ ],
+ "x2:density": [
+  "density estimation",
+  "histogram",
+  "kernel density estimation",
+  "KDE",
+  "k-NN density estimation",
+  "Parzen window"
+ ],
+ "x2:regression": [
+  "k-NN regression",
+  "nearest neighbors",
+  "choice of k"
+ ],
+ "x2:classify": [
+  "k-NN classification",
+  "majority vote",
+  "distance-weighted k-NN",
+  "1-NN",
+  "training error",
+  "leave-one-out CV",
+  "LOOCV"
+ ],
+ "x2:scaling": [
+  "feature scaling",
+  "min–max scaling",
+  "standardization",
+  "Euclidean distance",
+  "Manhattan distance",
+  "L1 distance",
+  "nearest neighbors"
+ ],
+ "x2:cover-hart": [
+  "Cover–Hart",
+  "asymptotic k-NN risk",
+  "nearest neighbors",
+  "Bayes risk",
+  "regression function"
+ ],
+ "x2:ch-num": [
+  "Cover–Hart",
+  "Bayes risk",
+  "asymptotic k-NN risk",
+  "1-NN",
+  "3-NN"
+ ],
+ "x2:wap": [
+  "weighted average plug-in classifier",
+  "WAP",
+  "plug-in classifier",
+  "k-NN classification"
+ ],
+ "x2:stone": [
+  "Stone's theorem",
+  "universal consistency",
+  "weighted average plug-in classifier",
+  "WAP",
+  "Bayes risk"
+ ],
+ "x2:consistency": [
+  "k-NN consistency",
+  "universal consistency",
+  "Stone's theorem",
+  "choice of k"
+ ],
+ "x2:sets": [
+  "Hamming distance",
+  "Jaccard similarity",
+  "Jaccard distance",
+  "mismatch distance",
+  "categorical data"
+ ],
+ "x2:edit": [
+  "edit distance",
+  "Levenshtein distance",
+  "dynamic programming",
+  "string distance"
+ ],
+ "x2:partial": [
+  "partial distance",
+  "early abandoning",
+  "nearest neighbor search",
+  "Euclidean distance"
+ ],
+ "x2:prototype": [
+  "prototype tree",
+  "approximate nearest neighbor search",
+  "nearest neighbor search"
+ ],
+ "x2:kdtree": [
+  "k-d tree",
+  "balanced tree",
+  "axis-aligned split",
+  "nearest neighbor search"
+ ],
+ "x2:kdsearch": [
+  "k-d tree",
+  "exact nearest neighbor search",
+  "branch and bound",
+  "pruning"
+ ],
+ "x2:axioms": [
+  "distance axioms",
+  "metric",
+  "norm",
+  "triangle inequality",
+  "induced metric"
+ ],
+ "x2:function-metrics": [
+  "function space metrics",
+  "sup norm",
+  "L1 distance",
+  "uniform convergence",
+  "distance axioms"
+ ],
+ "x3:best-in-class": [
+  "approximation error",
+  "irreducible error",
+  "noise",
+  "best-in-class predictor",
+  "squared loss risk"
+ ],
+ "x3:integrated": [
+  "bias–variance decomposition",
+  "squared bias",
+  "variance",
+  "approximation error",
+  "estimation error",
+  "prediction MSE"
+ ],
+ "x3:quad": [
+  "bias–variance decomposition",
+  "approximation error",
+  "noise",
+  "constant fit",
+  "affine fit"
+ ],
+ "x3:fruits": [
+  "decision tree",
+  "classification tree",
+  "fruit tree"
+ ],
+ "x3:af": [
+  "decision tree",
+  "axis-aligned split",
+  "split selection"
+ ],
+ "x3:cart": [
+  "CART",
+  "Gini impurity",
+  "information gain",
+  "split selection",
+  "decision tree"
+ ],
+ "x3:errtie": [
+  "misclassification error impurity",
+  "Gini impurity",
+  "entropy",
+  "impurity measures",
+  "split selection"
+ ],
+ "x3:regsplit": [
+  "regression tree",
+  "variance reduction",
+  "split selection",
+  "leaf prediction"
+ ],
+ "x3:id3": [
+  "ID3",
+  "decision tree",
+  "recursive partitioning",
+  "information gain"
+ ],
+ "x3:id3-depth": [
+  "ID3",
+  "greedy tree growing",
+  "depth-limited tree",
+  "XOR",
+  "decision tree"
+ ],
+ "x3:pruning": [
+  "tree pruning",
+  "reduced-error pruning",
+  "cost-complexity pruning",
+  "weakest-link pruning",
+  "validation set"
+ ],
+ "x3:forest-var": [
+  "random forest",
+  "bagging",
+  "variance of averaged trees",
+  "tree correlation",
+  "ensemble methods"
+ ],
+ "x3:random-depth": [
+  "random tree",
+  "dyadic tree",
+  "Stone's theorem",
+  "universal consistency",
+  "tree depth"
+ ],
+ "x4:distance": [
+  "hyperplane",
+  "signed distance",
+  "normal vector",
+  "linear classifier"
+ ],
+ "x4:reductions": [
+  "one-vs-rest",
+  "one-vs-all",
+  "one-vs-one",
+  "multiclass classification",
+  "ambiguous regions"
+ ],
+ "x4:direct": [
+  "multiclass classification",
+  "linear discriminant functions",
+  "convex decision regions",
+  "argmax rule"
+ ],
+ "x4:three": [
+  "multiclass classification",
+  "linear discriminant functions",
+  "three-class partition"
+ ],
+ "x4:fisher": [
+  "Fisher's linear discriminant",
+  "Fisher criterion",
+  "within-class scatter",
+  "between-class scatter",
+  "projection"
+ ],
+ "x4:lda": [
+  "linear discriminant analysis",
+  "LDA",
+  "Gaussian class-conditional model",
+  "log-posterior ratio",
+  "discriminant function"
+ ],
+ "x4:qda": [
+  "quadratic discriminant analysis",
+  "QDA",
+  "quadratic decision boundary",
+  "discriminant function"
+ ],
+ "x4:fishnum": [
+  "Fisher's linear discriminant",
+  "linear discriminant analysis",
+  "LDA",
+  "within-class scatter",
+  "posterior probability"
+ ],
+ "x4:oddsnum": [
+  "logistic regression",
+  "odds",
+  "odds ratio",
+  "sigmoid function",
+  "decision threshold"
+ ],
+ "x4:separable": [
+  "logistic regression",
+  "linear separability",
+  "maximum likelihood",
+  "MLE nonexistence",
+  "regularization",
+  "IRLS"
+ ],
+ "x4:smooth": [
+  "L-smoothness",
+  "strong convexity",
+  "Hessian bounds",
+  "quadratic bounds"
+ ],
+ "x4:gd": [
+  "gradient descent",
+  "linear convergence",
+  "step size",
+  "strong convexity",
+  "L-smoothness"
+ ],
+ "x4:irls": [
+  "iteratively reweighted least squares",
+  "IRLS",
+  "Newton's method",
+  "logistic regression",
+  "weighted least squares"
+ ],
+ "x5:subsets": [
+  "best subset selection",
+  "forward stepwise selection",
+  "backward stepwise selection",
+  "feature selection",
+  "model selection"
+ ],
+ "x5:duplicate": [
+  "duplicated features",
+  "collinearity",
+  "OLS",
+  "ridge regression",
+  "lasso",
+  "elastic net"
+ ],
+ "x5:scale": [
+  "ridge regression",
+  "feature scaling",
+  "scale invariance",
+  "OLS",
+  "standardization"
+ ],
+ "x5:diag": [
+  "ridge regression",
+  "lasso",
+  "elastic net",
+  "post-lasso",
+  "soft-thresholding",
+  "degrees of freedom",
+  "orthogonal design"
+ ],
+ "x5:kkt": [
+  "lasso",
+  "KKT conditions",
+  "optimality conditions",
+  "subgradient",
+  "lambda max"
+ ],
+ "x5:monotone": [
+  "regularization path",
+  "penalized regression",
+  "training error",
+  "tuning parameter lambda"
+ ],
+ "x5:ridge-bv": [
+  "ridge regression",
+  "bias–variance decomposition",
+  "MSE",
+  "shrinkage",
+  "OLS"
+ ],
+ "x5:minnorm": [
+  "minimum-norm solution",
+  "overparameterization",
+  "ridge regression",
+  "ridgeless limit",
+  "Moore–Penrose pseudoinverse",
+  "interpolation"
+ ],
+ "x5:slack": [
+  "slack variable",
+  "inequality constraint",
+  "constrained optimization"
+ ],
+ "x5:lagrangian": [
+  "Lagrangian",
+  "Lagrange multipliers",
+  "inequality constraint",
+  "constrained optimization",
+  "duality"
+ ],
+ "x5:budget": [
+  "KKT conditions",
+  "constrained optimization",
+  "penalized vs constrained form",
+  "ridge regression",
+  "Lagrange multipliers"
+ ],
+ "x5:ista": [
+  "ISTA",
+  "proximal gradient descent",
+  "soft-thresholding",
+  "lasso",
+  "fixed point"
+ ],
+ "x5:early": [
+  "early stopping",
+  "gradient descent",
+  "implicit regularization",
+  "ridge regression",
+  "spectral filtering"
+ ],
+ "x6:nfl": [
+  "No Free Lunch theorem",
+  "learnability",
+  "inductive bias",
+  "binary classification"
+ ],
+ "x6:split": [
+  "K-fold cross-validation",
+  "cross-validation",
+  "data splitting",
+  "folds"
+ ],
+ "x6:cv": [
+  "K-fold cross-validation",
+  "cross-validation",
+  "expected CV risk",
+  "generalization error estimate"
+ ],
+ "x6:loo": [
+  "leave-one-out CV",
+  "LOOCV",
+  "OLS shortcut",
+  "hat matrix",
+  "cross-validation"
+ ],
+ "x6:cvmean-num": [
+  "leave-one-out CV",
+  "LOOCV",
+  "K-fold cross-validation",
+  "sample mean",
+  "training MSE",
+  "test MSE"
+ ],
+ "x6:loo-num": [
+  "leave-one-out CV",
+  "LOOCV",
+  "hat matrix",
+  "leverage",
+  "OLS shortcut",
+  "linear regression"
+ ],
+ "x6:choose-k": [
+  "K-fold cross-validation",
+  "choice of K",
+  "bias–variance trade-off",
+  "leave-one-out CV",
+  "LOOCV"
+ ],
+ "x6:testsize": [
+  "test set size",
+  "Hoeffding's inequality",
+  "confidence interval",
+  "test error",
+  "sample complexity"
+ ],
+ "x6:pac": [
+  "PAC learning",
+  "realizable setting",
+  "sample complexity",
+  "learnability"
+ ],
+ "x6:pac-finite": [
+  "PAC learning",
+  "finite hypothesis class",
+  "ERM",
+  "empirical risk minimization",
+  "sample complexity",
+  "union bound"
+ ],
+ "x6:grid-count": [
+  "hypothesis class",
+  "finite hypothesis class",
+  "distinct classifiers",
+  "grid classifiers"
+ ],
+ "x6:threshold": [
+  "PAC learning",
+  "threshold classifiers",
+  "sample complexity",
+  "consistent learner"
+ ],
+ "x6:interval": [
+  "PAC learning",
+  "interval classifiers",
+  "sample complexity",
+  "consistent learner"
+ ],
+ "x6:all-labels": [
+  "PAC learning",
+  "non-learnability",
+  "No Free Lunch theorem",
+  "all binary functions"
+ ],
+ "x6:infinite-vc": [
+  "VC dimension",
+  "infinite VC dimension",
+  "PAC learning",
+  "non-learnability",
+  "No Free Lunch theorem"
+ ],
+ "x6:ftsl": [
+  "Fundamental Theorem of Statistical Learning",
+  "VC dimension",
+  "PAC learning",
+  "ERM",
+  "uniform convergence"
+ ],
+ "x6:vc-more": [
+  "VC dimension",
+  "growth function",
+  "shattering",
+  "threshold classifiers",
+  "interval classifiers",
+  "axis-aligned rectangles",
+  "finite hypothesis class"
+ ],
+ "x6:growth": [
+  "growth function",
+  "VC bound",
+  "union bound",
+  "generalization bound"
+ ],
+ "x6:sauer": [
+  "Sauer's lemma",
+  "Sauer–Shelah lemma",
+  "growth function",
+  "VC dimension"
+ ],
+ "x6:sym": [
+  "VC inequality",
+  "symmetrization",
+  "ghost sample",
+  "growth function",
+  "uniform convergence",
+  "generalization bound"
+ ],
+ "x6:tf": [
+  "cross-validation",
+  "generalization bound",
+  "validation set",
+  "true/false questions"
+ ],
+ "x7:alwaysyes": [
+  "accuracy",
+  "accuracy paradox",
+  "class imbalance",
+  "recall",
+  "anomaly detection"
+ ],
+ "x7:matrices": [
+  "confusion matrix",
+  "accuracy",
+  "recall",
+  "class imbalance"
+ ],
+ "x7:cm8": [
+  "confusion matrix",
+  "true positive rate",
+  "false positive rate",
+  "precision",
+  "recall",
+  "specificity",
+  "F1 score"
+ ],
+ "x7:multiclass": [
+  "multiclass confusion matrix",
+  "accuracy",
+  "precision",
+  "recall",
+  "one-vs-all metrics"
+ ],
+ "x7:f1bounds": [
+  "F1 score",
+  "harmonic mean",
+  "precision",
+  "recall"
+ ],
+ "x7:prev": [
+  "precision",
+  "positive predictive value",
+  "PPV",
+  "prevalence",
+  "ROC curve",
+  "true positive rate",
+  "false positive rate"
+ ],
+ "x7:ba": [
+  "balanced accuracy",
+  "accuracy",
+  "oversampling",
+  "class imbalance",
+  "true negative rate"
+ ],
+ "x7:rain": [
+  "Brier score",
+  "log loss",
+  "cross-entropy",
+  "proper scoring rules",
+  "calibration",
+  "accuracy"
+ ],
+ "x7:r2": [
+  "coefficient of determination",
+  "R^2",
+  "sum of squares decomposition",
+  "TSS",
+  "explained sum of squares",
+  "RSS"
+ ],
+ "x7:adjr2": [
+  "adjusted R^2",
+  "coefficient of determination",
+  "residual mean square",
+  "model selection"
+ ],
+ "x7:regnum": [
+  "MAE",
+  "RMSE",
+  "MSE",
+  "MAPE",
+  "coefficient of determination",
+  "R^2",
+  "regression metrics"
+ ],
+ "x7:auc": [
+  "AUC",
+  "ROC curve",
+  "area under the curve",
+  "true positive rate"
+ ],
+ "x7:aucpairs": [
+  "ROC curve",
+  "AUC",
+  "Mann–Whitney statistic",
+  "concordant pairs",
+  "ranking"
+ ],
+ "x7:interview": [
+  "confusion matrix",
+  "group fairness",
+  "interview example"
+ ],
+ "x7:misses": [
+  "equality of opportunity",
+  "equal true positive rates",
+  "group fairness"
+ ],
+ "x7:average": [
+  "fairness criteria",
+  "independence (fairness)",
+  "sufficiency (fairness)",
+  "separation (fairness)",
+  "impossibility theorem",
+  "base rates"
+ ],
+ "x7:ind-suff": [
+  "independence (fairness)",
+  "sufficiency (fairness)",
+  "impossibility theorem",
+  "base rates"
+ ],
+ "x7:ind-sep": [
+  "independence (fairness)",
+  "separation (fairness)",
+  "impossibility theorem",
+  "base rates",
+  "equalized odds"
+ ],
+ "x7:perfect": [
+  "equalized odds",
+  "predictive parity",
+  "demographic parity",
+  "perfect classifier",
+  "fairness criteria"
+ ],
+ "x7:fairnum": [
+  "demographic parity",
+  "equality of opportunity",
+  "equalized odds",
+  "predictive parity",
+  "fairness criteria"
+ ],
+ "x7:mitigation": [
+  "fairness mitigation",
+  "pre-processing",
+  "in-processing",
+  "post-processing"
+ ],
+ "x7:exact": [
+  "fair ERM",
+  "equality of opportunity",
+  "constrained risk minimization",
+  "empirical risk minimization"
+ ],
+ "x7:cost": [
+  "cost of fairness",
+  "equality of opportunity",
+  "accuracy",
+  "constant classifier baseline"
+ ],
+ "x7:relax": [
+  "fair ERM",
+  "relaxed fairness constraint",
+  "recall gap",
+  "equality of opportunity"
+ ],
+ "x7:penalty": [
+  "fairness penalty",
+  "recall gap",
+  "penalized ERM",
+  "fair ERM"
+ ],
+ "x7:validate": [
+  "fairness tolerance",
+  "penalty weight selection",
+  "validation set",
+  "fair ERM"
+ ],
+ "x7:grid": [
+  "penalty weight selection",
+  "fairness tolerance",
+  "recall gap",
+  "grid search"
+ ],
+ "d:grad": [
+  "gradient",
+  "least squares",
+  "matrix calculus",
+  "normal equations"
+ ],
+ "d:ols": [
+  "OLS",
+  "ordinary least squares",
+  "normal equations",
+  "orthogonal projection",
+  "injectivity",
+  "full column rank"
+ ],
+ "d:proj": [
+  "regression through the origin",
+  "orthogonal projection",
+  "least squares",
+  "inner product"
+ ],
+ "d:gm": [
+  "Gauss–Markov theorem",
+  "BLUE",
+  "OLS",
+  "unbiased estimator",
+  "minimum variance"
+ ],
+ "d:bv": [
+  "bias–variance decomposition",
+  "MSE",
+  "shrinkage estimator",
+  "bias",
+  "variance"
+ ],
+ "d:knnbv": [
+  "k-NN regression",
+  "linear smoother",
+  "bias–variance decomposition",
+  "conditional bias",
+  "choice of k"
+ ],
+ "d:norms": [
+  "L1 norm",
+  "L2 norm",
+  "L-infinity norm",
+  "norm equivalence",
+  "distance axioms"
+ ],
+ "d:bayes": [
+  "Bayes' theorem",
+  "medical test",
+  "base rate fallacy",
+  "odds form of Bayes",
+  "posterior probability"
+ ],
+ "d:tower": [
+  "tower property",
+  "law of total expectation",
+  "conditional expectation"
+ ],
+ "d:totvar": [
+  "law of total variance",
+  "conditional variance",
+  "conditional expectation",
+  "Eve's law"
+ ],
+ "d:bestc": [
+  "best constant predictor",
+  "mean",
+  "squared loss",
+  "variance decomposition"
+ ],
+ "d:regfn": [
+  "regression function",
+  "conditional expectation",
+  "squared loss",
+  "Bayes predictor"
+ ],
+ "d:bayescl": [
+  "Bayes classifier",
+  "0-1 loss",
+  "Bayes risk",
+  "indicator function",
+  "regression function"
+ ],
+ "d:bvn": [
+  "bias–variance decomposition",
+  "noise",
+  "squared bias",
+  "variance",
+  "irreducible error"
+ ],
+ "d:leaf": [
+  "leaf prediction",
+  "decision tree",
+  "mean",
+  "majority class",
+  "squared loss",
+  "0-1 loss"
+ ],
+ "d:gain": [
+  "impurity measures",
+  "information gain",
+  "Gini impurity",
+  "entropy",
+  "variance reduction",
+  "regression tree"
+ ],
+ "d:treevc": [
+  "decision tree",
+  "VC dimension",
+  "tree depth",
+  "Boolean functions",
+  "bias–variance trade-off"
+ ],
+ "d:sigmoid": [
+  "sigmoid function",
+  "logistic function",
+  "log-odds",
+  "logit",
+  "odds ratio",
+  "logistic regression"
+ ],
+ "d:loglik": [
+  "likelihood",
+  "negative log-likelihood",
+  "logistic loss",
+  "cross-entropy",
+  "logistic regression",
+  "maximum likelihood"
+ ],
+ "d:loghess": [
+  "logistic loss",
+  "gradient",
+  "Hessian",
+  "convexity",
+  "strict convexity",
+  "logistic regression"
+ ],
+ "d:boundary": [
+  "decision boundary",
+  "decision threshold",
+  "logistic regression",
+  "log-odds"
+ ],
+ "d:reglog": [
+  "regularized logistic regression",
+  "ridge regression",
+  "L2 penalty",
+  "Hessian",
+  "strong convexity"
+ ],
+ "d:inv": [
+  "ridge regression",
+  "invertibility",
+  "positive definite matrix",
+  "$X^\\top X+\\lambda I$"
+ ],
+ "d:ridge": [
+  "ridge regression",
+  "L2 penalty",
+  "shrinkage",
+  "closed form",
+  "tuning parameter lambda"
+ ],
+ "d:soft": [
+  "lasso",
+  "soft-thresholding",
+  "subdifferential",
+  "orthonormal design",
+  "L1 penalty"
+ ],
+ "d:pencon": [
+  "penalized vs constrained form",
+  "ridge regression",
+  "lasso",
+  "KKT conditions",
+  "Lagrange multipliers"
+ ],
+ "d:df": [
+  "effective degrees of freedom",
+  "degrees of freedom",
+  "ridge regression",
+  "hat matrix",
+  "trace"
+ ],
+ "d:wls": [
+  "weighted least squares",
+  "WLS",
+  "ridge regression",
+  "closed form"
+ ],
+ "d:hoeff": [
+  "Hoeffding's inequality",
+  "Chernoff bound",
+  "generalization bound",
+  "empirical risk",
+  "concentration inequality"
+ ],
+ "d:union": [
+  "union bound",
+  "finite hypothesis class",
+  "ERM",
+  "empirical risk minimization",
+  "uniform convergence",
+  "generalization bound"
+ ],
+ "d:vc": [
+  "VC dimension",
+  "shattering",
+  "growth function",
+  "Sauer's lemma",
+  "VC bound",
+  "threshold classifiers",
+  "interval classifiers",
+  "half-planes"
+ ],
+ "d:cvmean": [
+  "K-fold cross-validation",
+  "cross-validation",
+  "sample mean",
+  "training MSE",
+  "test MSE"
+ ],
+ "d:loocv": [
+  "leave-one-out CV",
+  "LOOCV",
+  "OLS shortcut",
+  "hat matrix",
+  "leverage"
+ ],
+ "d:boot": [
+  "bootstrap",
+  "out-of-bag",
+  "OOB",
+  "sampling with replacement",
+  "bagging",
+  "63.2% rule"
+ ],
+ "d:ind": [
+  "confusion matrix",
+  "accuracy",
+  "oversampling",
+  "balanced accuracy",
+  "F1 score",
+  "indicator function"
+ ],
+ "d:bmse": [
+  "balanced MSE",
+  "BMSE",
+  "sample weights",
+  "resampling",
+  "imbalanced regression"
+ ],
+ "d:brier": [
+  "Brier score",
+  "calibration",
+  "Brier score decomposition",
+  "proper scoring rules",
+  "uncertainty"
+ ],
+ "d:auc": [
+  "ROC curve",
+  "AUC",
+  "Mann–Whitney statistic",
+  "invariance to monotone transforms",
+  "equalized odds"
+ ],
+ "d:fair": [
+  "equalized odds",
+  "predictive parity",
+  "impossibility theorem",
+  "base rates",
+  "positive predictive value"
+ ]
+}

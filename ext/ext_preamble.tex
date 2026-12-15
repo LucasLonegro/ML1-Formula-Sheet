@@ -1,0 +1,33 @@
+% Preamble of the extension: reuse the main book's preamble, then adapt.
+\input{../eb_preamble}
+\graphicspath{{../fig/}{fig/}}
+\fancyhead[L]{\sffamily\scriptsize\color{src}ML1 extension}
+% extension derivations are numbered X1, X2, ... (main sheet uses D1, D2, ...)
+\renewenvironment{deriv}[2]{\refstepcounter{deriv}\label{#1}\addcontentsline{xqi}{xq}{\protect\xqnum{X\arabic{deriv}}#2}%
+\par\medskip\needspace{8\baselineskip}{\sffamily\bfseries\color{accent}\large X\arabic{deriv}\quad #2}\par\nopagebreak\small}{\par}
+\renewcommand{\thederiv}{X\arabic{deriv}}
+% pointer into the MAIN sheet (separate PDF): plain text, no hyperlink
+\newcommand{\sheet}[1]{{\sffamily\scriptsize[sheet: #1]}}
+\InputIfFileExists{x_sheetpages}{}{}
+\newcommand{\sD}[1]{{\sffamily\scriptsize[sheet D#1\ifcsname sDp@#1\endcsname\,p.\csname sDp@#1\endcsname\fi]}}
+% pointer inside this extension: X-number + page
+\newcommand{\X}[1]{\hyperref[#1]{\ref{#1}\,p.\pageref{#1}}}
+% concept table with the same three columns as the main sheet
+\newcommand{\topic}[1]{\par\needspace{6\baselineskip}\bigskip{\let\clearpage\relax\chapter{#1}}\addcontentsline{xqi}{xqch}{#1}}
+\DeclareMathOperator*{\argmin}{arg\,min}\DeclareMathOperator*{\argmax}{arg\,max}
+
+% ---- index of questions/problems (end of book) ----
+\makeatletter
+\newcommand{\xqnum}[1]{\makebox[2.4em][l]{\textbf{#1}}}
+\newcommand{\l@xq}[2]{\par\noindent\hangindent=2.4em{\small #1}\nobreak\leaders\hbox{\,.\,}\hfill\nobreak\hbox to 2.2em{\hfil\small p.#2}\par}
+\newcommand{\l@xqch}[2]{\par\medskip\needspace{3\baselineskip}\noindent{\sffamily\bfseries\small #1}\par\nopagebreak\smallskip}
+\newcommand{\listofxq}{\@starttoc{xqi}}
+\makeatother
+% main-sheet entries (generated file x_sheetindex.tex): number, text, page in the MAIN sheet
+\newenvironment{xqlist}{\par\small}{\par}
+\newcommand{\xqs}[3]{\par\noindent\hangindent=4.2em\makebox[4.2em][l]{\textbf{#1}}#2\nobreak\leaders\hbox{\,.\,}\hfill\nobreak\hbox to 4.6em{\hfil sheet p.#3}\par}
+\newcommand{\xqsub}[3]{\par\noindent\hangindent=6.2em\hspace*{2em}\makebox[2.2em][l]{#1}#2\nobreak\leaders\hbox{\,.\,}\hfill\nobreak\hbox to 4.6em{\hfil sheet p.#3}\par}
+% page tag inside a sheet pointer (added by extension-work/tools/sheet_pointers.py)
+\newcommand{\shp}[1]{\,p.#1}
+% pointer to a concept-table row of THIS book; page added by tools/ext_rowpointers.py as \shp{n}
+\newcommand{\xrow}[1]{row \emph{#1}}

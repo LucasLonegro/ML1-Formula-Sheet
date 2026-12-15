@@ -14,6 +14,7 @@
 *.lof
 *.lot
 *.lol
+*.xqi
 *.idx
 *.ilg
 *.ind
@@ -31,6 +32,11 @@
 # The book is rebuilt from source; don't track the generated PDF.
 main.pdf
 eb_preamble.pdf
+ext_main.pdf
+
+# ---- Python ----
+__pycache__/
+*.pyc
 
 # ---- Editor / OS noise ----
 .DS_Store

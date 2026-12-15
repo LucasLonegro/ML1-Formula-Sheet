@@ -1,0 +1,18 @@
+% !TEX root = ext_main.tex
+% Standalone extension to the ML1 exam book (main.tex). Build: latexmk (in this folder).
+% Partial build of one chapter: pdflatex -jobname=chk_x3 "\def\only{x3}\input{ext_main}"
+\documentclass[10pt,a4paper,openany]{book}
+\input{ext_preamble}
+\newcommand{\xpart}[1]{\ifdefined\only\def\tmp{#1}\ifx\tmp\only\input{#1}\fi\else\input{#1}\fi}
+\begin{document}
+\ifdefined\only\else\input{x_front}\fi
+\xpart{x0}
+\xpart{x1}
+\xpart{x2}
+\xpart{x3}
+\xpart{x4}
+\xpart{x5}
+\xpart{x6}
+\xpart{x7}
+\ifdefined\only\else\input{x_index}\input{x_subject}\fi
+\end{document}

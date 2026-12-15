@@ -1,0 +1,294 @@
+% !TEX root = ext_main.tex
+\topic{E5 Regularization and feature selection}
+\section{Concept tables}
+
+The slides use $w$ for the coefficients and $d$ or $p$ for the predictor count. PC5 uses $\beta$ and $p$. Watch the scaling of each objective: the slides write $\sum_i(\cdot)^2+\lambda\Omega$, PC5 writes $\frac12\|\cdot\|^2+\lambda\Omega$, the mock exam writes $\frac12\|\cdot\|^2+\frac\lambda2\|\beta\|^2$. Every block below states its own objective.
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Model complexity and subset selection}
+Examples with $d>n$ &
+$(d,n)$ for sentiment from words $(50\,000,10\,000)$, disease from genes $(10\,000,100)$, returns from macroeconomic indicators $(500,200)$, and energy usage from IoT sensors $(1\,000,200)$. &
+\bul Word features are sparse and correlated. Gene modules, market factors and correlated sensors also create redundancy. Sensors may have missing readings. \src{L5 s21--25}
+\\
+Simplifying a model &
+Dimension reduction builds a smaller representation of the predictors, e.g.\ principal components (PCA, covered in ML2). &
+\bul The other two approaches are variable removal (subset selection) and coefficient shrinkage. \sheet{l5, Why least squares breaks and Penalties \shp{10}} \src{L5 s27}
+\\
+Counting candidate subsets
+\dl{\X{x5:subsets}} &
+Exactly $k$ predictors give $\binom pk$ subsets. Including the null model gives $\sum_{k=0}^p\binom pk=(1+1)^p=2^p$ ($1\,024$ for $p=10$, $1\,048\,576$ for $p=20$). &
+\bul Searching many models can fit noise and increase the variance of the selected model and coefficients.
+\bul Forward: step $k$ fits $p-k+1$ models, total $p+(p-1)+\dots+1=\frac{p(p+1)}2$ beyond the null model ($55$ for $p=10$, $210$ for $p=20$). Backward: step $k=p,\dots,1$ fits $k$ models, same total $\frac{p(p+1)}2$ beyond the full model. \sheet{l5, Subset selection \shp{10}} \src{L5 s35--42}
+\\
+When stepwise selection applies &
+Use it when the model is easy to refit and parameters correspond to predictors, as in least squares. &
+\bul Selecting relevant predictors can improve interpretability and generalization. \sheet{l5, Subset selection \shp{10}} \src{L5 s44}
+\\
+Choosing subset size &
+Estimate test error directly with validation error or indirectly with an adjusted score (training error $+$ complexity penalty). &
+\bul Choose the smallest score. Training error alone always picks the largest model (nested least squares: adding a predictor can only lower the training RSS, since setting its coefficient to 0 recovers the smaller fit). \sheet{l5, Subset selection and Choosing $\lambda$ \shp{10,12}} \src{L5 s45--46}
+\\
+\grp{Choosing a penalty and interpreting the fit}
+Penalty examples &
+Ridge suits house prices with overlapping size measures (area, room count, square footage). Lasso suits gene expression when only a few genes matter. &
+\bul Elastic net suits gene expression when several genes in the same correlated group contribute. Duplicated-feature behaviour of the three penalties: \X{x5:duplicate}. \sheet{l5, Elastic net and Structured penalty (images) \shp{11}} \src{L5 s51--54}
+\\
+Changing units
+\dl{\X{x5:scale}} &
+Rescale $X_{:j}$ by $a\ne0$. Taking $w'_j=w_j/a$ preserves all predictions, so OLS has the same fitted values. Feet to inches multiplies $X_{:j}$ by $12$ and divides its weight by $12$. &
+\bul At fixed $\lambda$, the new penalty contribution is $\lambda w_j^2/a^2$ for the same predictions. When $|a|\ne1$, the ridge objective changes and the fit can change: a feature in larger units ($|a|>1$) is penalized less. \sheet{l5, Feature scaling \shp{12}} \src{L5 s64}
+\\
+Standardization &
+$X_{ij}^{\rm std}=(X_{ij}-\hat\mu_j)/\hat\sigma_j$, where
+$\hat\mu_j=\frac1n\sum_iX_{ij}$ and
+$\hat\sigma_j^2=\frac1n\sum_i(X_{ij}-\hat\mu_j)^2$. &
+\bul Apply to nonconstant features ($\hat\sigma_j>0$), using training statistics for every split. Fit ridge on the transformed features with an unpenalized intercept. \sheet{l5, Feature scaling \shp{12}} \src{L5 s65}
+\\
+Unpenalized intercept \own &
+$\min_{w_0,w}\sum_i(Y_i-w_0-x_i\T w)^2+\lambda\|w\|_2^2$: setting $\partial/\partial w_0=0$ gives $\hat w_0=\bar Y-\bar x\T\hat w$. With centred features ($\bar x=0$), $\hat w_0=\bar Y$ and $\hat w$ is ridge on $(X,\,Y-\bar Y)$. &
+\bul Why not penalize $w_0$: adding a constant $c$ to every $Y_i$ should only add $c$ to every prediction. With $w_0$ unpenalized it does ($\hat w_0\mapsto\hat w_0+c$, $\hat w$ unchanged); with $w_0$ penalized the fit would depend on where the zero of $Y$ is. \src{L5 s56, s65}
+\\
+Lasso and significance &
+The four-observation illustration uses
+$[X\mid y]=\left(\begin{smallmatrix}
+1&0&3&0&5\\
+0&2&1&0&3\\
+1&1&0&0&2\\
+0&0&2&1&4
+\end{smallmatrix}\right)$. &
+\bul $X$ is square with $\det X=-7\ne0$, so OLS interpolates: $\hat w^{\rm OLS}=X^{-1}y=(8,6,9,10)/7$, all nonzero. The illustrated lasso fit keeps only $X_1,X_3$ ($\hat w_3>\hat w_1>0$) and sets $\hat w_2=\hat w_4=0$. A nonzero coefficient indicates selection by the fitted lasso. Formal statistical significance requires a separate inference procedure. \src{L5 s71}
+\\
+Regularization path &
+The family $\{\hat w_\lambda\}_{\lambda\ge0}$ of training fits as the penalty weight varies. Draw one curve per coefficient, typically against $\log\lambda$ for $\lambda>0$. &
+\bul What you see (slide, lasso, $\lambda$ from $10^{-2}$ to $10^3$): flat curves at the OLS values for small $\lambda$, then they head toward zero; individual curves can bend back or cross zero; beyond $\lambda\approx2\cdot10^2$ all are exactly 0. Score the corresponding fits on validation data. Monotonicity of $\Omega(\hat w_\lambda)$: \X{x5:monotone}. \sheet{l5, Choosing $\lambda$ \shp{12}} \src{L5 s84}
+\\
+Bias--variance against $\lambda$ \dl{\X{x5:ridge-bv}} &
+What you see (slide): squared bias rises from 0 with $\lambda$, variance falls toward 0, expected test error $=$ their sum $+$ noise is U-shaped with a minimum at an intermediate $\lambda$ (marked $\times$). &
+\bul Hence an ``optimal'' $\lambda$, found on validation data. Closed forms for ridge: \X{x5:ridge-bv}. \src{L5 s81}
+\\
+Soft penalty and strict constraint
+\dl{\X{x5:lagrangian}} &
+A penalty charges for larger $\Omega(w)$, which can be worth paying for a better fit. A strict budget $\Omega(w)\le c$ excludes every point above $c$. &
+\bul For the matching budget and penalty weight in ridge and lasso, see \sD{26}; explicit map in orthonormal designs: \X{x5:budget}. \src{L5 s87}
+\\
+\bottomrule\end{tabularx}}
+
+\needspace{8\baselineskip}
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+Early stopping
+\dl{\X{x5:early}} &
+Plot training and validation loss against iteration or epoch. Split $D_{\rm train}$ into $D_{\rm subtrain}$ and $D_{\rm val}$ (e.g.\ $2{:}1$), update on the former and score iterates on the latter. &
+\bul Validation loss often rises after an initial drop as the model begins fitting noise. After a preset number of checks without improvement (patience), stop and restore the best validation checkpoint. \sheet{l5, Early stopping \shp{13}} \src{L5 s103--105}
+\\
+\bottomrule\end{tabularx}}
+
+\section{Subset selection and penalties by hand}
+
+\begin{deriv}{x5:subsets}{Run best-subset, forward and backward selection on a table of training RSS values and choose the size \own}
+\begin{setting}
+Predictors $A,B,C$ ($p=3$). Training RSS of each least-squares fit: $\emptyset$:100, $A$:40, $B$:50, $C$:45, $AB$:35, $AC$:30, $BC$:10, $ABC$:8. Size criterion: RSS $+\gamma k$ with $\gamma=15$ per predictor ($k$ = number of predictors). \src{L5 s35--46 (procedures); numbers own}
+\end{setting}
+\begin{result}
+Best subset: $M_0=\emptyset$, $M_1=A$, $M_2=BC$, $M_3=ABC$; scores $100,55,40,53$: choose $BC$.
+Forward: $\emptyset\to A\to AC\to ABC$ (scores $100,55,60,53$: choose $ABC$). Backward: $ABC\to BC\to C\to\emptyset$ (finds $BC$).
+Forward misses the best pair because it never drops $A$. Fits: best subset $2^3=8$, forward and backward $3+2+1=6$ each.
+\end{result}
+\st1 Best subset: for each $k$ keep the smallest RSS among the $\binom3k$ subsets: $k=1$: $\min(40,50,45)=40$ ($A$); $k=2$: $\min(35,30,10)=10$ ($BC$).
+\st2 Forward: from $\emptyset$ add the best single predictor, $A$ (40). Then compare $AB$ (35) and $AC$ (30): keep $AC$. Then $ABC$.
+\st3 Backward: from $ABC$ remove one: $AB$ 35, $AC$ 30, $BC$ 10, keep $BC$. From $BC$: $B$ 50, $C$ 45, keep $C$. Then $\emptyset$.
+\st4 Score RSS $+15k$: $\emptyset$ 100, $A$ $40+15=55$, $BC$ $10+30=40$, $AC$ $30+30=60$, $ABC$ $8+45=53$. Raw RSS would always pick $ABC$ (nested fits only lower the RSS).
+\st5 With validation errors instead of a penalty, fit each $M_k$ on train, compute its validation error and keep the minimum; never use the test set.
+\end{deriv}
+
+\begin{deriv}{x5:duplicate}{The same feature is included twice. Compare OLS, ridge, lasso and elastic net \own}
+\begin{setting}
+$X=[x\ \ x]$, $x\in\R^n$, $x\ne0$, so $Xw=(w_1+w_2)x=sx$ with $s=w_1+w_2$. Slide objective $\|y-Xw\|_2^2+\lambda\Omega(w)$, $\lambda>0$. \src{L5 s62--63, s74--75}
+\end{setting}
+\begin{result}
+OLS: any split of $\hat s=x\T y/\|x\|^2$ (not unique). Ridge: unique, $\hat w_1=\hat w_2=\dfrac{x\T y}{2\|x\|^2+\lambda}$.
+Lasso: any same-sign split of the 1D lasso $\hat s$ (not unique, a solver often returns $(\hat s,0)$). Elastic net ($0\le\alpha<1$): unique, equal split.
+\end{result}
+\st1 The data fit depends only on $s$. OLS: $\min_s\|y-sx\|^2$ gives $\hat s=x\T y/\|x\|^2$, and $(w_1-c,w_2+c)$ fits equally well for every $c$.
+\st2 Ridge: $w_1^2+w_2^2=\frac{s^2}2+\frac{(w_1-w_2)^2}2\ge\frac{s^2}2$, equality iff $w_1=w_2$. So the minimizer has $w_1=w_2=s/2$ and $s$ minimizes $\|y-sx\|^2+\frac\lambda2s^2$: $-2x\T(y-sx)+\lambda s=0$, $s=\frac{2x\T y}{2\|x\|^2+\lambda}$.
+\st3 Check with $(X\T X+\lambda I)w=X\T y$: $X\T X=\|x\|^2\left(\begin{smallmatrix}1&1\\1&1\end{smallmatrix}\right)$, $X\T y=(x\T y)(1,1)\T$; $w_1=w_2=w$ gives $(2\|x\|^2+\lambda)w=x\T y$.
+\st4 Lasso: $|w_1|+|w_2|\ge|s|$, with equality iff $w_1w_2\ge0$. The objective is $\|y-sx\|^2+\lambda|s|$ for every same-sign split, so all such splits of the optimal $\hat s$ tie: credit is assigned arbitrarily (unstable).
+\st5 Elastic net: for fixed $s$, $\alpha(|w_1|+|w_2|)\ge\alpha|s|$ and $(1-\alpha)(w_1^2+w_2^2)\ge(1-\alpha)s^2/2$, both attained at $w_1=w_2$; with $\alpha<1$ the second is strict otherwise: the correlated pair is kept together.
+\end{deriv}
+
+\begin{deriv}{x5:scale}{Show numerically that ridge depends on the units of a feature while OLS does not \own}
+\begin{setting}
+One feature, no intercept, objective $\sum_i(Y_i-wx_i)^2+\lambda w^2$ with $\lambda=1$. Data in feet: $\sum_ix_i^2=1$, $\sum_ix_iY_i=2$. In inches $x'_i=12x_i$. \src{L5 s64}
+\end{setting}
+\begin{result}
+$\hat w=\dfrac{\sum x_iY_i}{\sum x_i^2+\lambda}$. Feet: $\hat w=1$, prediction $1\cdot x$. Inches: $\hat w'=24/145\approx0.166$, prediction $12x\cdot\frac{24}{145}=\frac{288}{145}x\approx1.986x$. OLS gives $2x$ in both units.
+\end{result}
+\st1 Derivative: $-2\sum x_i(Y_i-wx_i)+2\lambda w=0$ gives the formula; $\lambda=0$ is OLS: $\hat w=2$ (feet), $\hat w'=24/144=1/6$ (inches), the same prediction $2x$.
+\st2 Inches: $\sum x_i'^2=144$, $\sum x'_iY_i=24$, so $\hat w'=24/145$. The prediction is almost the OLS one: the large-scale feature needs a small coefficient, which the penalty barely charges.
+\st3 Conclusion: standardize before ridge or lasso so that the penalty treats all features equally.
+\end{deriv}
+
+\begin{deriv}{x5:diag}{Compute ridge, lasso, elastic net, post-lasso and df by hand for an identity or diagonal design \own}
+\begin{setting}
+(a) Slides: identity design, $\sum_j(Y_j-w_j)^2+\lambda\Omega(w)$, $Y=(3,-0.5,1.2,-2)$, $\lambda=2$.
+(b) $X\T X=\mathrm{diag}(\nu_1,\nu_2)=\mathrm{diag}(4,1)$, $c=X\T y=(8,3)$, objective $\frac12\|y-X\beta\|^2+\text{penalty}$. \src{L5 s60--61, s72--73; PC5.2; PC5.4}
+\end{setting}
+\begin{result}
+(a) Ridge $\hat w_j=\frac{Y_j}{1+\lambda}=(1,-\tfrac16,0.4,-\tfrac23)$. Lasso threshold $\frac\lambda2=1$: $\hat w=(2,0,0.2,-1)$.\\
+(b) Diagonal design, per coordinate: OLS $c_j/\nu_j$; ridge ($+\frac\lambda2\|\beta\|^2$) $\frac{c_j}{\nu_j+\lambda}$; lasso ($+\lambda\|\beta\|_1$) $\frac{S_\lambda(c_j)}{\nu_j}$; elastic net ($+\lambda[\alpha\|\beta\|_1+(1-\alpha)\|\beta\|_2^2]$) $\frac{S_{\lambda\alpha}(c_j)}{\nu_j+2\lambda(1-\alpha)}$.
+Numbers: OLS $(2,3)$; ridge $\lambda=1$: $(1.6,1.5)$, $\mathrm{df}=\frac45+\frac12=1.3$; lasso $\lambda=4$: $(1,0)$, post-lasso $(2,0)$; elastic net $\lambda=4,\alpha=\frac12$: $(0.75,0.2)$.
+\end{result}
+\st1 (a) Each coordinate is separate. Ridge: $-2(Y_j-w_j)+2\lambda w_j=0$. Lasso: $(Y_j-w_j)^2+\lambda|w_j|=2[\frac12(Y_j-w_j)^2+\frac\lambda2|w_j|]$, so \sD{25} with threshold $\lambda/2$. With $\lambda=2$: $|{-0.5}|\le1$ gives 0, $3\mapsto2$, $1.2\mapsto0.2$, $-2\mapsto-1$.
+\st2 (b) $\frac12\|y-X\beta\|^2=\sum_j(\frac12\nu_j\beta_j^2-c_j\beta_j)+\text{const}$: separable. Lasso coordinate: $0\in\nu_j\beta_j-c_j+\lambda\partial|\beta_j|$, same three cases as \sD{25}, giving $\beta_j=S_\lambda(c_j)/\nu_j$. Elastic net: add $2\lambda(1-\alpha)\beta_j$ to the derivative and replace $\lambda$ by $\lambda\alpha$ in the threshold.
+\st3 Numbers: ridge $8/5$, $3/2$. Lasso $S_4(8)/4=4/4=1$, $S_4(3)=0$. Elastic net $S_2(8)/(4+4)=6/8$, $S_2(3)/(1+4)=1/5$. df: $\sum_j\frac{\nu_j}{\nu_j+\lambda}$ (\sD{27}).
+\st4 Post-lasso refits OLS on the kept feature 1: $c_1/\nu_1=2$. In an orthonormal design this is hard thresholding: keep $c_j$ unshrunk if $|c_j|>\lambda$, else 0.
+\st5 Reading: ridge shrinks the low-$\nu$ coordinate most ($\frac{1}{2}$ vs $\frac45$) but keeps both; lasso deletes the weak one and shifts the other by $\lambda/\nu_1$; elastic net keeps both, shrunk.
+\end{deriv}
+
+\begin{deriv}{x5:kkt}{Check that a candidate vector solves the lasso, and find the smallest $\lambda$ that gives $\hat\beta=0$ \own}
+\begin{setting}
+$\frac12\|y-X\beta\|_2^2+\lambda\|\beta\|_1$, general $X$. Optimality (PC5.2 Q5): $0\in-X\T(y-X\hat\beta)+\lambda\,\partial\|\hat\beta\|_1$. Example: $X=\left(\begin{smallmatrix}1&0\\1&1\\0&1\end{smallmatrix}\right)$, $y=(2,1,0)\T$. \src{PC5.2 Q5}
+\end{setting}
+\begin{result}
+$\hat\beta$ is optimal iff for each $j$: $X_{:,j}\T(y-X\hat\beta)=\lambda\sign\hat\beta_j$ if $\hat\beta_j\ne0$, and $|X_{:,j}\T(y-X\hat\beta)|\le\lambda$ if $\hat\beta_j=0$.
+$\hat\beta=0\iff\lambda\ge\lambda_{\max}=\|X\T y\|_\infty$. Example: $\lambda_{\max}=3$; at $\lambda=1$, $\hat\beta=(1,0)$; OLS ($\lambda=0$) $=(\frac53,-\frac13)$.
+\end{result}
+\st1 Split the subgradient condition by coordinate using $\partial|b|=\{\sign b\}$ or $[-1,1]$ (\sD{25}): this is the result line. The objective is convex, so the condition is sufficient.
+\st2 At $\beta=0$ the residual is $y$: $0$ is optimal iff $|X_{:,j}\T y|\le\lambda$ for all $j$, i.e.\ $\lambda\ge\max_j|X_{:,j}\T y|$.
+\st3 Example: $X\T y=(3,1)$, so $\lambda_{\max}=3$. Try $\hat\beta=(b,0)$, $b>0$, at $\lambda=1$: $X_{:,1}\T(y-bX_{:,1})=3-2b=1$ gives $b=1$.
+\st4 Check the zero coordinate: $X_{:,2}\T(y-X_{:,1})=X_{:,2}\T(1,0,0)\T=0$, and $|0|\le1$. Both conditions hold: $\hat\beta=(1,0)$.
+\st5 OLS: $X\T X=\left(\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\right)$, $X\T X\beta=(3,1)\T$ gives $(\frac53,-\frac13)$: the lasso removed the small coefficient.
+\end{deriv}
+
+\section{Properties of the regularized fit}
+
+\begin{deriv}{x5:monotone}{Show that as $\lambda$ grows the penalty of the fit decreases and the training error increases \own}
+\begin{setting}
+Any $R,\Omega$ (ridge, lasso, \dots); $\hat w_\lambda$ a minimizer of $R(w)+\lambda\Omega(w)$; $0\le\lambda_1<\lambda_2$. \src{L5 s57, s69--70, s80}
+\end{setting}
+\begin{result}
+$\Omega(\hat w_{\lambda_2})\le\Omega(\hat w_{\lambda_1})$ and $R(\hat w_{\lambda_2})\ge R(\hat w_{\lambda_1})$. So the training error curve is nondecreasing in $\lambda$ (it would always choose $\lambda=0$), and $\|\hat w_\lambda\|$ shrinks.
+\end{result}
+\st1 Optimality of each fit against the other:
+$R(\hat w_1)+\lambda_1\Omega(\hat w_1)\le R(\hat w_2)+\lambda_1\Omega(\hat w_2)$ and $R(\hat w_2)+\lambda_2\Omega(\hat w_2)\le R(\hat w_1)+\lambda_2\Omega(\hat w_1)$.
+\st2 Add them: $(\lambda_2-\lambda_1)\big(\Omega(\hat w_2)-\Omega(\hat w_1)\big)\le0$, so $\Omega(\hat w_2)\le\Omega(\hat w_1)$.
+\st3 From the first inequality: $R(\hat w_1)\le R(\hat w_2)+\lambda_1(\Omega(\hat w_2)-\Omega(\hat w_1))\le R(\hat w_2)$.
+\st4 Ridge, explicitly: with $X\T X=Q\,\mathrm{diag}(\mu_j)Q\T$, $\|\hat w_\lambda\|^2=\sum_j\frac{(q_j\T X\T y)^2}{(\mu_j+\lambda)^2}$, decreasing in $\lambda$, $\to0$ as $\lambda\to\infty$.
+\end{deriv}
+
+\begin{deriv}{x5:ridge-bv}{Compute the bias, variance and MSE of ridge and show that some $\lambda>0$ beats OLS \own}
+\begin{setting}
+$y=Xw+\varepsilon$, $\E\varepsilon=0$, $\Var\varepsilon=\sigma^2I_n$, $\sigma>0$, $X$ fixed, $X\T X=\sum_jd_jv_jv_j\T$ with $d_j>0$; $\hat w_\lambda=(X\T X+\lambda I)^{-1}X\T y$, $a_j=v_j\T w$. \src{L5 s17, s19, s81; PC5.1 Q3}
+\end{setting}
+\begin{result}
+$\E\hat w_\lambda-w=-\lambda(X\T X+\lambda I)^{-1}w$, \ $\Var\hat w_\lambda=\sigma^2(X\T X+\lambda I)^{-1}X\T X(X\T X+\lambda I)^{-1}$.
+Along $v_j$: bias $-\frac{\lambda a_j}{d_j+\lambda}$, variance $\frac{\sigma^2d_j}{(d_j+\lambda)^2}<\frac{\sigma^2}{d_j}$ (OLS).
+$\mathrm{MSE}(\lambda)=\E\|\hat w_\lambda-w\|^2=\sum_j\frac{\lambda^2a_j^2+\sigma^2d_j}{(d_j+\lambda)^2}$, decreasing at $\lambda=0$; direction $j$ is optimal at $\lambda=\sigma^2/a_j^2$.
+\end{result}
+\st1 $\E\hat w_\lambda=(X\T X+\lambda I)^{-1}X\T Xw=(X\T X+\lambda I)^{-1}(X\T X+\lambda I-\lambda I)w=w-\lambda(X\T X+\lambda I)^{-1}w$.
+\st2 $\hat w_\lambda=Ay$ with $A=(X\T X+\lambda I)^{-1}X\T$: $\Var=\sigma^2AA\T$, which is the stated product. $\lambda=0$ gives $\sigma^2(X\T X)^{-1}$.
+\st3 $(X\T X+\lambda I)^{-1}$ has eigenvectors $v_j$, eigenvalues $\frac1{d_j+\lambda}$: project to get the per-direction bias and variance. $\frac{d_j}{(d_j+\lambda)^2}<\frac1{d_j}\iff d_j^2<(d_j+\lambda)^2$, true for $\lambda>0$.
+\st4 MSE $=$ $\|$bias$\|^2+\operatorname{tr}\Var$ (\sD{5}), summed over the orthonormal $v_j$. Per term $f_j(\lambda)=\frac{\lambda^2a_j^2+\sigma^2d_j}{(d_j+\lambda)^2}$, $f_j'(\lambda)=\frac{2d_j(\lambda a_j^2-\sigma^2)}{(d_j+\lambda)^3}$.
+\st5 $f_j'(0)=-2\sigma^2/d_j^2<0$ for every $j$, so $\mathrm{MSE}$ decreases at $0$: a small $\lambda>0$ has lower MSE than OLS. No contradiction with Gauss--Markov: ridge is biased. $f_j$ is minimal at $\lambda=\sigma^2/a_j^2$ (large noise or small true coefficient: shrink more).
+\end{deriv}
+
+\begin{deriv}{x5:minnorm}{For $d>n$, find the minimum-norm interpolating solution and show it is the limit of ridge as $\lambda\to0$ \own}
+\begin{setting}
+$X\in\R^{n\times d}$, $d>n$, $\operatorname{rank}X=n$ (so $XX\T$ is invertible, $X\T X$ is not). \src{L5 s7, s58}
+\end{setting}
+\begin{result}
+$w^\dagger=X\T(XX\T)^{-1}y$ satisfies $Xw^\dagger=y$ and has the smallest $\|w\|_2$ among all interpolants. Ridge: $(X\T X+\lambda I_d)^{-1}X\T y=X\T(XX\T+\lambda I_n)^{-1}y\to w^\dagger$ as $\lambda\to0$.
+Example: $X=(1\ \ 1)$, $y=2$: interpolants $w_1+w_2=2$; $w^\dagger=(1,1)$; ridge $\frac{2}{2+\lambda}(1,1)$.
+\end{result}
+\st1 $Xw^\dagger=XX\T(XX\T)^{-1}y=y$.
+\st2 Any interpolant is $w=w^\dagger+z$ with $Xz=0$. $w^\dagger=X\T u$ lies in the row space, so $z\T w^\dagger=(Xz)\T u=0$ and $\|w\|^2=\|w^\dagger\|^2+\|z\|^2\ge\|w^\dagger\|^2$, equality iff $z=0$.
+\st3 Push-through: $(X\T X+\lambda I_d)X\T=X\T(XX\T+\lambda I_n)$. Multiply by the two inverses (both exist for $\lambda>0$) to get the identity; let $\lambda\to0$, $XX\T+\lambda I_n\to XX\T$ invertible.
+\st4 The $n\times n$ form is cheaper to invert when $d\gg n$.
+\end{deriv}
+
+\section{Constraints and Lagrange multipliers}
+
+\begin{deriv}{x5:slack}{Use a slack variable to rewrite and eliminate a linear inequality \own}
+\begin{setting}
+Minimize $L(w)$ over $w\in\mathcal W$ with $\Omega(w)\le c$. For the reparameterization example take $\mathcal W=\R^2$ and $\Omega(w)=w_1+w_2$. \src{L5 s90}
+\end{setting}
+\begin{result}
+Write $\Omega(w)+s=c$, $s\ge0$. For the example, use the unconstrained objective $L(u,c-u-t^2)$ with $(u,t)\in\R^2$.
+\end{result}
+\st{1} Any feasible $w$ gives $s=c-\Omega(w)\ge0$. Conversely, $\Omega(w)+s=c$ with $s\ge0$ implies $\Omega(w)\le c$. The objective remains $L(w)$ for every corresponding pair.
+\st{2} For $w_1+w_2\le c$, solve the equality for $w_2$ as $w_2=c-w_1-s$. Set $w_1=u$ and $s=t^2$ to enforce $s\ge0$ for every real $t$.
+\st{3} Every $(u,t)$ gives a feasible $w=(u,c-u-t^2)$. Every feasible $w$ is obtained by taking $u=w_1$ and $t=\sqrt{c-w_1-w_2}$. Minimize over all real $(u,t)$ and map the solution back to $w$.
+\end{deriv}
+
+\begin{deriv}{x5:lagrangian}{Show how maximizing the Lagrangian enforces an inequality constraint \own}
+\begin{setting}
+$L,\Omega$ are finite on $\mathcal W$, and the feasible set $\{w\in\mathcal W:\Omega(w)\le c\}$ is nonempty. Let $w^*$ minimize $L(w)$ subject to $w\in\mathcal W$ and $\Omega(w)\le c$. \src{L5 s91--93, PC5.3 Q1}
+\end{setting}
+\begin{result}
+$\mathcal L(w,\lambda)=L(w)+\lambda(\Omega(w)-c)$, $\lambda\ge0$. The constrained minimizers are exactly $\argmin_{w\in\mathcal W}\sup_{\lambda\ge0}\mathcal L(w,\lambda)$. The inner maximum is attained for feasible $w$.
+\end{result}
+\st{1} If $\Omega(w)<c$, the slope $\Omega(w)-c$ in $\lambda$ is negative. The maximum is $L(w)$ at $\lambda=0$.
+\st{2} If $\Omega(w)=c$, the slope is zero. Every $\lambda\ge0$ attains the same inner value $L(w)$.
+\st{3} If $\Omega(w)>c$, the slope is positive and the supremum is $+\infty$ as $\lambda\to\infty$. Since a feasible point gives a finite value, the outer minimization therefore minimizes $L$ over feasible $w$ only.
+\st{4} A saddle multiplier $\lambda^*$ also makes $w^*$ minimize $\mathcal L(\cdot,\lambda^*)$. For finite convex $L,\Omega$ on $\R^d$ with a strictly feasible point, such a multiplier exists by Slater's condition. The slides say $\lambda^*>0$ when the constraint is active; strictly, $\lambda^*\ge0$: it can be zero, e.g.\ when an unconstrained minimizer lies exactly on the boundary. See \sD{26} and \sheet{PC5.3 \shp{40}} for the stationarity conditions and the matching penalty.
+\end{deriv}
+
+\begin{deriv}{x5:budget}{Solve a constrained problem with KKT, and find the penalty $\lambda$ matching a budget $c$ \own}
+\begin{setting}
+(a) 1D: minimize $(w-3)^2$ s.t.\ $w^2\le4$. (b) Orthonormal design $X\T X=I$, $u=X\T y=(3,1)$, so $\frac12\|y-X\beta\|^2=\frac12\|u-\beta\|^2+\text{const}$. Ridge: $\frac12\|u-\beta\|^2+\frac\lambda2\|\beta\|^2$ vs budget $\|\beta\|_2^2\le c$. Lasso: $\frac12\|u-\beta\|^2+\lambda\|\beta\|_1$ vs budget $\|\beta\|_1\le t$. \src{L5 s91--94; PC5.3}
+\end{setting}
+\begin{result}
+(a) $w^*=2$, $\lambda^*=\frac12$; the penalized problem $(w-3)^2+\frac12w^2$ has the same minimizer.
+(b) Ridge: $\lambda=0$ if $\|u\|^2\le c$, else $\lambda=\|u\|/\sqrt c-1$. Lasso: $\lambda=0$ if $\|u\|_1\le t$, else the $\lambda$ with $\sum_j(|u_j|-\lambda)_+=t$. For $c=2.5$: $\lambda=1$, $\hat\beta=(1.5,0.5)$. For $t=2$: $\lambda=1$, $\hat\beta=(2,0)$.
+\end{result}
+\st1 (a) The unconstrained minimizer $3$ is infeasible, so the constraint is active: $w=\pm2$, and $w=2$ has the smaller loss ($1$ vs $25$). Stationarity $2(w-3)+2\lambda w=0$ at $w=2$: $-2+4\lambda=0$, $\lambda^*=\frac12\ge0$; complementary slackness holds ($w^2=4$).
+\st2 Check: derivative of $(w-3)^2+\frac12w^2$ is $2(w-3)+w=0$, $w=2$.
+\st3 (b) Any penalized solution $\hat\beta_\lambda$ solves the constrained problem with budget $\Omega(\hat\beta_\lambda)$ (\sD{26} step 5; the argument works for any $\Omega$). So pick $\lambda$ with $\Omega(\hat\beta_\lambda)$ equal to the budget.
+\st4 Ridge: $\hat\beta_\lambda=u/(1+\lambda)$, $\|\hat\beta_\lambda\|^2=\|u\|^2/(1+\lambda)^2=c$ gives $\lambda=\|u\|/\sqrt c-1$ (needs $\|u\|^2>c$; otherwise the OLS $u$ is already inside and $\lambda=0$). $\|u\|=\sqrt{10}$, $c=2.5$: $\lambda=2-1=1$, $\hat\beta=(1.5,0.5)$, $\|\hat\beta\|^2=2.25+0.25=2.5$.
+\st5 Lasso: $\hat\beta_j=S_\lambda(u_j)$ (\sD{25}), $\|\hat\beta_\lambda\|_1=\sum_j(|u_j|-\lambda)_+$, continuous and decreasing. $t=2$: $(3-\lambda)+(1-\lambda)_+=2$ gives $\lambda=1$, $\hat\beta=(2,0)$. In general the $c\leftrightarrow\lambda$ map has no closed form (L5 s93).
+\end{deriv}
+
+\section{Training algorithms}
+
+\begin{deriv}{x5:ista}{Derive the proximal (gradient + soft-thresholding) step for the lasso and show its fixed points solve the lasso \own}
+\begin{setting}
+$F(w)=R(w)+\lambda\|w\|_1$, $R(w)=\frac12\|y-Xw\|^2$, $\nabla R(w)=-X\T(y-Xw)$, step $\eta>0$. \src{L5 s96--101; PC5.2}
+\end{setting}
+\begin{result}
+$w^{t+1}=S_{\eta\lambda}\big(w^t-\eta\nabla R(w^t)\big)$, $S_\tau(z)_j=\sign(z_j)\max(|z_j|-\tau,0)$. The threshold is step $\times$ penalty weight; the slide's $\lambda/2$ is the case $\eta=\frac12$. A fixed point satisfies $0\in\nabla R(w)+\lambda\partial\|w\|_1$, the lasso optimality condition. Coordinate descent alternative: $w_j\leftarrow S_\lambda(X_{:,j}\T r_{-j})/\|X_{:,j}\|^2$.
+\end{result}
+\st1 With $z=w^t-\eta\nabla R(w^t)$ (plain gradient step on the smooth part), take $w^{t+1}=\argmin_w\frac1{2\eta}\|w-z\|^2+\lambda\|w\|_1$. Multiply by $\eta$: per coordinate $\frac12(w_j-z_j)^2+\eta\lambda|w_j|$, solved by $S_{\eta\lambda}(z_j)$ (\sD{25}).
+\st2 $w=S_{\eta\lambda}(z)\iff0\in w-z+\eta\lambda\partial\|w\|_1$. At a fixed point $z=w-\eta\nabla R(w)$, so $0\in\eta\nabla R(w)+\eta\lambda\partial\|w\|_1$; divide by $\eta$.
+\st3 Orthonormal $X$, $\eta=1$: $z=w-(w-X\T y)=X\T y$, so one step gives $S_\lambda(X\T y)$, the exact solution of \sD{25}. (Convergence in general needs a small enough step, e.g.\ $\eta\le1/\lambda_{\max}(X\T X)$; standard, not proved here.)
+\st4 Coordinate descent: $\frac12\|r_{-j}-X_{:,j}\beta_j\|^2+\lambda|\beta_j|=\frac12\|X_{:,j}\|^2\beta_j^2-(X_{:,j}\T r_{-j})\beta_j+\lambda|\beta_j|+\text{const}$; as in \X{x5:diag} step 2, $\beta_j=S_\lambda(X_{:,j}\T r_{-j})/\|X_{:,j}\|^2$.
+\st5 Ridge needs no thresholding: $w^{t+1}=(1-\eta\lambda)w^t+\eta\frac1n\sum_iX_i(Y_i-X_i\T w^t)$ for $\frac1{2n}\sum_i(Y_i-X_i\T w)^2+\frac\lambda2\|w\|^2$ (weight decay). \sheet{l5, Training ridge / lasso \shp{10,12}}
+\end{deriv}
+
+\begin{deriv}{x5:early}{Explain why early stopping of gradient descent acts like ridge regularization \own}
+\begin{setting}
+$R(w)=\frac12\|y-Xw\|^2$, $X\T X=\sum_jd_jv_jv_j\T$ invertible, OLS $\hat w$; gradient descent from $w^0=0$ with $0<\eta<1/\max_jd_j$. \src{L5 s102--105}
+\end{setting}
+\begin{result}
+$w^t=\big(I-(I-\eta X\T X)^t\big)\hat w$, i.e.\ $v_j\T w^t=\big[1-(1-\eta d_j)^t\big]v_j\T\hat w$. Ridge has factor $\frac{d_j}{d_j+\lambda}$. Both are in $(0,1)$, rise to 1 (with $t$, resp.\ as $\lambda\downarrow0$) and are smallest for small $d_j$; for small $d_j$, $t\eta d_j\approx d_j/\lambda$, so stopping at $t$ acts like $\lambda\approx1/(\eta t)$.
+\end{result}
+\st1 $\nabla R(w)=X\T Xw-X\T y=X\T X(w-\hat w)$. With $e^t=w^t-\hat w$: $e^{t+1}=(I-\eta X\T X)e^t$, $e^0=-\hat w$, so $e^t=-(I-\eta X\T X)^t\hat w$.
+\st2 Along $v_j$, $I-\eta X\T X$ acts as $1-\eta d_j\in(0,1)$: the factor $1-(1-\eta d_j)^t$ increases from 0 to 1 with $t$.
+\st3 Example $\eta=0.1$, $d=(4,0.1)$, $t=10$: factors $1-0.6^{10}\approx0.994$ and $1-0.99^{10}\approx0.096$; ridge with $\lambda=1/(\eta t)=1$: $0.8$ and $0.091$. The weak direction stays shrunk: stopping early keeps $w$ near its start, an implicit regularization.
+\end{deriv}
+
+\section{Question finder}
+\begin{tight}
+\begin{itemize}
+\item Why does OLS struggle for $d\gtrsim n$ or collinear features? $\to$ \sheet{l5, Why OLS fails when $d\gtrsim n$ \shp{10}}, E1 \xrow{Rank and variance in least squares \shp{9}}, \xrow{Examples with $d>n$ \shp{33}}. Minimum-norm solution, ridge as $\lambda\to0$ $\to$ \X{x5:minnorm}.
+\item How can I simplify a model or choose among subsets? Count models, run forward/backward/best subset, pick the size $\to$ \xrow{Simplifying a model \shp{33}}, \xrow{Counting candidate subsets \shp{33}}, \xrow{When stepwise selection applies \shp{33}}, \xrow{Choosing subset size \shp{33}}, \X{x5:subsets}, \sheet{l5, Subset selection \shp{10}}.
+\item Which penalty suits overlapping, sparse, grouped or spatial predictors? Duplicated feature $\to$ \xrow{Penalty examples \shp{33}}, \X{x5:duplicate}, \sheet{l5, Ridge through Structured penalty \shp{10,11}}.
+\item What changes when I rescale a feature? How do I standardize? Why not penalize the intercept? $\to$ \xrow{Changing units \shp{34}}, \X{x5:scale}, \xrow{Standardization \shp{34}}, \xrow{Unpenalized intercept \shp{34}}.
+\item Why is ridge uniquely defined? Derive its fit and explain which directions shrink most. $\to$ \sD{23}, \sD{24}, \sheet{PC5.1 and mock III.1 \shp{40,44}}. Bias, variance, MSE, ridge beats OLS $\to$ \X{x5:ridge-bv}.
+\item Derive the lasso subgradient or soft threshold, including identity and orthonormal designs $\to$ \sD{25}, \sheet{l5, Lasso \shp{10}}, \sheet{PC5.2 \shp{40}}. Numbers for ridge/lasso/elastic net/post-lasso/df $\to$ \X{x5:diag}. Check optimality, $\lambda_{\max}$ $\to$ \X{x5:kkt}. Interpret selected features $\to$ \xrow{Lasso and significance \shp{34}}.
+\item How does $\lambda$ affect the fit and how do I pick it? $\to$ \xrow{Regularization path \shp{34}}, \xrow{Bias--variance against $\lambda$ \shp{34}}, \X{x5:monotone}, \sheet{l5, Penalized ERM and Choosing $\lambda$ \shp{10,12}}, \sheet{mock I.1 (Q3--6) \shp{42}}.
+\item How do I turn an inequality into an equality or a min--max? $\to$ \X{x5:slack}, \X{x5:lagrangian}. Match a penalty to a budget, solve KKT by hand $\to$ \X{x5:budget}, \sD{26}, \sheet{l5, Penalty $\Leftrightarrow$ constraint \shp{12}}, \sheet{PC5.3 \shp{40}}. Ridge vs.\ lasso geometry $\to$ \sheet{l5, Penalty $\Leftrightarrow$ constraint \shp{12}}.
+\item Derive or interpret ridge's effective degrees of freedom and their limits. $\to$ \sD{27}, \sheet{PC5.4 \shp{41}}, numbers in \X{x5:diag}. Bias--variance and Gauss--Markov $\to$ \sheet{l5, Bias-variance of ridge \shp{10,13}}, \X{x5:ridge-bv}.
+\item How do I train ridge or lasso iteratively? $\to$ \X{x5:ista}, \sheet{l5, Training ridge / lasso \shp{10,12}}. Stop early, why it regularizes $\to$ \xrow{Early stopping \shp{34}}, \X{x5:early}. Refit post-lasso $\to$ \sheet{l5, Post-lasso \shp{10,13}}, \X{x5:diag}.
+\item How do I combine penalties with logistic loss, feature maps or weighted least squares? $\to$ \sheet{l5, Mixes the course covers \shp{13}}, \sD{22}, \sD{28}.
+\item Choose $\lambda$ in code (test-set selection error) $\to$ \sheet{mock II.16 \shp{43}}.
+\end{itemize}
+\end{tight}

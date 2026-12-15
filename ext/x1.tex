@@ -1,0 +1,279 @@
+% !TEX root = ext_main.tex
+\topic{E1 ML recipe, linear regression and the statistical model}
+\section{Concept tables}
+
+{\small $N=n$ counts observations and $p=d$ counts predictors when $p$ denotes model dimension. In the probability model, $X$ denotes a random input for a single pair and the design matrix for the sample.}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Learning tasks and data}
+AI, ML and data science &
+AI builds systems that perform tasks generally requiring human intelligence. ML learns a predictor or decision rule from data. Deep learning is part of ML, and ML is part of AI. &
+\bul Data science overlaps AI and ML. Its workflow runs from a question through collection, exploration and modelling to communication.
+\bul Rule-based systems and search are AI examples. Data cleaning and exploratory plots are data science examples. \src{L1 s3--15}\\
+History and limits &
+McCulloch--Pitts binary neuron (1943), Turing test (1950), Dartmouth AI naming (1956), Rosenblatt's learnable perceptron (1957--58), Widrow--Hoff weight learning (1960). &
+\bul Minsky--Papert XOR limitation (1969), Cook's NP-completeness of SAT (1971), Moravec's paradox (hard for people can be easy for machines and vice versa).
+\bul Layered models and backpropagation in the 1980s, Deep Blue (1997), larger networks with more compute in the 2000s. \src{L1 s17--23}\\
+ML taxonomy &
+From unlabeled $\mathcal D=\{x_i\}$, clustering seeks a partition into $K$ groups. An embedding is a map $f^\star:\mathcal X\to\R^d$ that represents the data, optionally with few nonzero coordinates. &
+\bul The application determines how to evaluate a clustering or embedding. Reinforcement learning is a third branch alongside supervised and unsupervised learning.
+\bul Supervised regression also allows vector outputs $\mathcal Y=\R^p$. \sheet{l1 row 'Supervised learning setup' \shp{2}} \src{L1 s25--33}\\
+Course scope &
+Supervised regression and classification with linear models, nearest neighbours and trees. Practice covers using data, training models and evaluating predictions. \sheet{lecture chapters} &
+\bul Two assignments count for 50\% combined and the final exam counts for 50\%. Core readings are Bishop's \textit{Pattern Recognition and Machine Learning} and James et al.'s \textit{An Introduction to Statistical Learning with Python}. \src{L1 s35--39}\\
+Breast cancer data &
+One row $(x_i,y_i)$ is an observation (instance or example). Its $d_x=30$ tumour measurements are features (covariates or attributes). Its $d_y=2$ target components are outcome and time. &
+\bul Outcome $\in\{R,N\}$ is a binary classification target. Time is a regression target, measured until recurrence for $R$ and as time disease-free for $N$.
+\bul Example input starts $(18.02,27.6,117.5,\ldots)$ with target $(N,31)$. \src{L1 s41--44}\\
+Advertising data &
+Sales and TV, radio and newspaper budgets from 200 markets. The illustrated regression uses the TV and radio budgets to predict sales. &
+\bul Design row $(1,\mathrm{TV}_i,\mathrm{radio}_i)$, model $\widehat{\text{sales}}=w_0+w_1\mathrm{TV}+w_2\mathrm{radio}$, so $X\in\R^{200\times3}$.
+\bul The figure is a 3D scatter, with one point per market in the TV--radio--sales space. The fitted affine model is a plane whose height gives the predicted sales, and the points lie close to it. Residuals are vertical (sales-direction) distances to the plane. \src{L1 s67--68}\\
+Classifier comparison &
+What the figure shows: three 2D two-class datasets (rows), each fitted by ten classifiers (columns), with the score printed in each panel. Top: two interleaved half-moons. Middle: one class in a central disc, the other in a ring around it. Bottom: two blobs, almost linearly separable. Scores (top, middle, bottom): nearest neighbours $(.97,.93,.95)$, linear SVM $(.88,.40,.93)$, RBF SVM $(.97,.88,.95)$, Gaussian process $(.97,.90,.93)$, decision tree $(.95,.78,.95)$. &
+\bul Random forest $(.95,.75,.95)$, neural net $(.90,.88,.95)$, AdaBoost $(.93,.85,.95)$, naive Bayes $(.88,.70,.95)$, QDA $(.85,.68,.93)$.
+\bul Boundary shapes: linear SVM gives straight bands, so it fails on the ring ($.40$). Tree, forest and AdaBoost give axis-aligned boxes. $k$-NN gives jagged regions. RBF SVM, Gaussian process and the neural net give smooth curved regions. QDA and naive Bayes give elliptical regions. On the nearly separable blobs every method scores $.93$--$.95$.
+\bul Moral of the slide: the model family (hypothesis class) determines which boundaries can be learned. \src{L1 s52}\\
+\grp{Choosing a representation and a loss}
+Feature engineering &
+Feature engineering uses human-designed features of the raw input. Representation learning estimates the features from data, often jointly with the predictor. &
+\bul Real-valued features let a regression use sets, strings or graphs. Coordinates recover the usual design, and cross-products $x_jx_k$ can encode interactions. \src{L1 s45, s69--71}\\
+Basis-function examples &
+Use $f_w(x)=\sum_jw_j\phi_j(x)$. The Gaussian basis is $\phi_j(x)=\exp\!\left(-\dfrac{\|x-\mu_j\|^2}{2\sigma_j^2}\right)$ with centre $\mu_j$ and width $\sigma_j>0$. L2 s4 uses scalar $x$ and a common $\sigma$. &
+\bul Sigmoidal $\phi_j(x)=\sigma((x_j-\mu_j)/\sigma_j)$, where $\sigma(t)=e^t/(1+e^t)$. L1 calls this function logit. The logit is its inverse, $\log(p/(1-p))$.
+\bul Dictionary features are coefficients in a Fourier or wavelet representation. L2's design $\Phi_X$ is the sheet's $\Phi$. \sheet{l1 row 'Feature maps' \shp{3}} \src{L1 s69--71, L2 s4}\\
+Hypothesis constraints &
+Smoothness and integrability are examples of constraints imposed on each admissible $f$. &
+\bul Choose them to express assumptions about the predictor. \sheet{l1 row 'Hypothesis class' \shp{2}} \src{L1 s49}\\
+Power loss &
+$\ell(y,y')=|y-y'|^p$ for $p>0$. &
+\bul $p=1$ gives absolute loss and $p=2$ gives squared loss up to the factor $1/2$ used in OLS. The choice of loss can change the minimiser: \X{x1:median}. \sheet{l1 row 'Linear regression' \shp{2}} \src{L1 s59}\\
+\grp{Least squares and the statistical model}
+Gradient reminder &
+$\nabla J=(\partial J/\partial u_1,\ldots,\partial J/\partial u_d)\T$ for scalar $J$ on $\R^d$. &
+\bul Each partial differentiates one coordinate with the others held fixed. \sD{1} \src{L1 s61}\\
+Orthogonal projection &
+$\operatorname{proj}_U(x)=\argmin_{u\in U}\|x-u\|_2$ for a linear subspace $U\subseteq\R^d$. &
+\bul Unique, with $x-\operatorname{proj}_U(x)\perp U$. The map is linear with matrix $P$ and $P|_U=\operatorname{Id}$.
+\bul Projector identities and the OLS case are in \sheet{l1 row 'Projection view' \shp{3}}. \src{L1 s63--64}\\
+PC1.1 sketch &
+On the grid place $(1,2),(2,3),(3,5),(4,4),(5,6)$ and draw $y=69x/55$ through the origin. Connect each dot to the line at its own $x_i$. &
+\bul From line to dot, the signed vertical lengths are $(41,27,68,-56,-15)/55$. The first three dots sit above the line and the last two below.
+\bul Square the segment lengths to read the squared-error contributions. \sD{3} \src{PC1.1 Q1, Q4}\\
+Sampling and risk &
+$(X_i,Y_i)\stackrel{\mathrm{i.i.d.}}{\sim}P_{X,Y}$ means each pair has the same joint law and the pairs are mutually independent. &
+\bul L1 s76 calls the mean observed loss $E(f)$ and the expected loss on a fresh pair $E_{\mathrm{pop}}(f)$. For a fitted $f$, use a fresh draw independent of $\mathcal D$ to evaluate that expectation. \sheet{l1 row 'ML recipe (ERM)', PC6.1 \shp{2,41}} \src{L1 s75--76}\\
+Additive regression noise &
+In $Y=f^\star(X)+\varepsilon$, $\varepsilon$ is the unexplained vertical deviation. &
+\bul $\E[\varepsilon\mid X]=\E[Y\mid X]-f^\star(X)$, so conditional mean zero is equivalent to $f^\star(X)=\E[Y\mid X]$. \sD{12} \src{L1 s77}\\
+Random design &
+For $y=Xw_\star+\varepsilon$ use $\E[\varepsilon\mid X]=0$ and $\Var(\varepsilon\mid X)=\sigma^2 I_n$ with the design held fixed in each conditional moment. &
+\bul Conditional means are zero, conditional variances equal $\sigma^2$, and distinct errors have zero conditional covariance. With full column rank apply Gauss--Markov conditionally on $X$. \sD{4} \src{L1 s78--80}\\
+\grp{Rank and variance in least squares}
+Spectral theorem &
+Real symmetric $A=Q\operatorname{diag}(\mu_1,\ldots,\mu_d)Q\T$ with orthogonal $Q$ and real $\mu_j$. Columns of $Q$ are orthonormal eigenvectors. &
+\bul For $A=X\T X$, all $\mu_j\ge0$ by positive semidefiniteness. Invertibility requires every $\mu_j>0$. \sD{2} \src{L5 s12, s15}\\
+Gram matrix rank &
+$X\T X=\sum_{i=1}^n x_ix_i\T$ since entry $(j,k)$ is $\sum_i X_{ij}X_{ik}$. Each outer product is positive semidefinite and has range spanned by $x_i$ (rank one if $x_i\ne0$). &
+\bul The image of the sum lies in $\operatorname{span}(x_1,\ldots,x_n)$, so its rank is at most $\min(n,d)$ and it has at most $n$ nonzero eigenvalues.
+\bul Each nonzero $x_ix_i\T$ has eigenvalue $\|x_i\|^2$ along $x_i$ (since $x_ix_i\T x_i=\|x_i\|^2x_i$) and $0$ on $x_i^\perp$. Its eigenvectors can differ from those of the sum (s14: ``not the same $Q$ and $\mu$'').
+\bul L5 s13 calls each $x_ix_i\T$ ``diagonal and rank-one''. It is diagonal\emph{izable} (symmetric), not diagonal in general: $(1,1)\T(1,1)=\begin{psmallmatrix}1&1\\1&1\end{psmallmatrix}$. \src{L5 s13--15}\\
+Over\-parameterized regime &
+For $d>n$, any least-squares solution $\hat w_0$ gives the full solution set $\hat w_0+\ker X$ of the singular normal equations $X\T Xw=X\T y$. &
+\bul All $y$ are interpolable when $X$ has full row rank. For any rank, a particular $y$ is interpolable exactly when $y\in\operatorname{Ran}X$.
+\bul Tie-breaking criteria: sparsity (L5 lasso, subset selection) or minimum norm, $\hat w=X\T(XX\T)^{-1}y$ at full row rank: \X{x1:minnorm}, \sheet{l5 row 'Why OLS fails' \shp{10}}. \src{L5 s7--9}\\
+How projection fits noise &
+Adding columns adds directions to the fitted subspace when the added features are linearly independent of the existing ones. The projection retains noise along each added direction, improving training fit while increasing fitted variance under isotropic noise. &
+\bul Near-collinear columns allow large changes in the coefficients that almost cancel in the fitted values: if $\|v\|=1$ and $\|Xv\|$ is small, changing $w$ by $tv$ changes the fit by only $tXv$.
+\bul The amplification occurs when recovering $w$ from the projected fit. Numbers: $\E\|H\varepsilon\|^2=\sigma^2d$ and $\Var(q_j\T\hat w)=\sigma^2/\mu_j$, see \X{x1:rss}. \sheet{l1 row 'Numerical conditioning' \shp{3}} \src{L5 s8, s17--18}\\
+\grp{Lecture conventions to watch}
+Risk normalisation &
+L1 writes the training risk as $\tfrac12\sum_i$ (s58, s84), as $\tfrac1n\sum_i$ (s60, s76), as $\sum_i$ (s86, L2 s2), and equates $\tfrac12\sum_i(\cdot)^2$ with $\|Xw-y\|^2$ without the $\tfrac12$ (s62, s65). &
+\bul Any positive constant leaves the minimiser and the ranking of models unchanged. It does change gradients: $\nabla\|Xw-y\|^2=2X\T(Xw-y)$, while $\nabla\tfrac12\|Xw-y\|^2=X\T(Xw-y)$ (\sD{1}).
+\bul Exam III.1 calls $\tfrac12\|y-X\beta\|^2$ ``MSE'' although it has no $\tfrac1n$. Write the constant you use and keep it throughout. \src{L1 s58--65, s86}\\
+Index and name conventions &
+Polynomial class: L1 s83--86 sums $j=1..d$ (no constant), but the fitted curves use $j=0..d$ ($d+1$ coefficients $w_0..w_d$ in s89). The design $\Phi_x$ on s73 has columns $\phi_0..\phi_{d-1}$, while s70 sums $j=1..d$. &
+\bul L1 s71 calls $t\mapsto e^t/(1+e^t)$ ``logit''. Elsewhere (L4) this is the sigmoid $\sigma$, and the logit is its inverse $\log\frac p{1-p}$.
+\bul The s89 caption ``Train errors'' labels bar charts of the \emph{coefficients} $\hat w(4,\mathcal D)$ and $\hat w(10,\mathcal D)$. The s87--88 plots do not state the normalisation of ``Train error'' and ``Test error (sMSE)'', so compare these numbers only with each other. \src{L1 s70--73, s83--89}\\
+\bottomrule\end{tabularx}}
+
+\par\needspace{11\baselineskip}
+\section{Worked problems and proofs}
+\begin{deriv}{x1:perceptron}{Run the perceptron on a small data set, and show that no perceptron computes XOR}
+\begin{setting}
+Binary examples $(x_i,y_i)$ with $x_i\in\R^d$, $y_i\in\{-1,+1\}$. XOR on $\{0,1\}^2$: $(0,0)\mapsto-1$, $(1,1)\mapsto-1$, $(0,1)\mapsto+1$, $(1,0)\mapsto+1$. \src{L1 s20, s22}
+\end{setting}
+\begin{result}
+Predict $\hat y=\sign(w\T x+b)$. Update $w\leftarrow w+y_ix_i$, $b\leftarrow b+y_i$ whenever $y_i(w\T x_i+b)\le0$ (ties count as mistakes). Stop after a pass with no update. No $(w,b)$ classifies the four XOR points correctly, because the two positive and the two negative constraints add up to contradictory inequalities on $w_1+w_2+2b$. \sD{31}
+\end{result}
+\sub{Algorithm (L1 s20).}
+\st1 Initialise $w=0$ and $b=0$.
+\st2 Visit the examples in order. At $(x_i,y_i)$ compute $y_i(w\T x_i+b)$ with the current parameters.
+\st3 If the score is nonpositive, set $w\leftarrow w+y_i x_i$ and $b\leftarrow b+y_i$. Otherwise keep both parameters.
+\st4 Repeat passes until a full pass has no updates, or stop at the specified epoch limit. If the data are linearly separable, the loop stops after finitely many updates (perceptron convergence theorem, not proved in L1). If they are not separable, it never stops by itself.
+\sub{Worked run \own.} Data in order: $a=(2,1),+1$; $b=(0,0),-1$; $c=(1,2),+1$; $d=(-1,0),-1$.
+\st5 Pass 1. $a$: score $0\le0$, update to $w=(2,1)$, $b=1$. $b$: score $-1\cdot1=-1$, update to $w=(2,1)$, $b=0$. $c$: score $4>0$, keep. $d$: score $-1\cdot(-2)=2>0$, keep.
+\st6 Pass 2. $a$: $5$, keep. $b$: score $-1\cdot0=0$, a tie, so update to $b=-1$. $c$: $3$, keep. $d$: $3$, keep.
+\st7 Pass 3. Scores $4,1,3,3$ are all positive, so there are no updates and the run stops at $w=(2,1)$, $b=-1$. Boundary: $2x_1+x_2=1$.
+\sub{XOR is not linearly separable.}
+\st8 Suppose $(w,b)$ classifies all four points, i.e.\ $y(w\T x+b)>0$ for each. Positives: $w_2+b>0$ and $w_1+b>0$. Adding them gives $w_1+w_2+2b>0$.
+\st9 Negatives: $b<0$ and $w_1+w_2+b<0$. Adding them gives $w_1+w_2+2b<0$, a contradiction. A single perceptron therefore cannot compute XOR (Minsky--Papert 1969). Composing perceptrons in layers, as in the 1980s networks, can.
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:simple}{Simple linear regression with an intercept: derive $\hat w_0,\hat w_1$, show the line passes through $(\bar x,\bar y)$, give their variances \own}
+\begin{setting}
+Pairs $(x_i,y_i)$, $i=1..n$, model $f(x)=w_0+w_1x$, $E(w)=\frac12\sum_i(y_i-w_0-w_1x_i)^2$, at least two distinct $x_i$. Centred sums $S_{xx}=\sum_i(x_i-\bar x)^2=\sum_ix_i^2-n\bar x^2$ and $S_{xy}=\sum_i(x_i-\bar x)(y_i-\bar y)=\sum_ix_iy_i-n\bar x\bar y$. For variances: $y_i=w_0+w_1x_i+\varepsilon_i$, $\E\varepsilon=0$, $\Var\varepsilon=\sigma^2I_n$. \src{L1 s55, s66, s79; PC1.3--1.4}
+\end{setting}
+\begin{result}
+$\hat w_1=S_{xy}/S_{xx}$ and $\hat w_0=\bar y-\hat w_1\bar x$. The residuals sum to $0$ and satisfy $\sum_ix_ir_i=0$, and the fitted line passes through $(\bar x,\bar y)$. $\Var\hat w_1=\sigma^2/S_{xx}$, $\Var\hat w_0=\sigma^2\big(\frac1n+\frac{\bar x^2}{S_{xx}}\big)$, $\operatorname{Cov}(\hat w_0,\hat w_1)=-\sigma^2\bar x/S_{xx}$.
+\end{result}
+\st1 Design $X=[\mathbf 1\ x]$ (intercept trick, \sheet{l1 row 'Intercept trick' \shp{2}}). The normal equations $X\T(y-X\hat w)=0$ (\sD{2}) read $\sum_ir_i=0$ (row of ones) and $\sum_ix_ir_i=0$, with $r_i=y_i-\hat w_0-\hat w_1x_i$.
+\st2 Dividing $\sum_ir_i=0$ by $n$ gives $\bar y=\hat w_0+\hat w_1\bar x$: the line passes through the mean point, which gives $\hat w_0$.
+\st3 Subtract $\bar x\sum_ir_i=0$ from $\sum_ix_ir_i=0$: $\sum_i(x_i-\bar x)r_i=0$. Substituting $r_i=(y_i-\bar y)-\hat w_1(x_i-\bar x)$ gives $S_{xy}-\hat w_1S_{xx}=0$. $S_{xx}>0$ since the $x_i$ are not all equal, which is exactly full column rank of $X$.
+\st4 $X\T X=\begin{psmallmatrix}n&\sum x_i\\ \sum x_i&\sum x_i^2\end{psmallmatrix}$ with determinant $n\sum x_i^2-(\sum x_i)^2=nS_{xx}$. Hence $(X\T X)^{-1}=\frac1{nS_{xx}}\begin{psmallmatrix}\sum x_i^2&-\sum x_i\\ -\sum x_i&n\end{psmallmatrix}$, and $\Var\hat w=\sigma^2(X\T X)^{-1}$ (\sD{4}) gives the three entries, using $\sum x_i^2=S_{xx}+n\bar x^2$.
+\st5 Reading: the slope is more precise when the $x_i$ are spread out (large $S_{xx}$). The intercept is extrapolated to $x=0$, so it is less precise when $\bar x$ is far from $0$.
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:ten-points}{Fit a line to the ten points and compare with polynomial interpolation \own}
+\begin{setting}
+L1 s50 gives the following data. \src{L1 s50--51, s82}
+\par\centering
+\begin{tabular}{@{}c|rrrrrrrrrr@{}}
+$x_i$ & .86 & .09 & $-.85$ & .87 & $-.44$ & $-.43$ & $-1.10$ & .40 & $-.96$ & .17\\
+$y_i$ & 2.49 & .83 & $-.25$ & 3.10 & .87 & .02 & $-.12$ & 1.81 & $-.83$ & .43
+\end{tabular}
+\par\raggedright What the figure on s51 and s82 shows (a different, larger scatter of about 30 points with an increasing trend): on the left, ``linear hypothesis'', a straight increasing line through the middle of the cloud, with points scattered on both sides. On the right, ``polynomial hypothesis'', a high-degree curve that wiggles up and down to pass near many points.
+\end{setting}
+\begin{result}
+The affine least-squares fit is $\hat y\simeq 1.0588+1.6102x$, with $\mathrm{RSS}\simeq2.240$, $\mathrm{TSS}\simeq14.511$ and $R^2\simeq0.846$. A polynomial of degree at most nine hits every point (training error $0$), so training error alone always favours the more flexible class. Choose between the two classes on held-out data.
+\end{result}
+\st1 From the table, $\sum x_i=-1.39$, $\sum y_i=8.35$, $\sum x_i^2=4.9261$ and $\sum x_i y_i=6.4601$, so $\bar x=-.139$ and $\bar y=.835$.
+\st2 Apply \X{x1:simple}. $S_{xx}=4.9261-10(.139)^2=4.73289$ and $S_{xy}=6.4601-10(-.139)(.835)=7.62075$. Thus $\hat w_1=7.62075/4.73289\simeq1.6102$ and $\hat w_0=.835+.139\hat w_1\simeq1.0588$.
+\st3 Residuals $y_i-\hat y_i$ in table order: $.046,-.374,.060,.640,.520,-.346,.592,.107,-.343,-.903$. They sum to $0$, and $\mathrm{RSS}=\sum r_i^2\simeq2.240$. The RSS is positive because the points are not collinear: the secant slopes from $x=.86$ to $.87$ and from $x=.09$ to $.17$ are $.61/.01=61$ and $-.40/.08=-5$.
+\st4 The ten $x_i$ are distinct. With $L_i(x)=\prod_{j\ne i}(x-x_j)/(x_i-x_j)$, $L_i(x_j)$ is $1$ at $j=i$ and $0$ at the other nine inputs. The polynomial $\sum_i y_i L_i(x)$ (degree $\le9$, ten coefficients) therefore has zero training residuals.
+\st5 As on s51: the line follows the broad trend and leaves residuals, while the flexible fit makes large swings between observations to reach zero training error. Judge such swings against held-out data. \sheet{l1 row 'Overfitting, train / validation / test' \shp{3}}
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:polynomial-criterion}{Set up polynomial curve fitting and show why minimising the training sum favours interpolation \own}
+\begin{setting}
+$N$ pairs $(x_i,y_i)$ with $x_i\in[0,1]$, $y_i\in\R$. L1 s83--86 writes $f_w(x)=\sum_{j=1}^d w_jx^j$. The experiments include a constant $w_0$, allowing $d=0$. \src{L1 s83--87}
+\end{setting}
+\begin{result}
+With $j=0,\ldots,d$ for the class used in the figures, fit $\hat w\in\argmin_w E(w\mid\mathcal D,d)$ and predict $f_{\hat w}(x_{\mathrm{new}})=\sum_{j=0}^d\hat w_jx_{\mathrm{new}}^j$. The criterion $\mu_{\mathcal D}(f_w)=2E(w\mid\mathcal D,d)$ can reach zero by interpolation. Compare degrees by validation error or cross-validation. \sheet{l1 row 'Feature maps', l6 validation and CV \shp{3,14}}
+\end{result}
+\st1 With the constant, polynomials approximate each continuous function on $[0,1]$ uniformly (Weierstrass). The class starting at $j=1$ forces $f_w(0)=0$.
+\st2 Set $E(w\mid\mathcal D,d)=\tfrac12\sum_{i=1}^N(y_i-\sum_{j=0}^d w_j x_i^j)^2$. Substituting $j=1$ as the lower limit in the fit and prediction gives the convention in s83--86.
+\st3 If $d_1<d_2$, a degree-$d_1$ fit is feasible at $d_2$ by setting the extra coefficients to zero. Thus the best $\mu_{\mathcal D}=\sum_i(y_i-f_w(x_i))^2$ can only fall. The equality in s86 omits the factor of two, which has no effect on the ranking.
+\st4 With distinct inputs and an intercept, at $d\ge N-1$ the Lagrange construction in \X{x1:ten-points} reaches $\mu_{\mathcal D}=0$. This fits the observed noise along with the signal. L1 uses a disjoint test set to illustrate the resulting error. \X{x1:polynomial-data}
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:polynomial-data}{Use the sine experiment to compare polynomial degrees and diagnose overfitting}
+\begin{setting}
+The example generates $y_i=f^\star(x_i)+\sigma_i\varepsilon_i$ on $[0,1]$ with $f^\star(x)=\sin(2\pi x)+\tfrac12\sin(4\pi x)$, $\varepsilon_i\stackrel{\mathrm{i.i.d.}}{\sim}\mathcal N(0,1)$, $0<\sigma_i<0.5$. $f^\star$ is not a polynomial, so the signal lies outside every model class $P_d$. Polynomials of degree $d$ with constant ($d+1$ coefficients) are fitted by least squares for $d\in\{0,2,4,10\}$, with $N=10$ and $N=30$ training points. Slide inconsistency: the plotted ``original signal'' starts at $0$, rises to about $1.15$ near $x\approx.18$, dips to about $-.5$ near $x\approx.5$, peaks at about $1.85$ near $x\approx.85$ and ends at $1$. This shape matches $x+\sin(3\pi x)$, not the stated formula, which has extremes $\pm1.30$ at $x=\frac16,\frac56$ and $f^\star(1)=0$. Use the formula for computations and the description below for reading the plots. \src{L1 s85, s87--89}
+\end{setting}
+\begin{result}
+For $N=10$, training error falls with $d$ and reaches $0$ at $d=10$. Test error is smallest at $d=4$ ($5.10$) and largest at $d=10$ ($21.5$): degree $10$ overfits. With $N=30$ the degree-ten fit has positive training error ($1.04$) and follows $f^\star$ closely: more data reduces overfitting. The $d=10$, $N=10$ coefficients are of order $5\times10^5$, against order $10^2$ at $d=4$.
+\end{result}
+\st1 Errors reported in the plot titles (rounded). The $N=10$ training errors are on s87, the $N=10$ test errors on s88, and the $N=30$ panels of s88 report training errors only.
+\par\smallskip
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Degree $d$ & 0 & 2 & 4 & 10\\
+\midrule
+$N=10$ train & 3.752 & 3.259 & 1.588 & 0.000\\
+$N=10$ test (sMSE) & 7.349 & 5.997 & 5.103 & 21.505\\
+$N=30$ train & 4.051 & 3.276 & 1.321 & 1.044\\
+\bottomrule
+\end{tabular}
+\st2 What the $N=10$ panels show: $d=0$ is a flat line at about $0.7$ (underfit). $d=2$ is a U-shaped parabola that misses both bumps. $d=4$ follows the two bumps of $f^\star$ but overshoots the dip. $d=10$ passes exactly through all ten points, but shoots up to about $4$ near $x\approx.05$ and plunges to about $-6.5$ near $x\approx.95$, far outside the range of the data (overfit).
+\st3 Coefficient bar charts (s89, mislabelled ``Train errors''): $\hat w(4,\mathcal D)\approx(-140,\,275,\,-160,\,25,\,\approx0)$, all within a few hundred. $\hat w(10,\mathcal D)$ has $w_0..w_6$ of order $10^5$ with alternating signs, e.g.\ $w_1\approx-4.6\times10^5$, $w_2\approx+5.1\times10^5$, $w_4\approx-4.8\times10^5$, $w_5\approx+4.6\times10^5$. Huge monomial contributions nearly cancel at the sample points and change sharply between them, which produces the swings in \st2. This motivates penalising large coefficients (ridge, L5).
+\st4 What the $N=30$ panels show: $d=0$ and $d=2$ still underfit. At $d=4$ and $d=10$ the curve tracks both bumps and the dip of $f^\star$ and stays within the range of the data (about $-.8$ to $1.9$). Degree $10$ has $11<30$ coefficients, so it cannot interpolate. Slide conclusion: overfitting is less severe as the data set grows. Degree should still be chosen on held-out data, not on training error (\X{x1:polynomial-criterion}).
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:median}{Show that the choice of loss changes the minimiser: best constant under squared vs absolute loss \own}
+\begin{setting}
+Constant model $f(x)=c$, data $y_1,\dots,y_n$. Compare $E_2(c)=\sum_i(y_i-c)^2$ and $E_1(c)=\sum_i|y_i-c|$, the cases $p=2$ and $p=1$ of $|y-y'|^p$. \src{L1 s59}
+\end{setting}
+\begin{result}
+$E_2$ is minimised by the mean $\bar y$. $E_1$ is minimised by any median, i.e.\ any $c$ with at most $n/2$ data points strictly below and at most $n/2$ strictly above. Example $y=(1,2,3,10)$: squared loss gives $c=4$, absolute loss gives any $c\in[2,3]$. The outlier $10$ moves the mean but not the median.
+\end{result}
+\st1 $E_2'(c)=-2\sum_i(y_i-c)=0\iff c=\bar y$. It is a minimum because $E_2''=2n>0$ (\sD{11} for the expectation version).
+\st2 For $c\notin\{y_i\}$, $E_1'(c)=\#\{i:y_i<c\}-\#\{i:y_i>c\}$. $E_1$ is convex and piecewise linear, so it decreases while fewer than half the points lie below $c$ and increases once more than half do. Its minimum is attained at a median.
+\st3 Example: for $c\in[2,3]$, $E_1(c)=(c-1)+(c-2)+(3-c)+(10-c)=10$, which is constant. Outside, e.g.\ $E_1(1)=0+1+2+9=12$ and $E_1(4)=3+2+1+6=12$. With $\bar y=4$, $E_2(4)=9+4+1+36=50$, against $E_2(2.5)=2.25+.25+.25+56.25=59$.
+\st4 Consequence: the same class with a different loss gives a different predictor (s59 ``very different models''). Squared loss targets $\E[Y\mid X]$ (\sD{12}), absolute loss a conditional median, which is more robust to outliers.
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:rss}{Show that $H$ is a projector with trace $d$, that the expected training RSS is $\sigma^2(n-d)$, and how noise variance depends on the eigenvalues of $X\T X$ \own}
+\begin{setting}
+$y=Xw_\star+\varepsilon$, $X\in\R^{n\times d}$ fixed with full column rank, $\E\varepsilon=0$, $\Var\varepsilon=\sigma^2I_n$. $H=X(X\T X)^{-1}X\T$, $\hat y=Hy$, $r=y-\hat y$. $X\T X=Q\operatorname{diag}(\mu_1,\dots,\mu_d)Q\T$ with columns $q_j$ of $Q$. \src{L1 s64--66, s78--79; L5 s8, s12, s17--18}
+\end{setting}
+\begin{result}
+$H\T=H$, $H^2=H$, $(I-H)X=0$ and $\operatorname{tr}H=d$. Then $r=(I-H)\varepsilon$, $\E\|r\|^2=\sigma^2(n-d)$ and $\E\|H\varepsilon\|^2=\sigma^2d$. So $\hat\sigma^2=\|r\|^2/(n-d)$ is unbiased. Each extra independent column lowers the expected training RSS by $\sigma^2$, even if it is pure noise. $\Var(q_j\T\hat w)=\sigma^2/\mu_j$: directions with small eigenvalue (near-collinear columns) carry huge variance.
+\end{result}
+\st1 $H\T=X(X\T X)^{-1}X\T=H$ since $X\T X$ is symmetric. $H^2=X(X\T X)^{-1}(X\T X)(X\T X)^{-1}X\T=H$. $HX=X$, so $(I-H)X=0$.
+\st2 $\operatorname{tr}H=\operatorname{tr}\big((X\T X)^{-1}X\T X\big)=\operatorname{tr}I_d=d$ (cyclic trace). Likewise $\operatorname{tr}(I-H)=n-d$.
+\st3 $r=(I-H)(Xw_\star+\varepsilon)=(I-H)\varepsilon$. Since $I-H$ is symmetric and idempotent, $\|r\|^2=\varepsilon\T(I-H)\varepsilon$.
+\st4 For a fixed $A$, $\E[\varepsilon\T A\varepsilon]=\E\operatorname{tr}(A\varepsilon\varepsilon\T)=\operatorname{tr}(A\,\sigma^2I_n)=\sigma^2\operatorname{tr}A$. With $A=I-H$: $\E\|r\|^2=\sigma^2(n-d)$. With $A=H$: $\E\|H\varepsilon\|^2=\sigma^2d$, the noise retained by the projection (L5 s8 ``fitting noise'').
+\st5 $\Var\hat w=\sigma^2(X\T X)^{-1}=\sigma^2Q\operatorname{diag}(1/\mu_j)Q\T$ (\sD{4}). Hence $\Var(q_j\T\hat w)=q_j\T\Var(\hat w)q_j=\sigma^2/\mu_j$, and $\E\|\hat w-w_\star\|^2=\operatorname{tr}\Var\hat w=\sigma^2\sum_j1/\mu_j$.
+\st6 Numeric example: two standardised columns with correlation $\rho$, $X\T X=n\begin{psmallmatrix}1&\rho\\\rho&1\end{psmallmatrix}$, eigenvalues $n(1\pm\rho)$ along $(1,\pm1)/\sqrt2$. With $n=100$, $\sigma=1$, $\rho=.99$: $\Var$ along $(1,-1)/\sqrt2$ is $1/(100\cdot.01)=1$, along $(1,1)/\sqrt2$ it is $1/199\simeq.005$. The difference $\hat w_1-\hat w_2$ is poorly determined, which is the L5 s18 amplification.
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:minnorm}{Overparameterized case $d>n$: describe all least-squares solutions and find the minimum-norm one \own}
+\begin{setting}
+$X\in\R^{n\times d}$ with $d>n$ and full row rank $n$. Normal equations $X\T Xw=X\T y$ with $X\T X$ singular. \src{L5 s7}
+\end{setting}
+\begin{result}
+Every $y$ is fitted exactly. The solution set is $\hat w_{\mathrm{mn}}+\ker X$, with $\hat w_{\mathrm{mn}}=X\T(XX\T)^{-1}y$ the unique solution of minimal Euclidean norm. Example $X=(1\ \ 1)$, $y=2$: the solutions are $w_1+w_2=2$, and the minimum-norm one is $(1,1)$.
+\end{result}
+\st1 $\operatorname{rank}(XX\T)=\operatorname{rank}X=n$, so the $n\times n$ matrix $XX\T$ is invertible. $X\hat w_{\mathrm{mn}}=XX\T(XX\T)^{-1}y=y$: zero training error, which also solves the normal equations.
+\st2 $\operatorname{rank}(X\T X)=n<d$ (\sheet{l5 row 'Why OLS fails' \shp{10}}), so $\ker X=\ker X\T X\ne\{0\}$, of dimension $d-n$. The solutions of $Xw=y$ are $\hat w_{\mathrm{mn}}+v$ with $v\in\ker X$: infinitely many.
+\st3 $\hat w_{\mathrm{mn}}=X\T u$ lies in $\operatorname{Ran}X\T$, and for $v\in\ker X$, $\langle X\T u,v\rangle=\langle u,Xv\rangle=0$. By Pythagoras, $\|\hat w_{\mathrm{mn}}+v\|^2=\|\hat w_{\mathrm{mn}}\|^2+\|v\|^2$, which is minimal exactly at $v=0$.
+\st4 Example: $XX\T=2$ gives $\hat w_{\mathrm{mn}}=(1,1)\T\cdot2/2=(1,1)$. $\ker X$ is spanned by $(1,-1)$, so the solutions are $(1+t,1-t)$ with norm$^2$ $2+2t^2$. The minimum-norm rule splits the credit equally between the duplicated features, and the ridge solutions $(X\T X+\lambda I)^{-1}X\T y=X\T(XX\T+\lambda I)^{-1}y$ tend to $\hat w_{\mathrm{mn}}$ as $\lambda\to0$. The other L5 criterion is sparsity, $(2,0)$ or $(0,2)$ here.
+\end{deriv}
+
+\par\needspace{11\baselineskip}
+\begin{deriv}{x1:gls}{Show that generalized least squares is BLUE and compute its covariance}
+\begin{setting}
+Fixed $X\in\R^{n\times p}$ of full column rank, $y=Xw+\varepsilon$, $\E\varepsilon=0$, $\Var\varepsilon=\Sigma\succ0$. For OLS unbiasedness and its covariance under this model, see \sheet{PC1.5 Q1--Q2 \shp{37}}. \src{PC1.5 Q3--Q4}
+\end{setting}
+\begin{result}
+Let $G=X\T\Sigma^{-1}X$ and $A=G^{-1}X\T\Sigma^{-1}$. Then $Ay$ is linear and unbiased, $\Var(Ay)=G^{-1}$ and $\Var(Cy)-\Var(Ay)=(C-A)\Sigma(C-A)\T\succeq0$ for every linear unbiased $Cy$. Under the same model OLS stays unbiased with $\Var\hat w=(X\T X)^{-1}X\T\Sigma X(X\T X)^{-1}$. GLS is OLS on whitened data. Diagonal $\Sigma=\operatorname{diag}(\sigma_i^2)$ gives weighted LS with weights $1/\sigma_i^2$ (\sD{28}).
+\end{result}
+\st1 $\Sigma\succ0$ gives $\Sigma^{-1}\succ0$, and $Xv\ne0$ for $v\ne0$, so $v\T Gv=(Xv)\T\Sigma^{-1}(Xv)>0$. Hence $G^{-1}$ exists and is symmetric. Then $AX=I_p$ and $\E[Ay]=AXw=w$.
+\st2 $\E[Cy]=CXw=w$ for all $w$ iff $CX=I_p$. With $D=C-A$ this gives $DX=0$.
+\st3 For a fixed matrix $B$, centre $By$ as $B(y-\E y)$ and take the expectation of the outer product to obtain $\Var(By)=B\Var(y)B\T$. Here $\Var(y)=\Sigma$, so
+\[
+\Var(Cy)=C\Sigma C\T
+=A\Sigma A\T+A\Sigma D\T+D\Sigma A\T+D\Sigma D\T.
+\]
+\st4 $A\Sigma D\T=G^{-1}X\T D\T=G^{-1}(DX)\T=0$, and $D\Sigma A\T$ is its transpose. Also $A\Sigma A\T=G^{-1}X\T\Sigma^{-1}XG^{-1}=G^{-1}$.
+\st5 For every $v$, $v\T D\Sigma D\T v=(D\T v)\T\Sigma(D\T v)\ge0$. This proves the covariance ordering and the BLUE claim. When $\Sigma=\sigma^2 I_n$ with $\sigma^2>0$, this reduces to ordinary Gauss--Markov. \sD{4}
+\st6 Whitening: $\Sigma=Q\Lambda Q\T$ with $\Lambda\succ0$, so $\Sigma^{-1/2}=Q\Lambda^{-1/2}Q\T$ is symmetric. Set $\tilde y=\Sigma^{-1/2}y$, $\tilde X=\Sigma^{-1/2}X$, $\tilde\varepsilon=\Sigma^{-1/2}\varepsilon$. Then $\tilde y=\tilde Xw+\tilde\varepsilon$ with $\Var\tilde\varepsilon=\Sigma^{-1/2}\Sigma\Sigma^{-1/2}=I_n$, and OLS on $(\tilde X,\tilde y)$ is $(\tilde X\T\tilde X)^{-1}\tilde X\T\tilde y=(X\T\Sigma^{-1}X)^{-1}X\T\Sigma^{-1}y=Ay$.
+\end{deriv}
+
+\section{Question finder}
+\begin{tight}
+\begin{itemize}
+\item Distinguish AI, ML and data science, give history facts, classify a task (regression, classification, clustering, embedding, RL), identify observations, features and targets, or compare classifier boundaries $\to$ \xrow{Learning tasks and data \shp{7}}, \sheet{l1 row 'Supervised learning setup' \shp{2}}.
+\item Run the perceptron by hand, give its update, or show that XOR is not linearly separable $\to$ \X{x1:perceptron}, \sD{31} (its step 4 is the XOR argument).
+\item State the ERM recipe, write the linear model $f_\theta(x)=x\T\theta$, add an intercept, construct a feature map or design matrix (polynomial, Gaussian, sigmoid, advertising data), or choose a loss $\to$ \xrow{Feature engineering \shp{8}}, \xrow{Basis-function examples \shp{8}}, \xrow{Advertising data \shp{8}}, \xrow{Power loss \shp{8}}, \sheet{l1 rows 'ML recipe (ERM)', 'Linear regression', 'Intercept trick', 'Feature maps' \shp{2}}.
+\item Squared vs absolute loss give different fits (mean vs median) $\to$ \X{x1:median}, \sD{11}.
+\item Compute the LS loss with sums or its gradient (also without the $\frac12$), derive the normal equations, or show existence and uniqueness $\to$ \sD{1}, \sD{2}, \sheet{PC1.2--1.3, mock III.1 Q1--Q2 \shp{37,44}}, \xrow{Risk normalisation \shp{9}}.
+\item Fit $y=w_0+w_1x$ by hand, show the line passes through $(\bar x,\bar y)$ or residuals sum to zero, give $\Var\hat w_0,\Var\hat w_1$ $\to$ \X{x1:simple}, \X{x1:ten-points}.
+\item Fit through the origin, draw the fit and residuals, or explain orthogonal projection $\to$ \xrow{PC1.1 sketch \shp{9}} and \xrow{Orthogonal projection \shp{8}}, \sD{3}, \sheet{PC1.1, l1 row 'Projection view' \shp{3,37}}.
+\item Show $H^2=H$, $\operatorname{tr}H=d$, expected training RSS $\sigma^2(n-d)$, unbiased $\hat\sigma^2$, or why adding features lowers training error $\to$ \X{x1:rss}, \sheet{l1 row 'Projection view' \shp{3}}.
+\item State the i.i.d. assumption, distinguish empirical and population risk, or interpret the conditional noise assumptions and optimal mean predictor $\to$ \xrow{Sampling and risk \shp{9}}, \xrow{Additive regression noise \shp{9}}, \xrow{Random design \shp{9}}, \sheet{PC6.1 \shp{41}}, \sD{12}.
+\item Show OLS is unbiased or BLUE, compute an OLS covariance (homo- or heteroscedastic), say what Gauss--Markov does not claim, or prove GLS is BLUE or equals whitened OLS $\to$ \sD{4}, \sheet{PC1.4--1.5, l1 row 'Statistical model, Gauss--Markov' \shp{3,37}}, \X{x1:gls}, \sD{28}.
+\item State the spectral theorem, bound the Gram rank, explain singularity, multicollinearity or noise inflation ($\sigma^2/\mu_j$) $\to$ \xrow{Spectral theorem \shp{9}}, \xrow{Gram matrix rank \shp{9}}, \xrow{How projection fits noise \shp{9}}, \X{x1:rss}, \sD{2}, \sheet{l5 row 'Why OLS fails' \shp{10}}.
+\item $d>n$: describe all solutions, minimum-norm solution, tie-breaking $\to$ \X{x1:minnorm}, \xrow{Over\-parameterized regime \shp{9}}.
+\item Compare the ten-point line with interpolation, explain why $\mu_{\mathcal D}$ fails for degree selection, interpret the sine example (errors, coefficients, effect of $N$), or say when overfitting is worst (mock I.3) $\to$ \X{x1:ten-points}, \X{x1:polynomial-criterion}, \X{x1:polynomial-data}, \sheet{l1 row 'Overfitting, train / validation / test' \shp{3}}.
+\item Slide notation traps (factor $\frac12$, ``logit'', polynomial index, ``diagonal'' $x_ix_i\T$) $\to$ \xrow{Risk normalisation \shp{9}}, \xrow{Index and name conventions \shp{10}}, \xrow{Gram matrix rank \shp{9}}.
+\end{itemize}
+\end{tight}

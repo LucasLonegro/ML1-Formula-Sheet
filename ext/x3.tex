@@ -1,0 +1,339 @@
+% !TEX root = ext_main.tex
+\topic{E3 Bias-variance, VC dimension and decision trees}
+\section{Concept tables}
+
+{\ctstart\begin{tabularx}{\linewidth}{KYY}\cthead
+\grp{Population risk and capacity}
+Total prediction MSE \dl{\X{x3:integrated}} &
+$\text{noise}+\text{bias}^2+\text{variance}$ $=\text{noise}+\text{approximation}+\text{estimation}$. &
+\bul Add the Bayes risk $R(h^*)$ to either decomposition of the expected excess risk. \src{L3 s51, L4 s4} \\
+Nested classes \dl{\X{x3:best-in-class}} &
+$\mathcal H\subseteq\mathcal H'\implies \inf_{h\in\mathcal H'}R(h)\le\inf_{h\in\mathcal H}R(h)$. &
+\bul Approximation cannot increase. Estimation can get harder. Bias often falls and variance often rises with complexity. \src{L3 s48, 50}
+\bul Not necessarily strictly: constants and affine fits of $Y=X^2+\varepsilon$ have the same approximation error (\X{x3:quad}). \\
+Darts picture of bias and variance &
+Each training set gives one throw $\hat h_n(x)$. The bull's-eye is $h^*(x)$, the centre of the throws is $\bar h_n(x)$. &
+\bul Low bias, low variance: tight cluster on the bull's-eye. Low bias, high variance: wide cloud centred on it. High bias, low variance: tight cluster off target. High bias, high variance: wide cloud off target. \src{L3 s49} \\
+Meaning of VC dimension &
+Expressive capacity of a binary hypothesis class. See \sD{31} for shattering and standard examples. &
+\bul VC depends only on the class. Bias and variance depend on the estimator and data law. \src{L3 s56} \\
+VC excess-risk bound &
+For binary 0--1 loss and an ERM $\hat h_n$ in a class of VC dimension $d$ fitted on $n\ge d$ i.i.d. observations, with probability $\ge1-\delta$,
+$\displaystyle R(\hat h_n)-R^*\le\inf_{h\in\mathcal H}R(h)-R^*+C\sqrt{\frac{d+\log(1/\delta)}{n}}$. &
+\bul $R^*$ is Bayes risk and $C$ is universal. The first term is approximation error. The square-root term bounds estimation error. \src{L3 s58}
+\bul See \sD{31} for the explicit uniform-deviation bound with a logarithmic factor and \sD{30} for the two-deviation ERM argument.
+\bul Reading it: the estimation term scales as $\sqrt{d/n}$, so quadrupling $n$ halves it, and it is at most $\varepsilon$ once $n\ge C^2(d+\log(1/\delta))/\varepsilon^2$. A larger class (bigger $d$) can lower the approximation term but raises this one. \\
+Depth-$k$ trees on $\{0,1\}^d$ \own &
+For $k\le d$: $2^k\le\mathrm{VC}\le(2^k-1)\log_2d+2^k$. For $k=d$: VC $=2^d$ (\sD{17}). &
+\bul Lower bound: take the $2^k$ points that take all values on $x_1,\dots,x_k$ and are $0$ elsewhere. The complete tree testing $x_1$ at depth 0, \dots, $x_k$ at depth $k-1$ has one leaf per point, so every labeling is realized.
+\bul Upper bound: any tree of depth $\le k$ computes the same function as a complete depth-$k$ tree (add tests whose two children carry the same label). That tree has $2^k-1$ tests, each one of $d$ features, and $2^k$ leaf labels, so $|\mathcal H|\le d^{2^k-1}2^{2^k}$, and a finite class has $\mathrm{VC}\le\log_2|\mathcal H|$ (shattering $m$ points needs $2^m$ functions). \\
+\grp{Tree splits, locality and stability}
+Reading a tree &
+Interpretability means clear split rules. Transparency means the path explains the full decision. Traceability means each step can be checked. &
+\bul More depth means more rules and longer paths to follow. \src{L3 s69} \\
+Random splits &
+At each node, draw a feature and a random threshold (numeric) or subset of values (categorical). Recurse on both cells to the chosen depth and fit their leaf predictions. &
+\bul Splitting can ignore labels. It is quick but can miss structure, and reliable leaves may require many data.
+\bul Use the nearest nonempty ancestor for an empty leaf. \sheet{L3b Leaf prediction \shp{7}} \src{L3 s79} \\
+Locality and occupancy &
+Small cells group nearby points. Many observations per leaf yield more reliable leaf means. &
+\bul Extra depth helps shrink cells but can make leaves sparse. \src{L3 s81} \\
+Stone for random trees \dl{\X{x3:random-depth}} &
+I.i.d. regression data, $X\in[0,1]^d$, $\E Y^2<\infty$, independent random partition $\Theta$, cell $A_n(x,\Theta)$ with count $N_n(x,\Theta)$. In occupied cells $\hat r_n=\sum_{i=1}^{n}W_{ni}Y_i$ with $W_{ni}=\ind\{X_i\in A_n(x,\Theta)\}/N_n(x,\Theta)$. &
+\bul If $\E[\operatorname{diam} A_n(X,\Theta)]\to0$ and $N_n(X,\Theta)\to\infty$ in probability, the cell mean (zero on empty cells) satisfies $\E[(\hat r_n(X,\Theta)-r(X))^2]\to0$ for fresh $X$ and $r(x)=\E[Y\mid X=x]$.
+\bul At fixed $n$, the infinite forest average is $\sum_{i=1}^{n}(\E_\Theta W_{ni})Y_i$. \src{L3 s82} \\
+Binary entropy, gain ratio \dl{\X{x3:id3}} &
+$H(p)=-p\log_2p-(1-p)\log_2(1-p)$ with $0\log_2 0=0$ (limit). C4.5 gain ratio $=\Delta_H/(-\sum_b q_b\log_2q_b)$, $q_b=n_b/n_S$ the branch proportions. &
+\bul $\Delta_H$ is information gain (\sD{16}). Dividing by branch entropy tempers the preference for many-valued tests. A split with just one nonempty branch has zero denominator. \src{L3 s89} \\
+Impurity facts \own &
+Gini $=\sum_kp_k(1-p_k)=P(\text{two independent labels drawn from the node differ})$. Maxima at the uniform node: Gini $1-1/K$, entropy $\log_2K$. &
+\bul Two draws agree with probability $\sum_kp_k^2$, which gives the first identity.
+\bul Gain $\ge0$: the parent proportions are the weighted average $p_S=\frac{n_L}{n_S}p_{S_L}+\frac{n_R}{n_S}p_{S_R}$, and Gini and entropy are concave, so $C(p_S)\ge\frac{n_L}{n_S}C(p_{S_L})+\frac{n_R}{n_S}C(p_{S_R})$ (Jensen).
+\bul Training error is concave but piecewise linear, so many splits tie on it (\X{x3:errtie}). \\
+Number of candidate splits \own &
+Numeric feature with $m$ distinct training values: $m-1$ different splits (one threshold between each pair of consecutive sorted values). Categorical feature with $m$ values: $2^{m-1}-1$ binary subset splits $\{C,C^c\}$. &
+\bul CART tries all of them over all features and keeps the largest gain. ID3 instead makes one branch per value (multiway). \src{L3 s75, 92, 96} \\
+Tree-size penalty \dl{\X{x3:pruning}} &
+Minimize training loss plus a penalty increasing with tree size, e.g. $\hat R_n(T)+\lambda|\operatorname{leaves}(T)|$ with $\lambda\ge0$. &
+\bul Fewer leaves means fewer regions to estimate. Pruning can raise training error and lower validation error. \src{L3 s104--106} \\
+Instability and bagging \dl{\X{x3:forest-var}} &
+A small training-set perturbation can change an early split in a deep tree and reroute many points. Bagging averages (or votes) over trees fitted on bootstrap samples. &
+\bul On $\{0,1\}^d$, trees of depth $d$ can represent every Boolean function (\sD{17}), so this class contains the Bayes classifier and has zero approximation error. The bias of a fitted tree, $\E_{D_n}[\hat h_n(x)]-h^*(x)$, is a different quantity: it still depends on the sample size and the fitting rule (greedy splits, depth cap, pruning, tie rules), see \X{x3:id3-depth}.
+\bul Averaging reduces variance when the trees' predictions are imperfectly correlated. Random forests also sample features at each split. \src{PC3.6 Q3, L3 s108} \\
+\bottomrule\end{tabularx}}
+
+\needspace{10\baselineskip}
+\section{Worked problems and proofs}
+\begin{deriv}{x3:best-in-class}{Show that the best squared-loss risk in a class is approximation error plus intrinsic noise \own}
+\begin{setting}
+$R(h)=\E[(Y-h(X))^2]$, with square-integrable $Y$ and predictors. Write $h^*(x)=\E[Y\mid X=x]$ (the main sheet's $f^*(x)$) and assume $h^*_{\mathcal H}\in\argmin_{h\in\mathcal H}R(h)$ exists. \src{L3 s45--46, 50}
+\end{setting}
+\begin{result}
+$\displaystyle R(h^*_{\mathcal H})=\underbrace{\E_X[(h^*_{\mathcal H}(X)-h^*(X))^2]}_{\text{approximation error}}+\underbrace{\E_X[\Var(Y\mid X)]}_{\text{noise }=R(h^*)}.$
+\end{result}
+\st1 Apply the squared-risk identity of \sD{12} to $g=h^*_{\mathcal H}$. The residual $Y-h^*(X)$ has conditional mean zero given $X$, which cancels the mixed term, and its conditional second moment is $\Var(Y\mid X)$.
+\st2 The approximation term is the best squared distance from $h^*$ among predictors in $\mathcal H$. If the class is enlarged, the old optimum remains feasible, so this term cannot increase. The noise term depends only on the joint law of $(X,Y)$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x3:integrated}{Derive the integrated bias--variance identity and recover total prediction MSE \own}
+\begin{setting}
+$D_n$ independent of the fresh test pair $(X,Y)$, $\hat h_n$ learned from $D_n$, $\bar h_n(x)=\E_{D_n}[\hat h_n(x)]$, and finite second moments. \src{L3 s48, 50--51, L4 s4, PC3.5}
+\end{setting}
+\begin{result}
+$\displaystyle \E_{D_n}[R(\hat h_n)]-R(h^*)=\underbrace{\E_X[(\bar h_n(X)-h^*(X))^2]}_{\text{squared bias}}+\underbrace{\E_{D_n,X}[(\hat h_n(X)-\bar h_n(X))^2]}_{\text{variance}}.$
+
+Total prediction MSE $=R(h^*)+\text{squared bias}+\text{variance}=R(h^*)+\text{approximation}+\text{estimation}$.
+\end{result}
+\st1 Average the pointwise MSE in \sD{14} over the marginal law of $X$. By independence and the tower property, the left side becomes $\E_{D_n}R(\hat h_n)$, the noise becomes $R(h^*)$, and $\E_X[\Var_{D_n}(\hat h_n(X))]=\E_{D_n,X}[(\hat h_n(X)-\bar h_n(X))^2]$.
+\st2 Subtract the Bayes risk to obtain the displayed excess risk. The same excess risk also splits at $R(h^*_{\mathcal H})$ (\sheet{L3a Approximation vs estimation \shp{7}}). Estimation is the expected excess above the class optimum. Squared bias measures the discrepancy of the average fit from $h^*$.
+\st3 Add $R(h^*)$ back to either sum to obtain the MSE for a fresh observation, averaging over both the training set and the test pair.
+\end{deriv}
+
+\needspace{14\baselineskip}
+\begin{deriv}{x3:quad}{Compute noise, approximation error, bias and variance for constant and affine fits of $Y=X^2+\varepsilon$ \own}
+\begin{setting}
+$X\sim\mathcal U[-1,1]$, $Y=X^2+\varepsilon$ with $\varepsilon$ independent of $X$, $\E\varepsilon=0$, $\Var\varepsilon=\sigma^2$. Squared loss. Classes: $\mathcal H_0=\{$constants$\}\subset\mathcal H_1=\{x\mapsto a+bx\}\subset\mathcal H_2=\{$quadratics$\}$. Learner: ERM on $n$ i.i.d.\ pairs; in $\mathcal H_0$ it is $\hat h_n=\bar Y$. Also the shrunk constant $\tilde h_n=c\bar Y$, $0<c<1$.
+\end{setting}
+\begin{result}
+$h^*(x)=x^2$, noise $R(h^*)=\sigma^2$. Approximation error: $4/45$ for $\mathcal H_0$ and for $\mathcal H_1$ (no strict gain), $0$ for $\mathcal H_2$.\\
+$\bar Y$: squared bias $=4/45$ (= approximation), variance $=(4/45+\sigma^2)/n$ (= estimation), $\E R(\hat h_n)=\sigma^2+\frac4{45}+\frac{4/45+\sigma^2}{n}$.\\
+$c\bar Y$: squared bias $\frac4{45}+\frac{(1-c)^2}9$, variance $\frac{c^2(4/45+\sigma^2)}n$; approximation still $\frac4{45}$, estimation $\frac{(1-c)^2}9+\frac{c^2(4/45+\sigma^2)}n$.
+\end{result}
+\st1 Moments of $X$: $\E X=\E X^3=0$, $\E X^2=1/3$, $\E X^4=\frac12\int_{-1}^1x^4dx=1/5$. Also $h^*(x)=\E[Y\mid X=x]=x^2$ and $\Var(Y\mid X)=\sigma^2$.
+\st2 Best constant: $c^*=\E Y=1/3$, so the approximation error (\X{x3:best-in-class}) is $\E(X^2-1/3)^2=\E X^4-(\E X^2)^2=1/5-1/9=4/45$.
+\st3 Best affine fit: $b=\mathrm{Cov}(X,Y)/\Var X=\E X^3/(1/3)=0$ and $a=\E Y-b\E X=1/3$. The optimum is the same constant, so the approximation error stays $4/45$. $\mathcal H_2$ contains $x^2$, so its approximation error is $0$.
+\st4 For $\bar Y$: $\bar h_n=\E\bar Y=1/3$, so the squared bias is $\E_X(1/3-X^2)^2=4/45$. The variance is $\Var\bar Y=\Var Y/n$ with $\Var Y=\Var(X^2)+\sigma^2=4/45+\sigma^2$. Add the noise (\X{x3:integrated}). Since $\bar h_n=c^*$ here, bias$^2$ = approximation and variance = $\E(\bar Y-c^*)^2$ = estimation.
+\st5 For $c\bar Y$: the mean is $c/3$, and $\E_X(c/3-X^2)^2=\Var(X^2)+(1/3-c/3)^2=4/45+(1-c)^2/9$. The variance is $c^2\Var Y/n$. The class (constants) is unchanged, so approximation is still $4/45$ and estimation is the rest. Bias $\ne$ approximation and variance $\ne$ estimation, but both sums are equal.
+\st6 Numbers: $\sigma^2=0.1$, $n=10$: $\Var Y=0.1889$, and for $\bar Y$ the expected risk is $0.1+0.0889+0.0189=0.2078$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x3:fruits}{Build the fruit tree by hand and classify two new fruits}
+\begin{setting}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Color & Red & Green & Yellow & Yellow & Red \\
+Diameter $d$ & 5 & 5 & 3 & 5 & 2 \\
+Pit & No & No & No & No & Yes \\
+Fruit & Apple & Apple & Banana & Lemon & Cherry \\
+\bottomrule
+\end{tabular}\quad\src{L3 s60--68}
+
+Question: build a decision tree that separates the five training fruits, score candidate splits by Gini and entropy, and classify the new fruits (Yellow, $d=3$, no pit) and (Red, $d=5$, no pit).
+\end{setting}
+\begin{result}
+Test $d=2$ for Cherry, else $d=3$ for Banana, else yellow for Lemon, else Apple. Thus (Yellow, 3, No) gives Banana and (Red, 5, No) gives Apple.
+\end{result}
+\st1 Diameter puts Cherry and Banana in singleton groups. In the $d=5$ group, yellow isolates Lemon while both remaining points are Apples. The pit test duplicates $d=2$ on the training data.
+\st2 Score the binary tests. Write $G_w,H_w$ for the weighted child impurities and $\Delta_G,\Delta_H$ for the gains (\sD{16}). The counts column separates children by a bar. Their order does not affect the weighted score. Tests listed together in one row (separated by commas) each produce the same counts, hence the same scores. A color test means ``is the color this one?'' (yes vs no). Root $d=2$ gives $G_L=0$, $G_R=1-(2/4)^2-2(1/4)^2=5/8$, so $G_w=(1/5)0+(4/5)(5/8)=1/2$. Entropies are in bits and rounded.
+
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+Node & Test & Counts & $(G_L,G_R)$ & $G_w$ & $\Delta_G$ & $(H_L,H_R)$ & $H_w$ & $\Delta_H$ \\
+\midrule
+Root & $d=2$; $d=3$; Pit=Yes & $1\mid(2,1,1)$ & $(0,5/8)$ & $1/2$ & $11/50$ & $(0,1.5000)$ & $1.2000$ & $0.7219$ \\
+Root & Yellow; $d=5$ & $(1,1)\mid(2,1)$ & $(1/2,4/9)$ & $7/15$ & $19/75$ & $(1,0.9183)$ & $0.9510$ & $0.9710$ \\
+Root & Red & $(1,1)\mid(1,1,1)$ & $(1/2,2/3)$ & $3/5$ & $3/25$ & $(1,1.5850)$ & $1.3510$ & $0.5710$ \\
+Root & Green & $1\mid(1,1,1,1)$ & $(0,3/4)$ & $3/5$ & $3/25$ & $(0,2)$ & $1.6000$ & $0.3219$ \\
+$d\ne2$ & $d=3$; $d=5$ & $1\mid(2,1)$ & $(0,4/9)$ & $1/3$ & $7/24$ & $(0,0.9183)$ & $0.6887$ & $0.8113$ \\
+$d\ne2$ & Yellow & $(1,1)\mid2$ & $(1/2,0)$ & $1/4$ & $3/8$ & $(1,0)$ & $0.5000$ & $1.0000$ \\
+$d\ne2$ & Red; Green & $1\mid(1,1,1)$ & $(0,2/3)$ & $1/2$ & $1/8$ & $(0,1.5850)$ & $1.1887$ & $0.3113$ \\
+$d=5$ & Yellow & $1\mid2$ & $(0,0)$ & $0$ & $4/9$ & $(0,0)$ & $0$ & $0.9183$ \\
+$d=5$ & Red; Green & $1\mid(1,1)$ & $(0,1/2)$ & $1/3$ & $1/9$ & $(0,1)$ & $0.6667$ & $0.2516$ \\
+\bottomrule
+\end{tabular}}
+
+Parent $(G,H)$ pairs from counts $(2,1,1,1)$, $(2,1,1)$ and $(2,1)$ are $(18/25,\log_2 5-2/5)$, $(5/8,3/2)$ and $(4/9,H(1/3))$. All final leaves have $G=H=0$.
+\st3 The slide follows the diameter rules first. A greedy fit can split instead on $d=5$ at the root (tied with yellow under both criteria). Then use color on the $d=5$ side and split $d=2$ from $d=3$ on the other side. Both remaining splits give pure children, so their weighted impurities are zero and their gains equal their parent impurities, $(4/9,0.9183)$ and $(1/2,1)$ respectively.
+\end{deriv}
+
+\needspace{18\baselineskip}
+\begin{deriv}{x3:af}{Build the axis-aligned tree for the A--F observations and score its splits}
+\begin{setting}
+Question: 13 labelled points $(x_1,x_2)$ in six classes (each class below is its full set of points). Grow a binary tree with axis-aligned tests $x_j\le a$ (yes $=$ left) until every leaf is pure, score each split with Gini and entropy, and classify a point. What the plot shows: $B$ lies on the diagonal at the bottom left, $A$ and $C$ above it ($A$ at $x_1\le1.2$, $C$ at $x_1\in\{2,3\}$), $F$ at the bottom right, $D$ and $E$ at the top right ($D$ at $x_1\le4.5$, $E$ at $x_1\ge5$). \src{L3 s73, 97--98}
+\[
+\begin{array}{lll}
+A=\{(1,4),(1.2,5)\} & B=\{(1,1),(2,2),(3,3)\} & C=\{(2,4),(3,5)\}\\
+D=\{(4,5),(4.5,4.5)\} & E=\{(5,5),(6,6)\} & F=\{(4,3),(5,1)\}
+\end{array}
+\]
+\end{setting}
+\begin{result}
+Root $x_1\le3$ sends $ABC$ left and $DEF$ right. In $ABC$, $x_2\le3$ gives $B$, otherwise $x_1\le1.5$ gives $A$ and $x_1>1.5$ gives $C$. In $DEF$, $x_2\le4$ gives $F$, otherwise $x_1\le4.5$ gives $D$ and $x_1>4.5$ gives $E$. Each leaf is pure.
+\end{result}
+\st1 Compute the child samples by intersecting with each test. The internal count vectors are $(2,3,2,2,2,2)$ at the root, $(2,3,2)$ in $ABC$, $(2,2,2)$ in $DEF$, and $(2,2)$ in each of $AC,DE$. For example, the root Gini is $1-[(3/13)^2+5(2/13)^2]=140/169$ and root entropy is $-(3/13)\log_2(3/13)-5(2/13)\log_2(2/13)=2.5654$ bits.
+\st2 At each node, multiply each child impurity by its sample fraction and subtract their sum from the parent impurity. At the root $G_w=(7/13)(32/49)+(6/13)(2/3)=60/91$, hence $\Delta_G=140/169-60/91=200/1183$. Scores for every displayed split are below. The pure leaf scores are zero.
+
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Split & $n_L:n_R$ & $G(S)$ & $(G_L,G_R)$ & $G_w$ & $\Delta_G$ & $H(S)$ & $(H_L,H_R)$ & $H_w$ & $\Delta_H$ \\
+\midrule
+$ABC\mid DEF$ & $7:6$ & $140/169$ & $(32/49,2/3)$ & $60/91$ & $200/1183$ & $2.5654$ & $(1.5567,1.5850)$ & $1.5697$ & $0.9957$ \\
+$B\mid AC$ & $3:4$ & $32/49$ & $(0,1/2)$ & $2/7$ & $18/49$ & $1.5567$ & $(0,1)$ & $0.5714$ & $0.9852$ \\
+$F\mid DE$ & $2:4$ & $2/3$ & $(0,1/2)$ & $1/3$ & $1/3$ & $1.5850$ & $(0,1)$ & $0.6667$ & $0.9183$ \\
+$A\mid C$ & $2:2$ & $1/2$ & $(0,0)$ & $0$ & $1/2$ & $1$ & $(0,0)$ & $0$ & $1$ \\
+$D\mid E$ & $2:2$ & $1/2$ & $(0,0)$ & $0$ & $1/2$ & $1$ & $(0,0)$ & $0$ & $1$ \\
+\bottomrule
+\end{tabular}}
+
+\st3 To verify the greedy choices, try each threshold $a$ at a distinct observed value below the node maximum. Any threshold from that value up to the next value (excluded) induces the same split on the current training points. The gain lists below follow the order of the thresholds in each row.
+
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lclll@{}}
+\toprule
+Node & Feature & Thresholds $a$ & Gini gains & Entropy gains \\
+\midrule
+All & $x_1$ & $1,1.2,2,3,4,4.5,5$ & $.052,.110,.101,.169,.106,.126,.072$ & $.254,.567,.595,\mathbf{.996},.583,.626,.237$ \\
+All & $x_2$ & $1,2,3,4,4.5,5$ & $.052,.095,.182,.121,.090,.072$ & $.254,.414,.961,.688,.500,.237$ \\
+$ABC$ & $x_1$ & $1,1.2,2$ & $.053,.177,.053$ & $.184,.592,.184$ \\
+$ABC$ & $x_2$ & $1,2,3,4$ & $.082,.196,.367,.110$ & $.198,.470,\mathbf{.985},.292$ \\
+$DEF$ & $x_1$ & $4,4.5,5$ & $.083,.222,.133$ & $.252,.667,.317$ \\
+$DEF$ & $x_2$ & $1,3,4.5,5$ & $.133,.333,.222,.133$ & $.317,\mathbf{.918},.667,.317$ \\
+$AC$ & $x_1$ & $1,1.2,2$ & $1/6,1/2,1/6$ & $.311,\mathbf{1},.311$ \\
+$AC$ & $x_2$ & $4$ & $0$ & $0$ \\
+$DE$ & $x_1$ & $4,4.5,5$ & $1/6,1/2,1/6$ & $.311,\mathbf{1},.311$ \\
+$DE$ & $x_2$ & $4.5,5$ & $1/6,1/6$ & $.311,.311$ \\
+\bottomrule
+\end{tabular}}
+
+\st4 Entropy selects the partitions in the slide. Gini selects $x_2\le3$ at the root, which gives counts $(3,2)$ and $(2,2,2,2)$. The weighted Gini is $(5/13)(12/25)+(8/13)(3/4)=42/65$, so $\Delta_G=154/845>200/1183$. To predict with the displayed tree, route $(4.5,4.5)$ right, right, then left to $D$.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x3:cart}{Compare the two CART splits of a node with four points per class}
+\begin{setting}
+A node $S$ holds 8 points in a square: 4 blue points, all in the left half, and 4 orange points, all in the right half; each half has 2 points above the middle and 2 below. Candidate 1 is a horizontal cut through the middle: each child (top, bottom) holds 2 blue and 2 orange. Candidate 2 is a vertical cut through the middle: the left child holds the 4 blue, the right child the 4 orange. CART picks the split minimizing $\frac{|S_L|}{|S|}I(S_L)+\frac{|S_R|}{|S|}I(S_R)$ with Gini $I(S)=1-\sum_kp_k^2$. Which split is chosen? \src{L4 s5--6}
+\end{setting}
+\begin{result}
+Choose the vertical split. It gives weighted child Gini $0$ and gain $1/2$. The horizontal split gives weighted child Gini $1/2$ and gain $0$.
+\end{result}
+\st1 Parent impurity $G(S)=1-(4/8)^2-(4/8)^2=1/2$. Both splits have weights $4/8$ and $4/8$.
+\st2 The horizontal split has $G_L=G_R=1-(2/4)^2-(2/4)^2=1/2$, so $G_w=(4/8)(1/2)+(4/8)(1/2)=1/2$ and $\Delta_G=1/2-1/2=0$.
+\st3 The vertical split has $G_L=G_R=1-(4/4)^2-(0/4)^2=0$, so $G_w=(4/8)0+(4/8)0=0$ and $\Delta_G=1/2-0=1/2$. Since $G(S)$ is fixed, minimizing $G_w$ maximizes $\Delta_G$ (\sD{16}).
+\end{deriv}
+
+\needspace{12\baselineskip}
+\begin{deriv}{x3:errtie}{Show that training error can tie two splits that Gini and entropy separate \own}
+\begin{setting}
+Node with 8 points, 4 of class 1 and 4 of class 0. Split A gives children $(3,1)$ and $(1,3)$ (class-1, class-0 counts). Split B gives $(2,4)$ and $(2,0)$. Impurities as in \sheet{L3b Impurities \shp{7}}.
+\end{setting}
+\begin{result}
+Weighted training error: $1/4$ for both. Weighted Gini: A $3/8$, B $1/3$. Weighted entropy: A $0.8113$, B $0.6887$. Gini and entropy both choose B, the split with a pure child.
+\end{result}
+\st1 Error $\min(p,1-p)$. A: $\frac48\cdot\frac14+\frac48\cdot\frac14=\frac14$. B: $\frac68\cdot\frac13+\frac28\cdot0=\frac14$. Tie.
+\st2 Gini $2p(1-p)$. A: each child $2\cdot\frac34\cdot\frac14=\frac38$, weighted $\frac38$. B: $\frac68\cdot2\cdot\frac13\cdot\frac23+0=\frac68\cdot\frac49=\frac13$. Parent Gini $\frac12$, so gains $\frac18$ and $\frac16$.
+\st3 Entropy. A: $H(1/4)=0.8113$ in each child. B: $\frac68H(1/3)=0.75\times0.9183=0.6887$. Parent entropy $1$, so gains $0.1887$ and $0.3113$.
+\st4 Reason: error is linear on each side of $p=1/2$, so moving mass between children on the same side leaves the weighted error unchanged. Gini and entropy are strictly concave and reward the purer child.
+\end{deriv}
+
+\needspace{14\baselineskip}
+\begin{deriv}{x3:regsplit}{Find the best regression split of a 1D sample and give the leaf predictions \own}
+\begin{setting}
+Six points $(x_i,y_i)$: $(1,2),(2,4),(3,3),(4,9),(5,11),(6,10)$. Regression tree, impurity $I(A)=\frac1{n_A}\sum_{i\in A}(y_i-\bar y_A)^2$, gain $\Delta I=\frac{n_Ln_R}{n_S^2}(\bar y_L-\bar y_R)^2$ (\sD{16}). Grow one split (a stump).
+\end{setting}
+\begin{result}
+Best split $x\le3.5$ (any threshold in $[3,4)$): leaves predict $3$ (left) and $10$ (right), gain $49/4=12.25$, training MSE $155/12\to2/3$. Prediction at $x=2.5$: $3$; at $x=5.5$: $10$.
+\end{result}
+\st1 Parent: $\bar y_S=39/6=6.5$ and $I(S)=155/12\approx12.92$.
+\st2 Try the $5$ thresholds between consecutive $x$ values ($n_L=1,\dots,5$):
+
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Threshold between & 1,2 & 2,3 & 3,4 & 4,5 & 5,6 \\
+\midrule
+$(\bar y_L,\bar y_R)$ & $(2,7.4)$ & $(3,8.25)$ & $(3,10)$ & $(4.5,10.5)$ & $(5.8,10)$ \\
+$\Delta I$ & $4.05$ & $6.125$ & $\mathbf{12.25}$ & $8$ & $2.45$ \\
+\bottomrule
+\end{tabular}}
+
+\st3 Example: $n_L=n_R=3$, $\Delta I=\frac{9}{36}(3-10)^2=49/4$. Child impurities are $I(S_L)=I(S_R)=2/3$, and $I(S)-\Delta I=155/12-147/12=2/3$, which checks.
+\st4 Each leaf predicts its training mean (\sD{15}). A second level would split $\{9,11,10\}$ at $x\le4.5$ (gain $\frac{2}{9}(9-10.5)^2=0.5$) or $x\le5.5$ (gain $\frac29(10-10)^2=0$), and similarly on the left.
+\end{deriv}
+
+\needspace{14\baselineskip}
+\begin{deriv}{x3:id3}{Write the recursive ID3 algorithm for binary features and labels}
+\begin{setting}
+Node sample $S$, available feature indices $A\subseteq[d]=\{1,\ldots,d\}$ and the parent's majority label. Start with $\mathrm{ID3}(S,[d])$ on a nonempty training set. \src{L3 s85--89}
+\end{setting}
+\begin{result}
+The internal test $x_j=1$ sends examples to the subtree fitted on $x_j=1$. The other subtree is fitted on $x_j=0$. Remove the chosen feature from the available set on both branches.
+\end{result}
+\st1 If $S=\varnothing$, return the parent majority label.
+\st2 If $S$ is pure, $A=\varnothing$, or a prescribed depth cap has been reached, return a leaf with the node majority label. Use a fixed label tie rule.
+\st3 For each $j\in A$, form $S_b=\{(x,y)\in S:x_j=b\}$ for $b=0,1$. Choose a maximizing feature for $\Delta_H=H(p_S)-\sum_{b=0}^1(|S_b|/|S|)H(p_{S_b})$, breaking feature ties by a fixed rule. Here $p_T$ is the share of label 1 in nonempty $T$. An empty child contributes zero.
+\st4 Compute $T_b=\mathrm{ID3}(S_b,A\setminus\{j\})$ with the current majority label as the parent default. Return the test $x_j=1$ with $T_1$ on yes and $T_0$ on no, following s87. Each path removes one feature per test, so no path has more than $d$ tests. \X{x3:id3-depth} runs this algorithm by hand on the four points $(111,1),(100,1),(110,0),(001,0)$ with a depth cap of 2.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x3:id3-depth}{Show that depth-limited ID3 can miss a depth-two tree with zero training error}
+\begin{setting}
+Question: does ID3 with a pre-determined maximal depth always find a tree that distinguishes all training points? Data: four points $(x,y)$ with $x=x_1x_2x_3\in\{0,1\}^3$ written as a bit string, $(111,1),(100,1),(110,0),(001,0)$. Root at depth 0, depth cap 2 (at most two tests on a path). \src{PC3.7}
+\end{setting}
+\begin{result}
+No. Greedy ID3 selects $x_1$ and makes one training mistake under either second-feature choice. A root test on $x_2$ followed by $x_1$ on $x_2=0$ and $x_3$ on $x_2=1$ fits all four labels.
+\end{result}
+\st1 Root entropy is $H(1/2)=1$. Testing $x_1$ gives a pure singleton and a three-point child with $p=2/3$. Weighted entropy is $(1/4)0+(3/4)H(1/3)\approx0.6887$, hence gain $\approx0.3113$. For $x_2$ and $x_3$ each child is half positive with two points, so weighted entropy is $(1/2)1+(1/2)1=1$ and both gains are $0$. Thus $x_1$ wins outright. Its gain ratio is $[1-(3/4)H(1/3)]/H(1/4)\approx0.3837$. With the training-error impurity $C(p)=\min(p,1-p)$ (\sheet{L3b Impurities \shp{7}}) the root gains are $1/2-(3/4)(1/3)=1/4$ for $x_1$ and $1/2-1/2=0$ for $x_2,x_3$, so the choice is the same.
+\st2 The branch $x_1=0$ holds only $(001,0)$: a pure leaf. The branch $x_1=1$ holds $(111,1),(100,1),(110,0)$ with parent entropy $H(1/3)\approx0.9183$. Testing $x_2$ gives $x_2=1:\{(111,1),(110,0)\}$ and $x_2=0:\{(100,1)\}$. Testing $x_3$ gives $x_3=1:\{(111,1)\}$ and $x_3=0:\{(100,1),(110,0)\}$. Either test makes a pure singleton and a mixed pair. The weighted entropy is $(1/3)0+(2/3)1=2/3$, giving both gains $0.2516$. At depth 2 the mixed pair becomes a leaf with one majority prediction (a 1--1 tie broken by the label rule), so one of its two points is misclassified: training error $1/4$.
+\st3 For the zero-error tree, on $x_2=0$ the two points are $100$ (label 1) and $001$ (label 0), separated by $x_1$. On $x_2=1$ they are $111$ (label 1) and $110$ (label 0), separated by $x_3$. Both second-level tests have gain $1-(1/2)0-(1/2)0=1$.
+\st4 With depth cap $\ge d$, distinct binary vectors have enough coordinates to be separated if needed. Pure nodes can stop sooner. Opposite labels on identical vectors would prevent perfect classification by any deterministic tree. See \sD{17} for the full-depth representation.
+\end{deriv}
+
+\needspace{10\baselineskip}
+\begin{deriv}{x3:pruning}{Prune a grown tree: bottom-up reduced-error pruning on a validation set, and cost-complexity pruning with a penalty per leaf}
+\begin{setting}
+Start from a grown tree, its training sample and a separate validation sample. For the leaf fit use the training mean (squared loss) or majority label (0--1 loss). \sD{15} \src{L3 s105--106}
+\end{setting}
+\begin{result}
+Accept a candidate leaf if whole-tree validation loss after replacement is at most the loss of the current tree. Then continue toward the root using the updated tree. \sheet{L3b Pruning, choosing depth \shp{8}}
+\end{result}
+\st1 Visit the internal nodes from the leaves toward the root.
+\st2 At each visited node, tentatively replace the current subtree by one leaf fitted to all training observations routed to that node.
+\st3 Route the validation set through both whole trees and compare their empirical losses. Only observations that reach the candidate subtree can change its score.
+\st4 Keep the leaf on an improvement or a tie. Restore the subtree on an increase.
+\st5 For example, replacing the fruit tree's $d=5$ subtree by an Apple leaf adds one training error ($0/5$ to $1/5$). A validation set consisting of two diameter-5 Apples gives $0/2$ before and $0/2$ after, so keep the leaf. With one Apple and one Lemon, the change is $0/2$ to $1/2$, so restore the split.
+\st6 Penalized version (no validation set): minimize $\hat R_n(T)+\lambda|\operatorname{leaves}(T)|$ over the pruned subtrees. With $L$ leaves the fruit tree can predict at most $L$ classes, and the best such pruned tree has training error $(4-L)/5$ ($L=1$: all Apple, $3/5$; $L=4$: the full tree, $0$). The criterion is $(4-L)/5+\lambda L=4/5+L(\lambda-1/5)$. So $\lambda<1/5$ keeps the full tree, $\lambda>1/5$ prunes back to one leaf, and $\lambda=1/5$ makes all four sizes tie. Hence $\lambda$ itself must be chosen by validation.
+\end{deriv}
+
+\needspace{12\baselineskip}
+\begin{deriv}{x3:forest-var}{Show that averaging $B$ correlated trees keeps the bias and reduces the variance to $\rho\sigma^2+(1-\rho)\sigma^2/B$ \own}
+\begin{setting}
+At a fixed $x$, the $B$ trees of a bagged ensemble or forest give predictions $T_1,\dots,T_B$, identically distributed (same randomized fitting rule) with mean $\mu(x)$, variance $\sigma^2$ and pairwise correlation $\rho\ge0$. Ensemble $\bar T=\frac1B\sum_bT_b$. \src{L3 s108; PC3.6 Q3}
+\end{setting}
+\begin{result}
+$\E\bar T=\mu(x)$ (same bias as one tree), $\Var\bar T=\rho\sigma^2+\frac{1-\rho}B\sigma^2$. As $B\to\infty$ the variance falls to $\rho\sigma^2$, not to 0. Decorrelating the trees (random feature subsets) lowers $\rho$.
+\end{result}
+\st1 Linearity of expectation gives $\E\bar T=\frac1B\sum_b\mu(x)=\mu(x)$, so averaging does not change the squared bias (\sD{14}).
+\st2 $\Var\bar T=\frac1{B^2}\big[\sum_b\Var T_b+\sum_{b\ne b'}\mathrm{Cov}(T_b,T_{b'})\big]=\frac1{B^2}[B\sigma^2+B(B-1)\rho\sigma^2]$.
+\st3 Simplify: $\frac{\sigma^2}B+\frac{B-1}B\rho\sigma^2=\rho\sigma^2+\frac{1-\rho}B\sigma^2$. With $\rho=1$ (identical trees) there is no gain, and with $\rho=0$ the variance is $\sigma^2/B$.
+\st4 Example: $\sigma^2=1$, $\rho=0.3$, $B=10$ gives $0.3+0.07=0.37$. Since a deep tree has low bias and high variance (\sD{17}), averaging attacks the dominant term. Each tree sees a bootstrap sample, so $\mu(x)$ is the mean of a tree fitted on a bootstrap sample.
+\end{deriv}
+
+\needspace{12\baselineskip}
+\begin{deriv}{x3:random-depth}{Choose the depth of a random dyadic tree so that Stone's conditions hold \own}
+\begin{setting}
+$X$ uniform on $[0,1]^d$. Each node halves its cell along a coordinate, cycling $x_1,\dots,x_d$. Depth $k_n$, so $2^{k_n}$ cells of volume $2^{-k_n}$. Conditions of the concept-table row ``Stone for random trees''. \src{L3 s81--82}
+\end{setting}
+\begin{result}
+Consistent if $k_n\to\infty$ and $n2^{-k_n}\to\infty$, e.g.\ $k_n=\lfloor\frac12\log_2n\rfloor$ (about $\sqrt n$ points per cell). Fixed $k$: cells do not shrink (bias stays). $k_n=\log_2n$: about one point per cell (variance stays).
+\end{result}
+\st1 Shrinking cells: after $k$ cuts cycling over coordinates, each side has length $\le2^{-\lfloor k/d\rfloor}$, so $\operatorname{diam}A_n\le\sqrt d\,2^{-\lfloor k_n/d\rfloor}\to0$ iff $k_n\to\infty$.
+\st2 Occupancy: the count of the cell of $X$ is $N\sim\mathrm{Bin}(n,q)$ with $q=2^{-k_n}$, mean $m=nq$ and variance $\le m$. Chebyshev: $P(N\le m/2)\le\frac{m}{(m/2)^2}=\frac4m\to0$ when $m=n2^{-k_n}\to\infty$. Then $N\to\infty$ in probability.
+\st3 With $k_n=\lfloor\frac12\log_2n\rfloor$: $2^{-k_n}\ge n^{-1/2}$, so $m\ge\sqrt n\to\infty$, and $k_n\to\infty$.
+\st4 This is the locality versus occupancy trade-off: depth must grow, but more slowly than $\log_2n$.
+\end{deriv}
+
+\section{Question finder}
+{\small
+\begin{itemize}
+\item PC3 probability tools: tower property, law of total variance, best constant $\E[(Z-c)^2]$ $\to$ \sD{9}, \sD{10}, \sD{11}. Best predictor under squared or 0--1 loss $\to$ \sD{12}, \sD{13}. Best-in-class MSE, irreducible noise and effect of enlarging the class $\to$ \X{x3:best-in-class}.
+\item Pointwise bias--variance proof $\to$ \sD{14}, \sheet{PC3.5 \shp{39}}; for a scaled mean $\to$ \sD{5}. Expected excess risk and the two decompositions of total MSE $\to$ \X{x3:integrated}. Compute all four terms on an example, or show bias $\ne$ approximation and variance $\ne$ estimation $\to$ \X{x3:quad}. Darts picture, effect of $n$ and of class size $\to$ \xrow{Darts picture of bias and variance \shp{21}}, \xrow{Nested classes \shp{21}}, \sheet{L3a Bias-variance-noise \shp{7}}.
+\item Meaning of VC and excess-risk guarantee, sample size for a target accuracy $\to$ \xrow{Meaning of VC dimension \shp{21}}, \xrow{VC excess-risk bound \shp{21}}. Compute VC for thresholds, intervals or half-planes, or derive the uniform VC bound $\to$ \sD{31}. Fixed cells, depth and shattering on $\{0,1\}^d$ $\to$ \sheet{L3b Complexity, VC \shp{8}}, \sD{17}, \sheet{PC3.6 \shp{39}}. VC of depth-$k$ trees $\to$ \xrow{Depth-$k$ trees on $\{0,1\}^d$ \shp{21}}.
+\item Grow and read a fruit or A--F tree, classify a new point $\to$ \X{x3:fruits}, \X{x3:af}. Explain interpretability, transparency or traceability $\to$ \xrow{Reading a tree \shp{21}}.
+\item Fit a leaf $\to$ \sD{15}. Compare impurities, derive regression split gain or contrast ID3 and CART $\to$ \sD{16}, \sheet{L3b ID3 vs CART \shp{8}}. Compare two Gini splits numerically $\to$ \X{x3:cart}. Why not training error, gain $\ge0$, Gini as a probability, maximal impurity, number of candidate splits $\to$ \X{x3:errtie}, \xrow{Impurity facts \shp{22}}, \xrow{Number of candidate splits \shp{22}}. Best regression split on numbers $\to$ \X{x3:regsplit}.
+\item Write ID3 or explain greedy failure under a depth cap $\to$ \X{x3:id3}, \X{x3:id3-depth}. Binary entropy, $0\log 0$, and C4.5 gain ratio $\to$ \xrow{Binary entropy, gain ratio \shp{22}}.
+\item Randomly partition, explain locality versus occupancy or state Stone's conditions $\to$ \xrow{Random splits \shp{22}}, \xrow{Locality and occupancy \shp{22}}, \xrow{Stone for random trees \shp{22}}; choose the depth $\to$ \X{x3:random-depth}. Prune bottom-up or with a size penalty $\to$ \X{x3:pruning}. Set growth limits, explain deep-tree instability, bagging or forests $\to$ \xrow{Tree-size penalty \shp{22}}, \xrow{Instability and bagging \shp{22}} and \sheet{L3b Complexity and remedies \shp{8}}. Variance of an average of correlated trees $\to$ \X{x3:forest-var}. Derive the out-of-bag proportion $\to$ \sD{34}.
+\end{itemize}}
